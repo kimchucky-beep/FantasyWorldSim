@@ -125,7 +125,15 @@ export function renderAdventure() {
 }
 // 캐릭터 모드의 내 영웅 칸 (character.js가 채운다)
 // 모험 탭이 열려 있으면 내 영웅 칸을 자주 새로 그린다
-setInterval(() => { if (G.S && G.S.player != null && document.getElementById('tab-adv')?.classList.contains('on')) renderPlayer(); }, 2000);
+// 영웅이 길을 떠나거나 돌아오면(상태가 바뀌면) 카드 목록까지 다시 그려 「이곳으로 떠나기」를 맞춘다
+let lastPlayerState = null;
+setInterval(() => {
+  if (!G.S || G.S.player == null || !document.getElementById('tab-adv')?.classList.contains('on')) return;
+  const h = G.S.heroes[G.S.player];
+  const st = `${G.S.player}:${h && h.alive ? (h.unit ? 'busy' : 'idle') : 'gone'}`;
+  if (st !== lastPlayerState) { lastPlayerState = st; renderAdventure(); }
+  else renderPlayer();
+}, 1000);
 export function renderPlayer() { G.hooks.renderPlayer && G.hooks.renderPlayer(document.getElementById('advPlayer')); }
 export function renderSagas() {
   const list = (G.S.sagas || []).slice().reverse();

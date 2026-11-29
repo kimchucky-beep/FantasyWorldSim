@@ -86,9 +86,10 @@ export function renderPlayer(el) {
   </div></div>
   <div class="pl-sec">소문</div>${rum.map(r => `<div class="pl-rumor">${esc(r.rumor)} ${!h.unit && r.action ? `<button data-advact="${r.action}" data-advtarget="${r.target || r.ref}">가 보기</button>` : ''}</div>`).join('') || '<div class="muted">둘레에서 들리는 소문이 없다.</div>'}
   <div class="pl-sec">최근 일</div>${log.map(e => `<div class="pl-log"><span class="muted">${yearText(e.y)}</span> ${linkify(e.text)}</div>`).join('') || '<div class="muted">아직 아무 일도 없었다.</div>'}
-  <div class="row"><button id="plWait" ${h.unit ? 'class="primary"' : ''}>${h.unit ? '도착할 때까지 시간 흘리기' : '한 해 쉬기'}</button><button id="plFind">지도에서 보기</button><button id="plQuit">모험 그만두기</button></div>`;
+  <div class="row"><button id="plWait" ${h.unit ? 'class="primary"' : ''}>${h.unit ? '도착할 때까지 시간 흘리기' : '한 해 쉬기'}</button><button id="plFind">지도에서 보기</button><button id="plFollow" class="${G.follow ? 'primary' : ''}">${G.follow ? '따라가기 끄기' : '따라가기'}</button><button id="plQuit">모험 그만두기</button></div>`;
   el.querySelector('#plWait').onclick = () => { const b = el.querySelector('#plWait'); b.disabled = true; b.textContent = '시간이 흐르는 중…'; G.hooks.playerWait(() => { G.hooks.renderAdventure && G.hooks.renderAdventure(); }); };
   el.querySelector('#plFind').onclick = () => { G.hooks.centerOn && G.hooks.centerOn(h.x, h.y); };
-  el.querySelector('#plQuit').onclick = leavePlayer;
+  el.querySelector('#plFollow').onclick = () => { G.follow = !G.follow; if (G.follow && G.hooks.centerOn) G.hooks.centerOn(h.x, h.y); renderPlayer(el); };
+  el.querySelector('#plQuit').onclick = () => { G.follow = false; leavePlayer(); };
   el.onclick = e => { const a = e.target.closest('[data-advact]'); if (a) playerAct(a.dataset.advact, a.dataset.advtarget); };
 }

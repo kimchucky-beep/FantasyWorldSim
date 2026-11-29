@@ -177,6 +177,17 @@ function frame(now) {
     map.alpha = G.S.era === 'mortal' ? Math.min(1, st.acc) : 1;
   } else map.alpha = 1;
   if (G.S) {
+    // 모험가 따라가기: 지도가 내 영웅(길 위면 걸어가는 자리)을 실시간으로 쫓는다
+    if (G.follow && G.S.player != null) {
+      const h = G.S.heroes[G.S.player];
+      if (!h || !h.alive) G.follow = false;
+      else {
+        const u = h.unit ? G.S.units.find(x => x.id === h.unit && !x.done) : null;
+        let x = h.x, y = h.y;
+        if (u) { const W = G.P.W; let dx = u.x - (u.px ?? u.x); if (dx > W / 2) dx -= W; else if (dx < -W / 2) dx += W; x = (u.px ?? u.x) + dx * map.alpha; y = (u.py ?? u.y) + (u.y - (u.py ?? u.y)) * map.alpha; }
+        map.centerOn(x, y); map.sel = { x, y };
+      }
+    }
     map.draw();
     if (frameN % 120 === 0) updateKey();
     if (frameN % 60 === 30) updatePanel();
