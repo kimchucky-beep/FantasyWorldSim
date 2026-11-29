@@ -63,3 +63,7 @@ node tools/alliance.js <씨앗> 2500              # 연합·배신·기억
 ```
 
 설계는 [DESIGN.md](DESIGN.md)에, 그림 작업 지시문은 [CODEX_그림_지시문.md](CODEX_그림_지시문.md)에 있습니다.
+
+## 라이선스
+
+[MIT](LICENSE) — 누구나 자유롭게 쓰고, 고치고, 나누고, 게임에 쓸 수 있습니다. 저작권 표시만 남겨 주세요.
