@@ -1,9 +1,9 @@
 // 연대기·백과·살펴보기
 import { G, yearText } from './state.js';
-import { J, CATS, spName, natName, heroName, featLabel, featName, skyName, worldName, placeOf } from './chron.js';
+import { J, CATS, spName, natName, heroName, featLabel, featName, skyName, worldName, placeOf, nameMode, townName } from './chron.js';
 import { DOMAIN, GOV, TECH, TECHS, EFFECTS, ROLES, CURSE, techTier, eraName, NEED_TEXT } from './data.js';
 import { BIOMES } from './planet.js';
-import { SUFFIX } from './lang.js';
+import { SUFFIX, josa } from './lang.js';
 import { DIET, speciesHere } from './life.js';
 import { moralLabel, moralDetail, FACETS, moralScore, techContext } from './civ.js';
 import { BOND } from './gods.js';
@@ -11,18 +11,27 @@ import { heroAge } from './heroes.js';
 import { phaseName, moonAngle } from './sky.js';
 import { WAYS } from './withdraw.js';
 import { KINDS, sagaHTML } from './sagas.js';
-import { describeArch } from './races.js';
+import { describeArch, likeOf, likePrefix } from './races.js';
 import { bestiaryCount } from './monsters.js';
 import { KINDS as HKINDS, hordeKind, rankOf, alignText } from './hordes.js';
 import { downloadAge } from './export.js';
 import { heroPortrait, beastPortrait, itemPortrait, sitePortrait, immPortrait, creatorPortrait, skyPortrait, hordePortrait } from './portraits.js';
 import { siteInfo, siteDesc } from './mysteries.js';
 import { immCharacter } from './immlore.js';
+import { adventureSeeds, rumorsNear, SEED_KINDS } from './adventure.js';
 import { doctrineText } from './doctrine.js';
 import { kindOf, boonOf, boonSay, baneOf, holderLoc as holderLocUI } from './treasure.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-export const linkify = text => esc(text).replace(/\{\{(\w):([\w]+)\|([^}]*)\}\}/g, (m, t, id, name) => `<a class="ref" data-ref="${t}:${id}">${name}</a>`);
+// 기록 속 이름: 「뜻」 보기에서는 나라·도시·땅 이름을 우리말 뜻으로 바꿔 보여 준다
+const liveName = (t, id, name) => { if (nameMode() !== 'meaning' || !G.S) return name; try { if (t === 'n') return esc(natName(G.S.nations[id])); if (t === 't') return esc(townName(G.S.towns[id])); if (t === 'f') return esc(featLabel(+id)); } catch { } return name; };
+const BASEJ = { 을: '을', 를: '을', 이: '이', 가: '이', 은: '은', 는: '은', 과: '과', 와: '과' };
+export const linkify = text => esc(text).replace(/\{\{(\w):([\w]+)\|([^}]*)\}\}(을|를|이|가|은|는|과|와)?/g, (m, t, id, name, p) => {
+  const shown = liveName(t, id, name);
+  // 뜻 이름으로 바뀌었으면 뒤따르는 조사도 새 이름에 맞춘다
+  const pj = p ? (shown !== name ? josa(shown.replace(/&[a-z]+;/g, ''), BASEJ[p]) : p) : '';
+  return `<a class="ref" data-ref="${t}:${id}">${shown}</a>${pj}`;
+});
 const L = (t, id, name) => `<a class="ref" data-ref="${t}:${id}">${esc(name)}</a>`;
 const yr = y => yearText(y);
 const n0 = v => Math.round(v).toLocaleString('ko-KR');
@@ -53,6 +62,7 @@ export function initUI(map) {
     const ex = e.target.closest('[data-export]'); if (ex) { const v = ex.dataset.export; downloadAge(ui.map, v === 'all' ? null : G.S.ages[+v]); return; }
     const sg = e.target.closest('[data-saga]'); if (sg) { openSaga(+sg.dataset.saga); return; }
     const ai = e.target.closest('[data-ai]'); if (ai) { openAI(ai.dataset.ai); return; }
+    const pl = e.target.closest('[data-play]'); if (pl) { G.hooks.choosePlayer && G.hooks.choosePlayer(+pl.dataset.play); return; }
     const a = e.target.closest('[data-ref]'); if (!a) return;
     e.preventDefault();
     if (a.closest('#reader')) document.getElementById('reader').hidden = true;
@@ -62,6 +72,13 @@ export function initUI(map) {
   document.getElementById('reader').addEventListener('click', e => { if (e.target.id === 'reader') e.target.hidden = true; });
   document.getElementById('readerSave').onclick = () => { if (ui.readingSaga == null && ui.readingAI) { const b = new Blob([ui.readingAI.md], { type: 'text/markdown' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = ui.readingAI.title + '.md'; a.click(); return; } const s = G.S.sagas[ui.readingSaga]; if (s) downloadSagas([s], `${s.title}.html`); };
   document.getElementById('btnAI').onclick = sendToAI;
+  { const sel = document.getElementById('advKind'); sel.innerHTML += Object.entries(SEED_KINDS).map(([k, v]) => `<option value="${k}">${v.icon} ${v.name}</option>`).join(''); sel.onchange = renderAdventure; }
+  document.getElementById('advRefresh').onclick = renderAdventure;
+  document.getElementById('advList').addEventListener('click', e => {
+    const go = e.target.closest('[data-advgo]'); if (go) { const [x, y] = go.dataset.advgo.split(',').map(Number); ui.map.centerOn(x, y, 3); ui.map.sel = { x, y }; return; }
+    const act = e.target.closest('[data-advact]'); if (act) { G.hooks.playerAct && G.hooks.playerAct(act.dataset.advact, act.dataset.advtarget || null); return; }
+    const card = e.target.closest('[data-advref]'); if (card && !e.target.closest('a')) inspect(card.dataset.advref, true);
+  });
   document.getElementById('btnGuide2').onclick = openGuide;
   document.getElementById('btnAIOpen').onclick = async () => {
     try {
@@ -83,10 +100,33 @@ export function showTab(t) {
   document.querySelectorAll('.tab').forEach(d => d.classList.toggle('on', d.id === 'tab-' + t));
   if (t === 'codex') renderCodex();
   if (t === 'chron') renderChron(true);
+  if (t === 'adv') renderAdventure();
   if (t === 'saga') { renderSagas(); loadAIStories(); ui.unread = 0; document.getElementById('sagaBadge').textContent = ''; }
 }
 
 // ── 이야기책 ──
+// ── 모험의 씨앗 ──
+export function renderAdventure() {
+  const S = G.S; if (!S) return;
+  const kind = document.getElementById('advKind').value;
+  const me = S.player != null ? S.heroes[S.player] : null;
+  let list = adventureSeeds({ limit: kind ? 60 : 40, near: me && me.alive ? { x: me.x, y: me.y } : null });
+  if (kind) list = list.filter(s => s.kind === kind);
+  const stars = d => '★'.repeat(d) + '<span class="muted">' + '★'.repeat(5 - d) + '</span>';
+  document.getElementById('advList').innerHTML = list.map(s => {
+    const k = SEED_KINDS[s.kind];
+    const canAct = me && me.alive && !me.unit && s.action;
+    return `<div class="adv-card" data-advref="${s.ref}"><div class="adv-h"><span class="adv-ic">${k.icon}</span><b>${esc(s.title)}</b><span class="adv-k">${k.name}</span></div>
+      <div class="adv-t">${esc(s.text)}</div>
+      <div class="adv-f"><span>난이도 ${stars(s.diff)}</span><span class="muted">${esc(s.where || '')}${s.dist != null ? ` · ${Math.round(s.dist)}칸` : ''}</span></div>
+      <div class="adv-f"><span class="muted">얻는 것: ${esc(s.reward || '')}</span><span><button data-advgo="${s.loc.x},${s.loc.y}">지도</button>${canAct ? ` <button class="primary" data-advact="${s.action}" data-advtarget="${s.target || s.ref}">이곳으로 떠나기</button>` : ''}</span></div></div>`;
+  }).join('') || '<p class="muted">아직 찾아갈 만한 것이 없습니다. 세월이 흐르면 생겨납니다.</p>';
+  renderPlayer();
+}
+// 캐릭터 모드의 내 영웅 칸 (character.js가 채운다)
+// 모험 탭이 열려 있으면 내 영웅 칸을 자주 새로 그린다
+setInterval(() => { if (G.S && G.S.player != null && document.getElementById('tab-adv')?.classList.contains('on')) renderPlayer(); }, 2000);
+export function renderPlayer() { G.hooks.renderPlayer && G.hooks.renderPlayer(document.getElementById('advPlayer')); }
 export function renderSagas() {
   const list = (G.S.sagas || []).slice().reverse();
   const seen = ui.seenSagas || (ui.seenSagas = new Set());
@@ -235,7 +275,7 @@ export function renderCodex() {
       if (S.imms.some(i => i.state === 'waiting')) h += `<p class="muted">아직 내려오지 않은 불멸자가 하늘 너머에 있습니다.</p>`;
       break;
     case 'races':
-      h = S.species.filter(s => s.sentient).map(s => row('s:' + s.id, `<b>${esc(spName(s))}</b> <span class="muted">${s.arch ? esc(archName(s)) + ' · ' : ''}${esc(s.form || '')}</span>`, s.gone ? WAYS[s.gone.way] : s.leaving ? '떠나는 중' : `${natCount(s)}개 나라`, s.extinct != null || !!s.gone)).join('') || '<p class="muted">아직 지성 종족이 없습니다.</p>';
+      h = S.species.filter(s => s.sentient).map(s => row('s:' + s.id, `<b>${esc(spName(s))}</b> <span class="muted">${s.arch ? esc(likePrefix(s) + archName(s)) : esc(s.form || '')}</span>`, s.gone ? WAYS[s.gone.way] : s.leaving ? '떠나는 중' : `${natCount(s)}개 나라`, s.extinct != null || !!s.gone)).join('') || '<p class="muted">아직 지성 종족이 없습니다.</p>';
       break;
     case 'life': {
       const list = S.species.filter(s => !s.sentient).sort((a, b) => (a.extinct != null) - (b.extinct != null) || b.total - a.total);
@@ -410,7 +450,7 @@ export function inspect(ref, center) {
     }
     case 'h': {
       const x = S.heroes[id], n = S.nations[x.nation];
-      h = `<h2>${esc(heroName(x))}</h2><div class="sub">${x.meaning ? '이름의 뜻: ' + esc(x.meaning) + ' · ' : ''}${esc(x.family)} 가문 · ${ROLES[x.role] || ''}</div>
+      h = `<h2>${esc(heroName(x))}</h2><div class="sub">${x.meaning ? '이름의 뜻: ' + esc(x.meaning) + ' · ' : ''}${esc(x.family)} 가문 · ${ROLES[x.role] || ''}</div>${x.alive ? (S.player === x.id ? '<div class="muted">▶ 지금 당신이 이 영웅입니다 (「모험」 탭)</div>' : `<button class="primary" data-play="${x.id}">이 영웅으로 모험하기</button>`) : ''}
       <div class="kv"><span class="k">종족</span><span>${L('s', x.sp, spName(S.species[x.sp]))}</span><span class="k">나라</span><span>${L('n', n.id, natName(n))}</span>
       <span class="k">나이</span><span>${x.alive ? heroAge(x) + '살' : x.away ? `${heroAge(x)}살 · ${awayWord(x.away)} (${yr(x.awayYear)})` : `${yr(x.born)} – ${yr(x.died)}`}${x.lifespan === Infinity ? ' · 늙지 않음' : ''}</span>
       ${!x.alive ? `<span class="k">죽음</span><span>${linkify(x.cause || '')}</span>` : ''}

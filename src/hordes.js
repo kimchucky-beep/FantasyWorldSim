@@ -9,6 +9,7 @@ import { BI } from './planet.js';
 import { GOV } from './data.js';
 import { bfs, milPower, atWar } from './civ.js';
 import { nationItemMods } from './treasure.js';
+import { epochMod } from './epochs.js';
 
 // h: 사는 곳, al: 선악(-1 악 ~ +1 선), str: 전사 하나의 힘, br: 불어나는 빠르기, d: 어울리는 불멸자 영역
 export const KINDS = [
@@ -198,7 +199,7 @@ function yearOf(h, rng) {
 
   const evil = h.moral < -0.2, good = h.moral > 0.2;
   // 약탈: 악한 무리, 그리고 굶주린 제 길 가는 무리
-  if ((evil && rng.chance(0.03 + (-h.moral) * 0.05 + (h.master ? 0.06 : 0))) || (!good && !evil && rng.chance(0.015))) raid(h, rng);
+  if ((evil && rng.chance((0.03 + (-h.moral) * 0.05 + (h.master ? 0.06 : 0)) * (h.master ? epochMod('raid') : 1))) || (!good && !evil && rng.chance(0.015))) raid(h, rng);
   // 선한 무리는 이웃 나라와 벗이 된다
   if (good && h.friend == null && rng.chance(0.03)) {
     const c = near(h, 5, c => G.townAtRegion[c] != null && S.towns[G.townAtRegion[c]].nation >= 0);
@@ -280,6 +281,23 @@ function clash(a, b, rng) {
   deed(w, `${l.name} ${l.kind}과(와) 싸워 이겼다`); deed(l, `${w.name} ${w.kind}에게 졌다`);
   log('nature', 1, `${J(tokW(a), '과')} ${J(tokW(b), '이')} 맞붙었다. ${J(tokW(w), '이')} 이겼다.`, { x: l.x, y: l.y });
   if (l.size < 8) vanish(l, 'slain', `${J(tokW(l), '은')} ${tokW(w)}에게 져 흩어졌다.`, 1);
+}
+
+// 영웅이 몬스터 무리를 친다 (모험가 모드·명령)
+export function heroAssault(h, id, rng) {
+  const S = G.S, w = (S.hordes || [])[id];
+  if (!w || w.gone != null) return log('hero', 1, `${J(R.h(h), '이')} 이르렀을 때 그 무리는 이미 흩어지고 없었다.`, { x: h.x, y: h.y });
+  const me = 30 + h.stats.str * 9 + h.stats.mag * 5 + (h.spells || []).filter(x => S.spells[x].effect === 'war').length * 12 + (G.hooks.heroItemDuel ? G.hooks.heroItemDuel(h) * 4 : 0);
+  const them = power(w) * 0.35;
+  if (me * rng.range(0.6, 1.5) > them * rng.range(0.6, 1.4)) {
+    w.size *= 0.35; w.losses++; h.fame += 2; deed(w, `${h.name}에게 크게 졌다`);
+    G.hooks.heroDeed && G.hooks.heroDeed(h, 'horde', w);
+    if (w.size < 12 || w.camps.length <= 1) { vanish(w, 'slain', `${J(R.h(h), '이')} ${J(tokW(w), '을')} 쓸어버렸다. 살아남은 것들은 사방으로 흩어졌다.`, 2); w.slainBy = h.id; }
+    else { w.camps.pop(); log('hero', 2, `${J(R.h(h), '이')} ${tokW(w)}의 부락 하나를 불태우고 족장 ${J(w.chief, '을')} 몰아냈다.`, { x: w.x, y: w.y }); }
+  } else {
+    w.wins++; log('hero', 2, `${J(R.h(h), '이')} ${tokW(w)}에게 밀려 물러났다.`, { x: w.x, y: w.y });
+    if (rng.chance(0.25)) G.hooks.heroDies(h, `${hordeLabel(w)}와 싸우다 쓰러졌다`);
+  }
 }
 
 // 강림의 시대에도 무리가 산다

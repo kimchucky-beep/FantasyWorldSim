@@ -11,10 +11,11 @@ import { awaken, civYear, civMonth, rebuildCivIndex } from './civ.js';
 import { heroesYear, heroesMonth, chosenOne, riseLowly, heroDeed, founderArrives } from './heroes.js';
 import { mysticYear } from './mystic.js';
 import { withdrawYear, withdrawMonth } from './withdraw.js';
-import { treasureYear, makeItem, boonOf } from './treasure.js';
+import { treasureYear, makeItem, boonOf, heroItemDuel } from './treasure.js';
 import { servantsYear } from './servants.js';
 import { monstersYear, monstersAncient } from './monsters.js';
-import { hordesYear, hordesAncient } from './hordes.js';
+import { hordesYear, hordesAncient, heroAssault } from './hordes.js';
+import { epochsYear } from './epochs.js';
 import { mysteryFert, siteInfo } from './mysteries.js';
 import { agesYear, startAges } from './ages.js';
 import { bondsYear } from './bonds.js';
@@ -25,7 +26,7 @@ import { fall } from './servants.js';
 import { heroDies } from './heroes.js';
 import { onItemSaga } from './sagas.js';
 
-G.hooks = { remember, ruinTown, withdrawImm: withdraw, endWar, milPower, goAway, fallAgain: fall, siteInfo, mysteryFert, makeItem, heroDies, itemSaga: onItemSaga, awaken, startMortal, chosenOne, riseLowly, heroDeed, founderArrives, forceRace };
+G.hooks = { heroItemDuel, heroAssault, remember, ruinTown, withdrawImm: withdraw, endWar, milPower, goAway, fallAgain: fall, siteInfo, mysteryFert, makeItem, heroDies, itemSaga: onItemSaga, awaken, startMortal, chosenOne, riseLowly, heroDeed, founderArrives, forceRace };
 
 export function newWorld(seed) {
   const S = freshState(seed);
@@ -133,6 +134,7 @@ function yearly(rng) {
   bondsYear(rng);
   monstersYear(rng);
   hordesYear(rng);
+  epochsYear(rng);
   mysticYear(rng);
   agesYear(rng);
 }

@@ -91,7 +91,8 @@ function confrontMaybe(im, rng) {
 // 사랑과 교류
 function loveMaybe(im, rng) {
   const S = G.S;
-  if (im.lover || !rng.chance(im.state === 'withdrawn' ? 0.0006 : 0.003)) return;
+  const lost = (im.lost || []).length;
+  if (im.lover || !rng.chance((im.state === 'withdrawn' ? 0.0006 : 0.003) / (1 + Math.pow(lost, 1.6) * 0.5))) return;
   const pool = S.heroes.filter(h => h.alive && !h.darkLord && (im.state !== 'withdrawn' || im.visitors.includes(h.id)));
   const ns = S.nations.filter(n => n.fallen == null);
   if (!ns.length) return;

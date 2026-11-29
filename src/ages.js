@@ -62,6 +62,7 @@ function candidates(c) {
   if (c.hero && c.heroDeeds >= 3) add('hero', `${c.hero.name}의 시대`, Math.min(1.7, 0.6 + c.hero.fame / 20 + c.heroDeeds * 0.05), `${J(R.h(c.hero), '의')} 이름이 온 세상에 울렸다.`.replace('의의', '의'), 'h:' + c.hero.id);
   if (c.big && c.bigShare >= 0.27 && c.big.towns.length >= 10) add('hegemon', `${c.big.name}의 시대`, Math.min(1.8, c.bigShare * 2.4), `${J(R.n(c.big), '이')} 세상 도시의 ${Math.round(c.bigShare * 100)}%를 다스렸다.`, 'n:' + c.big.id);
   if (c.dark) add('dark', '어둠의 시대', 2.2, `타락한 불멸자 ${J(R.h(c.dark), '이')} 필멸자의 왕좌에 앉았다.`, 'h:' + c.dark.id);
+  if (S.epoch && S.year < S.epoch.until) add('epoch', S.epoch.ageName, 2.4, S.epoch.why);
   const left = S.firsts.godsLeft;
   if (left != null && S.year - left < 60) add('godsleft', '신들이 떠난 시대', 1.4 - (S.year - left) / 60, '마지막 불멸자마저 세상을 떠나 은거했다. 이제 세상은 필멸자들의 것이었다.');
   for (const x of L) x.score = Math.min(x.score, 1.6) + (x.score > 1.6 ? 0.1 : 0);
@@ -96,7 +97,7 @@ export function agesYear(rng) {
   if (S.ageHist.length > 12) S.ageHist.shift();
   // 평소보다 유난히 두드러진 흐름을 본다: 늘 있는 일은 시대의 이름이 되지 못한다
   const avg = S.ageAvg || (S.ageAvg = {});
-  const ABS = new Set(['dawn', 'hero', 'hegemon', 'dark', 'godsleft']);
+  const ABS = new Set(['dawn', 'hero', 'hegemon', 'dark', 'godsleft', 'epoch']);
   const raw = candidates(c);
   for (const x of raw) {
     const a = avg[x.key];
@@ -113,13 +114,13 @@ export function agesYear(rng) {
   S.ages = S.ages || [];
   const cur = currentAge();
   if (!cur) return beginAge(best, null);
-  const curNow = L.find(x => x.key === cur.key && x.name === cur.name);
+  const curNow = L.find(x => x.key === cur.key && x.name === (cur.base || cur.name));
   // 한 시대가 오래 갈수록 사람들은 새 이름을 찾는다
   const age = S.year - cur.start;
   const curScore = (curNow ? curNow.score : 0) * Math.max(0.35, 1 - Math.max(0, age - 60) / 260);
   const long = S.year - cur.start >= MIN_LEN;
-  const urgent = best.key === 'dark' || best.key === 'godsleft';
-  if (best.name === cur.name) return;
+  const urgent = best.key === 'dark' || best.key === 'godsleft' || best.key === 'epoch';
+  if (best.name === (cur.base || cur.name)) return;
   if ((urgent && !curNow) || (long && best.score > curScore * 1.15 + 0.08)) beginAge(best, cur);
 }
 
@@ -127,7 +128,10 @@ function beginAge(a, prev) {
   const S = G.S;
   const snap = snapshot();
   if (prev) { prev.end = S.year; prev.snapEnd = snap; }
-  const age = { name: a.name, key: a.key, start: S.year, end: null, why: a.why, ref: a.ref || null, snapStart: snap };
+  const ORD = ['', '두 번째', '세 번째', '네 번째', '다섯 번째', '여섯 번째', '일곱 번째', '여덟 번째', '아홉 번째', '열 번째'];
+  const times = S.ages.filter(x => (x.base || x.name) === a.name).length;
+  const name = times ? `${ORD[times] || (times + 1) + '번째'} ${a.name}` : a.name;
+  const age = { name, base: a.name, key: a.key, start: S.year, end: null, why: a.why, ref: a.ref || null, snapStart: snap };
   S.ages.push(age);
   const txt = prev
     ? `${prev.name}${josa(prev.name, '이')} ${S.year - prev.start}년 만에 저물고, ${age.name}${josa(age.name, '이')} 열렸다. ${a.why}`

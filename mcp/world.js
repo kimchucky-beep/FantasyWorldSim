@@ -5,7 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { G, yearText } from '../src/state.js';
 import { newWorld, loadWorld, step } from '../src/sim.js';
-import { plain, spName, natName, heroName, placeOf, featLabel } from '../src/chron.js';
+import { plain, spName, natName, heroName, placeOf, featLabel, collapseRuns } from '../src/chron.js';
 import { DOMAIN, GOV, ROLES, EFFECTS, TECH, techTier, eraName } from '../src/data.js';
 import { BOND } from '../src/gods.js';
 import { describeArch } from '../src/races.js';
@@ -16,6 +16,7 @@ import { portrait, remembered } from '../src/quotes.js';
 import { siteDesc, siteInfo } from '../src/mysteries.js';
 import { boonSay, baneOf } from '../src/treasure.js';
 import { immCharacter } from '../src/immlore.js';
+import { adventureSeeds } from '../src/adventure.js';
 import { doctrine } from '../src/doctrine.js';
 import { nationOrder, NATION_ORDERS } from '../src/civ.js';
 import { heroOrder, HERO_ORDERS } from '../src/heroes.js';
@@ -121,7 +122,7 @@ const pct = v => Math.round(v * 100) / 100;
 function events(ref, limit = 60, minImp = 1) {
   const S = G.S, ks = (G.idx[ref] || []).filter(k => S.chron[k].imp >= minImp);
   const pick = ks.length > limit ? ks.filter(k => S.chron[k].imp >= minImp + 1).slice(-limit) : ks;
-  return pick.map(k => evOut(S.chron[k]));
+  return collapseRuns(pick.map(k => S.chron[k])).map(evOut);
 }
 export const evOut = e => ({ year: yearText(e.y), y: mortalYear(e.y), importance: e.imp, category: e.cat, text: plain(e.text), refs: e.refs });
 const nm = {
@@ -152,6 +153,12 @@ export function status() {
   if (G.S && live && !same({ seed: G.S.seed }, live)) out.advice = `브라우저에서는 지금 다른 세계(${live.world}, ${live.year})가 돌고 있습니다. 그 세계를 보려면 사용자에게 「이야기책 → AI에게 보내기」를 눌러 달라고 한 뒤 world_load를 부르세요.`;
   else if (G.S && live && live.mortalYear != null && info().mortalYear != null && live.mortalYear - info().mortalYear > 5) out.advice = `브라우저의 세계는 AI 사본보다 ${live.mortalYear - info().mortalYear}년 앞서 있습니다. 최신 상황을 보려면 「AI에게 보내기」를 다시 누르게 한 뒤 world_load를 부르세요.`;
   return out;
+}
+
+export function seeds({ kind, near, limit = 30 } = {}) {
+  let n = null; if (near) { const [t, id] = near.split(':'); const o = t === 'h' ? G.S.heroes[+id] : t === 'n' ? G.S.towns[G.S.nations[+id]?.capital] : null; if (o) n = { x: o.x, y: o.y }; }
+  let l = adventureSeeds({ limit: kind ? 80 : limit, near: n }); if (kind) l = l.filter(s => s.kind === kind);
+  return l.slice(0, limit).map(s => ({ kind: s.kind, ref: s.ref, title: s.title, where: s.where, difficulty: s.diff, reward: s.reward, text: s.text, heroAction: s.action ? { action: s.action, target: s.target || s.ref } : null, distance: s.dist != null ? Math.round(s.dist) : undefined }));
 }
 
 // ── 목록 ──

@@ -97,6 +97,7 @@ export function heroesYear(rng) {
   const S = G.S;
   for (const h of S.heroes) {
     if (!h.alive) continue;
+    if (h.fame > 40) h.fame -= (h.fame - 40) * 0.01;
     const n = S.nations[h.nation];
     if (heroAge(h) > h.lifespan) { heroDies(h, '늙어 숨을 거두었다'); continue; }
     if (n.fallen != null && h.role === 'ruler') h.role = 'adventurer';
@@ -146,7 +147,7 @@ function chooseQuest(h, rng, forced = null, target = null) {
     liftcurse: curses.length ? (h.role === 'priest' || h.role === 'mage' ? 3 : 0.5) + (h.destiny?.curse != null ? 10 : 0) : 0,
     found: h.stats.amb >= 8 && n.fallen == null && n.stability < 0.55 ? 0.8 : h.exiled ? 1 : 0,
     usurp: h.stats.amb >= 8 && n.fallen == null && n.stability < 0.45 && h.moral.honor < 0.2 ? 1.2 : 0,
-    invent: h.stats.mag >= 8 && h.spells.length ? 0.15 : 0,
+    invent: h.stats.mag >= 8 && h.spells.length ? 0.15 / (1 + (h.invented || 0) * 0.7) : 0,
     curse: h.spells.some(id => S.spells[id].effect === 'curse') && n.wars.length && h.moral.mercy < 0.1 ? 2 : 0,
     treasure: treasureTargets().length ? (['adventurer', 'hunter'].includes(h.role) ? 0.5 : 0.08) * (h.stats.amb >= 7 ? 1.5 : 1) : 0,
     bless: n.fallen == null && (h.role === 'priest' || h.spells.some(id => ['heal', 'bounty', 'ward'].includes(S.spells[id].effect))) && h.moral.mercy > 0 ? 0.25 : 0,
@@ -183,7 +184,7 @@ function chooseQuest(h, rng, forced = null, target = null) {
       if (t === 'bounty') return void castBless('bounty', { t: 'h', id: h.id }, { t: 'region', id: S2.towns[n.capital].region }, rng);
       return void castBless('peace', { t: 'h', id: h.id }, { t: 'nation', id: n.id }, rng);
     }
-    case 'hermit': { const hm = rng.pick(hermits()); if (sendHero(h, hm.hermitRegion, { kind: 'hermit', who: hm.id }, 2, 30)) log('hero', 1, `${J(R.h(h), '은')} 은자 ${R.h(hm)}에 대한 소문을 듣고 길을 떠났다.`); return; }
+    case 'hermit': { const hm = target != null && G.S.heroes[target]?.away === 'hermit' ? G.S.heroes[target] : rng.pick(hermits()); if (!hm) return; if (sendHero(h, hm.hermitRegion, { kind: 'hermit', who: hm.id }, 2, 30)) log('hero', 1, `${J(R.h(h), '은')} 은자 ${R.h(hm)}에 대한 소문을 듣고 길을 떠났다.`); return; }
   }
 }
 
@@ -310,9 +311,9 @@ function invent(h, rng) {
   const m = h.moral;
   const eff = rng.wpick(Object.keys(EFFECTS), e => ({ heal: 1 + m.mercy, war: 1 - m.mercy, ward: 1, bounty: 1 + m.mercy * 0.5, weather: 0.6, life: 0.6, sight: h.stats.wis / 6, curse: Math.max(0, -m.mercy - m.honor) * 1.5, travel: 0.7, beast: 0.4, shape: h.stats.mag >= 9 ? 0.5 : 0, summon: h.stats.mag >= 9 ? 0.4 : 0 })[e]);
   const sp = makeSpell({ t: 'h', id: h.id }, eff, rng, spellName(eff, rng));
-  h.spells.push(sp.id); h.fame += 2;
+  h.spells.push(sp.id); h.invented = (h.invented || 0) + 1; h.fame += h.invented <= 3 ? 2 : 0;
   if (n.fallen == null) learnSpell(n, sp.id, `${R.h(h)}에게서`);
-  log('magic', 2, `${R.n(n)}의 ${J(R.h(h), '이')} 새로운 마법 ${R.m(sp)}(${sp.native}, ${EFFECTS[eff]})${josa(sp.name, '을')}` + ' 만들어 냈다.', { x: h.x, y: h.y });
+  log('magic', h.invented <= 2 ? 2 : 1, `${R.n(n)}의 ${J(R.h(h), '이')} 새로운 마법 ${R.m(sp)}(${sp.native}, ${EFFECTS[eff]})${josa(sp.name, '을')}` + ' 만들어 냈다.', { x: h.x, y: h.y });
   if (eff === 'summon') { if (rng.chance(0.3)) miscastMonster(h, heroStartRegion(h), rng); else summonLife(h, rng); }
   if (eff === 'shape') shapeByHero(h, rng);
 }
@@ -410,7 +411,10 @@ function resolve(h, u, rng) {
       duel(h, b, rng);
       break;
     }
+    case 'horde': { if (G.hooks.heroAssault) G.hooks.heroAssault(h, q.horde, rng); break; }
+    case 'travel':
     case 'explore': {
+      if (q.kind === 'travel' && q.label) log('hero', 2, `${J(R.h(h), '이')} ${q.label}에 이르렀다.`, { x: h.x, y: h.y });
       const rid = G.P.regionOf[Math.floor(h.y) * G.P.W + Math.floor(h.x) % G.P.W];
       const n = S.nations[h.nation];
       let named = 0;
@@ -593,11 +597,24 @@ export function riseLowly(p, rng) {
 export { heroDeed };
 
 // ── AI(또는 놀이하는 이)가 영웅에게 길을 정해 준다. 결과는 세계의 규칙대로 정해진다 ──
-export const HERO_ORDERS = { hunt: '괴수 사냥 (target b:괴수)', pilgrim: '불멸자를 찾아감 (target i:불멸자)', treasure: '보물 찾기 (target q:보물)', learn: '마법을 배우러 감', explore: '먼 땅 탐험', liftcurse: '저주 풀기 (target c:저주, 없으면 나라에 걸린 것)', found: '새 나라를 세우러 떠남', usurp: '왕좌를 노림', invent: '새 마법 만들기', curse: '적국에 저주', bless: '축복 내리기', prophesy: '예언', hermit: '은자를 찾아감', withdraw: '세상을 떠나 숨어 삶' };
+const plainText = t => String(t).replace(/\{\{\w:[\w]+\|([^}]*)\}\}/g, '$1');
+export const HERO_ORDERS = { travel: '정한 곳으로 길 떠나기 (target g:지역 번호)', horde: '몬스터 무리 치기 (target w:무리)', hunt: '괴수 사냥 (target b:괴수)', pilgrim: '불멸자를 찾아감 (target i:불멸자)', treasure: '보물 찾기 (target q:보물)', learn: '마법을 배우러 감', explore: '먼 땅 탐험', liftcurse: '저주 풀기 (target c:저주, 없으면 나라에 걸린 것)', found: '새 나라를 세우러 떠남', usurp: '왕좌를 노림', invent: '새 마법 만들기', curse: '적국에 저주', bless: '축복 내리기', prophesy: '예언', hermit: '은자를 찾아감', withdraw: '세상을 떠나 숨어 삶' };
 export function heroOrder(h, kind, target, rng) {
   if (!h.alive) return '이미 세상에 없다';
   if (h.unit) return '이미 길 위에 있다. 돌아온 뒤 다시 명하라';
   if (kind === 'withdraw') { G.hooks.goAway(h, 'hermit', false); return h.alive ? '군주는 나라를 두고 떠날 수 없다' : '세상을 떠나 숨었다'; }
+  if (kind === 'travel') {
+    if (target == null || !G.P.regions[target]) return '갈 곳이 없다';
+    const ok = sendHero(h, target, { kind: 'travel', label: placeOf(target) }, 4, 90);
+    if (ok) log('hero', 1, `${J(R.h(h), '이')} ${placeOf(target)}${josa(plainText(placeOf(target)), '을')} 향해 길을 떠났다.`, { x: h.x, y: h.y });
+    return ok ? '길을 떠났다' : '그곳까지 갈 길이 없다 (바다를 건널 배가 없거나 너무 멀다)';
+  }
+  if (kind === 'horde') {
+    const w = G.S.hordes?.[target]; if (!w || w.gone != null) return '그 무리는 이미 없다';
+    const ok = sendHero(h, w.region, { kind: 'horde', horde: w.id }, 3, 80);
+    if (ok) log('hero', 2, `${J(R.h(h), '이')} ${R.w(w)} 무리를 치러 길을 떠났다.`, { x: h.x, y: h.y });
+    return ok ? '길을 떠났다' : '그곳까지 갈 길이 없다';
+  }
   if (!HERO_ORDERS[kind]) return '모르는 명령: ' + kind;
   const before = G.S.chron.length;
   chooseQuest(h, rng, kind, target);

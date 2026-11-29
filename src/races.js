@@ -91,6 +91,38 @@ export function pickArch(sp, rng) {
 }
 export const archOf = sp => ARCH[sp && sp.arch] || ARCH.kin;
 
+// ── 판타지 원형: 기질마다 한눈에 알아볼 생김새, 그리고 빚은 이(불멸자의 영역)에서 오는 이 세계만의 특징 하나 ──
+export const LIKE = { sylvan: '엘프', delver: '드워프', horde: '오크', tide: '인어', sky: '날개 달린 종족', kin: '인간', hearth: '하플링', giant: '거인', grave: '망자의 일족' };
+const LOOKS = {
+  sylvan: ['키가 크고 가늘며 귀 끝이 뾰족하고, 몇백 년을 살아도 얼굴에 주름이 지지 않는 이들', '달빛 같은 피부와 긴 머리칼, 사슴처럼 가벼운 걸음을 지닌 이들', '뾰족한 귀와 맑은 눈을 지녔고, 숲에서는 그림자처럼 보이지 않는 이들'],
+  delver: ['키가 작고 어깨가 떡 벌어졌으며, 땋은 수염을 자랑으로 여기는 이들', '바위처럼 단단한 몸에 굵은 손가락, 어둠 속에서도 쇠의 결을 보는 눈을 지닌 이들', '작지만 무쇠처럼 무겁고, 목소리가 굴처럼 낮게 울리는 이들'],
+  horde: ['잿빛이나 푸른빛 피부에 아래 엄니가 솟은 억센 이들', '사람보다 한 뼘 크고 근육이 불거졌으며, 흉터를 훈장처럼 여기는 이들', '거친 털과 튀어나온 턱, 짐승 같은 후각을 지닌 이들'],
+  tide: ['허리 아래가 비늘로 덮이고, 목덜미에 아가미가 있는 이들', '물갈퀴 달린 손발과 젖은 듯 빛나는 피부, 바다빛 눈을 지닌 이들', '물속에서도 숨 쉬고 노래하며, 머리칼이 해초처럼 흔들리는 이들'],
+  sky: ['등에 커다란 깃털 날개가 돋고, 뼈가 새처럼 가벼운 이들', '매의 눈과 날개를 지녀 구름 사이를 날아다니는 이들', '어깨에서 날개가 펼쳐지고, 바람의 소리를 말처럼 알아듣는 이들'],
+  kin: ['둥근 귀와 다양한 피부빛을 지닌, 가장 흔하고 가장 빨리 배우는 이들', '짧게 살지만 무엇이든 빨리 익히고, 늘 더 먼 곳을 바라보는 이들', '키도 생김새도 제각각이지만, 서로를 가문으로 묶어 내는 이들'],
+  hearth: ['어른이 되어도 다른 종족의 허리춤에 닿는 작은 이들, 맨발이 단단하고 웃음이 많다', '둥근 얼굴과 곱슬머리, 작은 몸에 어울리지 않는 큰 식욕을 지닌 이들', '작고 날래며, 숨으려 마음먹으면 아무도 찾지 못하는 이들'],
+  giant: ['언덕만 한 키에 바위 같은 피부를 지닌, 수가 적고 느린 이들', '보통 종족의 세 배가 넘는 키에, 한 걸음마다 땅이 울리는 이들', '얼음이나 돌처럼 차고 단단한 몸, 천 년을 기억하는 눈을 지닌 거구들'],
+  grave: ['핏기 없이 창백하고, 심장이 아주 느리게 뛰는 이들', '뼈가 드러날 듯 마른 몸과 어둠 속에서 빛나는 눈을 지닌, 죽음과 가까운 이들', '숨결이 차고 그림자가 옅으며, 산 자와 죽은 자 사이에 선 듯한 이들'],
+};
+const TWIST = {
+  sea: '피부에 비늘 무늬가 어렴풋이 비치고, 바다가 멀면 잠을 이루지 못한다', fire: '피부 아래로 불씨 같은 붉은 빛이 흐르고, 몸이 늘 따뜻하다', earth: '살갗에 돌결이 서려 있고, 땅에 손을 대면 그 밑의 광맥을 느낀다',
+  sky: '머리칼이 늘 바람에 날리듯 흔들리고, 높은 곳에서 더 또렷이 생각한다', wild: '피부에 나뭇결이 있고, 봄이면 머리칼에 작은 잎이 돋는다', beast: '짐승의 송곳니와 꼬리를 지녔고, 보름달 밤에는 짐승의 말을 알아듣는다',
+  death: '체온이 낮고 그림자가 유난히 옅어, 죽은 이의 목소리를 듣는다고 한다', dream: '눈동자가 보는 각도마다 빛깔을 바꾸고, 꿈과 생시를 잘 구별하지 못한다', time: '태어날 때부터 노인의 눈빛을 지녔고, 다른 종족보다 천천히 숨 쉰다',
+  star: '눈에 별빛 같은 점이 박혀 있고, 밤하늘을 보면 길을 잃지 않는다', light: '피부가 희미하게 빛나, 어둠 속에서도 서로를 알아본다', dark: '어둠 속에서 고양이처럼 보고, 햇빛을 오래 보면 눈이 아프다',
+  war: '이마에 작은 뿔이 돋고, 싸움이 다가오면 피가 끓어 잠을 이루지 못한다', wisdom: '눈이 크고 손가락이 길며, 한 번 본 글자를 잊지 않는다', frost: '숨결에 서리가 맺히고, 눈보라 속에서도 추위를 타지 않는다',
+  life: '상처가 빨리 아물고, 그들이 사는 땅에서는 꽃이 일찍 핀다', fate: '손바닥의 금이 별자리처럼 얽혀 있고, 가끔 남의 앞날을 본다', song: '목에 울림주머니가 있어, 말할 때 두 목소리가 겹쳐 들린다',
+};
+// 기질이 정해진 뒤 생김새를 다시 쓴다. 짐승에서 깨어난 종족은 그 짐승의 흔적을 남긴다
+export function archForm(sp, domain, rng) {
+  const base = rng.pick(LOOKS[sp.arch] || LOOKS.kin);
+  const twist = domain && TWIST[domain] ? TWIST[domain] : null;
+  const beast = sp.origin && (sp.origin.awakenedBy != null || sp.origin.type === 'natural') && sp.body && sp.body !== '지성체' ? `${sp.body}에서 깨어나 그 짐승의 흔적을 지녔다` : null;
+  return [base, beast, twist].filter(Boolean).join('. ');
+}
+export const likeOf = sp => LIKE[sp && sp.arch] || null;
+// 「엘프를 닮은 」처럼 조사까지 붙인 앞말
+export const likePrefix = sp => { const l = likeOf(sp); if (!l) return ''; const c = l.charCodeAt(l.length - 1) - 0xAC00; return l + (c >= 0 && c % 28 ? '을' : '를') + ' 닮은 '; };
+
 // 기질에 맞는 땅에서 더 번성한다
 export function landAffinity(sp, r) {
   const a = sp && sp.arch;
@@ -110,7 +142,7 @@ export function landAffinity(sp, r) {
 
 export function describeArch(sp) {
   const a = archOf(sp);
-  return `${a.name}. ${a.lands}에 살기를 좋아하고, ${a.skill}에 뛰어나다. ${a.looks}. 그들이 가장 귀하게 여기는 것은 ${a.values.join(', ')}이다.`;
+  return `${likePrefix(sp)}${a.name}. ${a.lands}에 살기를 좋아하고, ${a.skill}에 뛰어나다. ${a.looks}. 그들이 가장 귀하게 여기는 것은 ${a.values.join(', ')}이다.`;
 }
 export function customsOf(sp, rng) {
   if (sp.customs) return sp.customs;

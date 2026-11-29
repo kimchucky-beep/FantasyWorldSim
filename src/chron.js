@@ -16,13 +16,17 @@ export function spName(sp) {
   if (sp.names.length) return sp.names[0].name;
   return sp.label;
 }
-export const natName = n => `${n.name} ${GOV[n.gov].name}`;
+// 이름 보기: 'sound' 소리(본디 이름) · 'meaning' 뜻(우리말로 옮긴 이름). 화면에서만 바뀌고 기록은 그대로다
+export const nameMode = () => G.nameMode || 'sound';
+const mean = (o, k = 'meaning') => nameMode() === 'meaning' && o && o[k] ? o[k] : null;
+export const townName = t => mean(t) || t.name;
+export const natName = n => `${mean(n) || n.name} ${GOV[n.gov].name}`;
 export const heroName = h => h.epithet ? `${h.name}, ${h.epithet}` : h.name;
 export const immName = i => i.name;
 export function featName(fid) {
   const ns = G.S.fnames[fid]; if (!ns || !ns.length) return null;
   const f = G.P.features[fid];
-  return ns[0].name + (SUFFIX[f.type] ? ' ' + SUFFIX[f.type] : '');
+  return (mean(ns[0]) || ns[0].name) + (SUFFIX[f.type] ? ' ' + SUFFIX[f.type] : '');
 }
 export function featLabel(fid) {
   return featName(fid) || `이름 없는 ${SUFFIX[G.P.features[fid].type]}`;
@@ -82,6 +86,26 @@ export function rebuildIndex() {
   G.S.chron.forEach((e, k) => { for (const r of e.refs) (G.idx[r] || (G.idx[r] = [])).push(k); });
 }
 
+// 같은 꼴의 기록이 셋 이상 이어지면 첫 기록 하나와 요약 한 줄로 묶는다
+const shapeOf = t => t.replace(/\{\{(\w):[^}]*\}\}/g, '{$1}').replace(/\([^)]*\)/g, '').replace(/[0-9,]+/g, '#');
+export function collapseRuns(entries, min = 3) {
+  const out = [];
+  for (let i = 0; i < entries.length;) {
+    const k = shapeOf(entries[i].text); let j = i + 1;
+    while (j < entries.length && shapeOf(entries[j].text) === k) j++;
+    const run = entries.slice(i, j);
+    if (run.length >= min) {
+      const first = run[0], last = run[run.length - 1];
+      const seen = new Set((first.text.match(/\{\{\w:[^}]*\}\}/g) || []));
+      const extra = [];
+      for (const e of run.slice(1)) for (const t of (e.text.match(/\{\{\w:[^}]*\}\}/g) || [])) if (!seen.has(t)) { seen.add(t); extra.push(t); }
+      const yrs = last.y - first.y;
+      out.push(first, { ...last, text: `그 뒤 ${yrs > 0 ? yrs.toLocaleString('ko-KR') + '년 동안 ' : ''}같은 일이 ${run.length - 1}번 더 있었다${extra.length ? ' — ' + extra.slice(0, 8).join(', ') + (extra.length > 8 ? ' 등' : '') : ''}.`, refs: [...new Set(run.flatMap(e => e.refs || []))], imp: Math.max(...run.map(e => e.imp)), collapsed: run.length - 1 });
+    } else out.push(...run);
+    i = j;
+  }
+  return out;
+}
 export const locR = rid => { const r = G.P.regions[rid]; return r ? { x: r.x, y: r.y } : null; };
 
 // 언어로 지리 특징에 이름 붙이기. 처음 붙는 이름이면 true

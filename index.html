@@ -16,6 +16,7 @@
     <button id="play" title="멈춤/흐름 (Space)">⏸</button>
     <div id="speeds"></div>
     <span class="sep"></span>
+    <button id="btnNames" title="나라·도시·땅 이름을 소리(본디 이름)로 볼지, 우리말 뜻으로 볼지 바꿉니다">이름: 소리</button>
     <button id="btnSave" title="브라우저에 저장">저장</button>
     <button id="btnExport" title="파일로 내보내기">내보내기</button>
     <button id="btnImport" title="파일에서 불러오기">가져오기</button>
@@ -38,6 +39,7 @@
       <button data-tab="codex">백과</button>
       <button data-tab="inspect">살펴보기</button>
       <button data-tab="saga">이야기책 <span id="sagaBadge"></span></button>
+      <button data-tab="adv">모험</button>
     </nav>
     <div id="tab-chron" class="tab on">
       <div id="cfilters"></div>
@@ -51,6 +53,11 @@
       <div id="sagaBar"><span class="muted">큰 전쟁, 영웅의 일생, 나라의 흥망이 끝나면 한 편의 이야기로 엮입니다.</span><button id="btnBook">모두 내려받기</button><button id="btnAI" title="AI가 이 세계를 읽고 이야기를 각색할 수 있게 보냅니다 (MCP)">AI에게 보내기</button><button id="btnGuide2" title="AI로 이야기 만들기·나라 다스리기 안내">AI 안내</button><button id="btnAIOpen" title="AI가 다스리며 움직인 세계(worlds/ai.json)를 엽니다">AI가 움직인 세계 열기</button></div>
       <div id="aiList" class="list"></div>
       <div id="sagaList" class="list"></div>
+    </div>
+    <div id="tab-adv" class="tab">
+      <div id="advPlayer"></div>
+      <div id="advBar"><span class="muted">지금 이 세계에서 찾아갈 만한 것들</span><select id="advKind"><option value="">모두</option></select><button id="advRefresh">새로 보기</button></div>
+      <div id="advList" class="list"></div>
     </div>
     <div id="tab-inspect" class="tab">
       <div id="inspect" class="list"><p class="muted">지도나 이름을 누르면 여기에 자세히 보입니다.</p></div>

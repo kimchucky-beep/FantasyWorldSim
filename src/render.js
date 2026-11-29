@@ -1,7 +1,7 @@
 // 지도 그리기
 import { G } from './state.js';
 import { BIOMES, W, H } from './planet.js';
-import { featName, natName, heroName } from './chron.js';
+import { featName, natName, heroName, townName } from './chron.js';
 import { wrapDx } from './civ.js';
 import { holderLoc } from './treasure.js';
 
@@ -265,7 +265,7 @@ export class MapView {
         else { ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.stroke(); }
         if (this.labels && (big > 4.2 || (cap && big > 2.4 && GOVrank(n) >= 2))) {
           ctx.font = `${cap ? '600 ' : ''}${(cap ? 11 : 10) * dpr}px sans-serif`; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 3 * dpr;
-          ctx.strokeText(t.name, sx, sy - r - 7 * dpr); ctx.fillText(t.name, sx, sy - r - 7 * dpr);
+          const tn = townName(t); ctx.strokeText(tn, sx, sy - r - 7 * dpr); ctx.fillText(tn, sx, sy - r - 7 * dpr);
         }
       });
     }

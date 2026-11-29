@@ -1,6 +1,6 @@
 // 이야기책: 큰 전쟁, 영웅의 일생, 제국의 흥망, 종족의 떠남을 한 편의 이야기로 엮는다
 import { G, yearText } from './state.js';
-import { R, J, plain, natName, heroName, spName, placeOf, log } from './chron.js';
+import { R, J, plain, natName, heroName, spName, placeOf, log, collapseRuns } from './chron.js';
 import { GOV } from './data.js';
 import { josa } from './lang.js';
 import { portrait, sayAny, immSay, remembered } from './quotes.js';
@@ -16,7 +16,7 @@ function entriesFor(refs, from, to, minImp, cats, limit = 45) {
     const hi = ks.filter(k => S.chron[k].imp >= minImp + 1);
     ks = hi.length >= limit * 0.5 ? hi.slice(0, limit) : ks.filter((k, i) => i % Math.ceil(ks.length / limit) === 0);
   }
-  return ks.map(k => S.chron[k]);
+  return collapseRuns(ks.map(k => S.chron[k]));
 }
 
 // 기록을 이야기 문단으로: 때를 잇는 말을 붙여 이어 쓴다

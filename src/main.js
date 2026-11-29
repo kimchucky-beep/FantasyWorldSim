@@ -2,7 +2,8 @@
 import { G, dateText, VERSION, yearText } from './state.js';
 import { newWorld, loadWorld, step } from './sim.js';
 import { MapView, LAYERS, drawSky, speciesHue } from './render.js';
-import { initUI, renderChron, renderCodex, inspect, skyText, linkify, ui, sagaArrived, renderSagas, openGuide } from './ui.js';
+import { initUI, renderChron, renderCodex, inspect, skyText, linkify, ui, sagaArrived, renderSagas, openGuide, showTab, renderAdventure } from './ui.js';
+import { choosePlayer, playerAct, renderPlayer, playerWait } from './character.js';
 import { worldName, featLabel, natName, placeOf, plain } from './chron.js';
 import { BIOMES } from './planet.js';
 import { saveWorld, loadSlot, exportFile, importFile } from './save.js';
@@ -56,12 +57,12 @@ map.onHover = (px, py) => {
   const [t, id] = ref.split(':'); const S = G.S;
   let txt = '';
   if (t === 'g') { const r = G.P.regions[id]; if (!r) return; const own = S.owner[id]; txt = `${plain(placeOf(+id))}<br><span class="muted">${BIOMES[r.biome].name} · ${r.temp.toFixed(0)}℃${own >= 0 ? ' · ' + natName(S.nations[own]) : ''}</span>`; }
-  else if (t === 't') { const tw = S.towns[id]; txt = `<b>${tw.name}</b> · ${natName(S.nations[tw.nation])}<br><span class="muted">인구 ${Math.round(tw.pop).toLocaleString()}</span>`; }
+  else if (t === 't') { const tw = S.towns[id]; txt = `<b>${tw.name}</b>${tw.meaning ? ` <span class="muted">「${tw.meaning}」</span>` : ''} · ${natName(S.nations[tw.nation])}<br><span class="muted">인구 ${Math.round(tw.pop).toLocaleString()}</span>`; }
   else if (t === 'h') { const h = S.heroes[id]; txt = `★ <b>${h.name}</b>${h.epithet ? ', ' + h.epithet : ''}<br><span class="muted">${h.quest ? ({ learn: '마법을 찾아', hunt: '괴수를 쫓아', explore: '탐험 중', pilgrim: '불멸자를 찾아', lift: '저주를 풀러', return: '돌아가는 길', hermit: '은자를 찾아' }[h.quest.kind] || '') : ''}</span>`; }
   else if (t === 'b') { const b = S.beasts[id]; txt = `◆ <b>${b.name}</b>${b.dormant ? ' (잠듦)' : ''}`; }
   else if (t === 'w') { const h = S.hordes[id]; txt = `▲ <b>${h.name} ${h.kind}</b><br><span class="muted">${Math.round(h.size)} · 부락 ${h.camps.length}곳${h.master ? ' · 주인을 섬김' : ''}</span>`; }
   else if (t === 'x') { const s = S.sites[id]; txt = `✦ <b>${s.name}</b> · ${s.kind}`; }
-  else if (t === 'n') { txt = natName(S.nations[id]); }
+  else if (t === 'n') { const nn = S.nations[id]; txt = `${nn.name}${nn.meaning ? ` <span class="muted">「${nn.meaning}」</span>` : ''}`; }
   else if (t === 'q') { const it = S.items[id]; txt = `◆ <b>${it.name}</b> · ${it.kind}<br><span class="muted">${{ n: '나라의 보물고', h: '영웅의 손', site: '성소에 잠듦', lost: '잃어버림' }[it.holder.t] || ''}</span>`; }
   tip.innerHTML = txt; tip.style.display = 'block';
   const W2 = $('mapwrap').clientWidth;
@@ -202,6 +203,22 @@ function create(seed) {
 }
 
 $('btnGuide').onclick = () => openGuide();
+// 모험가 모드
+G.hooks.choosePlayer = choosePlayer; G.hooks.playerAct = playerAct; G.hooks.renderPlayer = renderPlayer;
+G.hooks.showTab = showTab; G.hooks.renderAdventure = renderAdventure;
+G.hooks.playerWait = done => playerWait(() => step(), () => { ui.dirtyChron = true; renderChron(true); done && done(); });
+G.hooks.centerOn = (x, y) => { map.centerOn(x, y, 3.5); map.sel = { x, y }; };
+// 이름 보기: 소리 ↔ 뜻
+try { G.nameMode = localStorage.getItem('nw_names') || 'sound'; } catch { G.nameMode = 'sound'; }
+const syncNames = () => { $('btnNames').textContent = G.nameMode === 'meaning' ? '이름: 뜻' : '이름: 소리'; };
+syncNames();
+$('btnNames').onclick = () => {
+  G.nameMode = G.nameMode === 'meaning' ? 'sound' : 'meaning'; syncNames();
+  try { localStorage.setItem('nw_names', G.nameMode); } catch { }
+  if (!G.S) return;
+  ui.dirtyChron = true; renderChron(true); renderCodex(); if (ui.current) inspect(ui.current, false); G.flags.politics = true;
+  toast(G.nameMode === 'meaning' ? '나라·도시·땅 이름을 <b>뜻</b>으로 보여 줍니다. 예: 「붉은 새 부족」' : '나라·도시·땅 이름을 본디 <b>소리</b>로 보여 줍니다.');
+};
 $('btnCreate').onclick = () => create($('seedIn').value.trim() || randSeed());
 $('btnContinue').onclick = async () => { const S = await loadSlot('auto'); if (S) { $('loadMsg').textContent = '불러오는 중…'; setTimeout(() => { loadWorld(S); begin(); }, 30); } };
 $('btnNew').onclick = () => { st.playing = false; syncControls(); $('seedIn').value = randSeed(); $('startDlg').hidden = false; checkContinue(); };

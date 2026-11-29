@@ -8,8 +8,9 @@ import { regionFertMult, nationCurseMods, castCurse, pickCurseFor } from './myst
 import { makeHero, heroDies, rulerTitle } from './heroes.js';
 import { BOND } from './gods.js';
 import { warBegan, warBattle, warEnded, onNationFall } from './sagas.js';
-import { pickArch, archOf, archFeud, landAffinity, customsOf } from './races.js';
+import { pickArch, archOf, archFeud, landAffinity, customsOf, archForm, likeOf, likePrefix } from './races.js';
 import { nationItemMods, onCapitalTaken, onNationGone, covet, covetWeight } from './treasure.js';
+import { epochMod } from './epochs.js';
 import { nationSiteMods } from './mysteries.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -78,8 +79,10 @@ export function awaken(sp, origin) {
     : `${J(R.s(sp), '은')} 자신들을 「${en.name}」${josa(en.name, '이라')} 불렀다 — 그들의 말로 「사람」이라는 뜻이다.`;
   log('civ', 3, (first ? '세상에 처음으로 생각하는 존재가 나타났다. ' : '') + how, locR(starts[0] ?? sp.home));
   sp.arch = sp.arch || pickArch(sp, rng);
+  // 판타지 원형에 맞는 생김새 + 빚은 이의 흔적 (경이로운 종족은 본래의 모습을 그대로 둔다)
+  if (!sp.wonder) sp.form = archForm(sp, dom, rng);
   const A = archOf(sp); customsOf(sp, rng);
-  log('civ', 2, `${J(R.s(sp), '은')} ${A.name}이었다. ${A.looks}. 그들은 ${sp.customs.join('. 또 ')}.`);
+  log('civ', 2, `${J(R.s(sp), '은')} ${likePrefix(sp)}${A.name}이었다. ${sp.form}. ${A.looks}. 그들은 ${sp.customs.join('. 또 ')}.`);
   const nb = Math.min(starts.length, rng.int(2, 3));
   for (let k = 0; k < nb; k++) foundNation(sp, starts[k], { gov: 'band', pop: rng.int(40, 90) });
   if (S.era !== 'mortal') G.hooks.startMortal();
@@ -276,7 +279,7 @@ export function capacity(t, n) {
   // 둘레의 빈 땅은 그 도시의 배후지가 된다
   let land = r.fert * regionFertMult(t.region) * s * landAffinity(sp, r) * (r.coast ? 1.15 : 1) * (r.river > P.RIV.river ? 1.3 : 1);
   for (const nb of r.nbLand) if (G.townAtRegion[nb] == null) { const q = P.regions[nb]; land += 0.55 * q.fert * regionFertMult(nb) * Math.max(0.1, suit(sp, q)) * landAffinity(sp, q); }
-  let K = 60 + 2400 * land * food / (0.5 + sp.size) * nationItemMods(n).food;
+  let K = 60 + 2400 * land * food / (0.5 + sp.size) * nationItemMods(n).food * epochMod('fert', t.region);
   if (!n.tech.includes('farming')) K *= 0.35;
   return K;
 }
@@ -341,7 +344,7 @@ export function civYear(rng) {
       const K = capacity(t, n);
       const lv = S.species[t.sp].leaving;
       if (lv && !t.remain) { if (t.founded > lv.start) t.remain = true; else { t.pop *= 0.97; pop += t.pop; continue; } }
-      const g = 0.05 * (S.species[t.sp].ageless ? 0.3 : 1) * mods.growth * techMult(n, 'growth') * nationItemMods(n).growth * pol(n, 'growth') * nationSiteMods(n).growth * archOf(S.species[t.sp]).growth * (1 + 0.1 * Math.min(3, spellPow(n, 'heal')));
+      const g = 0.05 * (S.species[t.sp].ageless ? 0.3 : 1) * mods.growth * techMult(n, 'growth') * nationItemMods(n).growth * pol(n, 'growth') * epochMod('growth', t.region) * nationSiteMods(n).growth * archOf(S.species[t.sp]).growth * (1 + 0.1 * Math.min(3, spellPow(n, 'heal')));
       t.pop += t.pop * g * (1 - t.pop / K);
       if (t.pop < 20 && t.id !== n.capital && S.year - t.founded > 30) { t.ruinWhy = '사람들이 하나둘 떠나, 끝내 아무도 남지 않았다'; ruinTown(t, `${J(R.t(t), '은')} 사람들이 모두 떠나 버려졌다.`); continue; }
       if (t.pop < 8) { t.pop = 8; }
@@ -996,7 +999,7 @@ function magicYear(n, rng) {
       if (!near.has(s.region)) continue;
       for (const sid of s.spells) {
         if (n.spells.includes(sid)) continue;
-        if (rng.chance(0.03 * S.species[t.sp].magic * mm * archOf(S.species[t.sp]).magic * nationItemMods(n).magic * nationSiteMods(n).magic)) learnSpell(n, sid, `${placeOf(s.region)}의 ${s.kind} ${R.x(s)}에서`);
+        if (rng.chance(0.03 * S.species[t.sp].magic * mm * archOf(S.species[t.sp]).magic * nationItemMods(n).magic * nationSiteMods(n).magic * epochMod('magic'))) learnSpell(n, sid, `${placeOf(s.region)}의 ${s.kind} ${R.x(s)}에서`);
       }
     }
   }

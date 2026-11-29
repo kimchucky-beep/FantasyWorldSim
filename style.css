@@ -131,3 +131,29 @@ a.ref:hover { color: #fff3c8; }
 #sagaBar { flex-wrap: wrap; row-gap: 6px; }
 #sagaBar > span { flex: 1 1 100%; }
 #sagaBar button { flex: 0 0 auto; }
+
+#advBar { display: flex; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 12px; flex-wrap: wrap; }
+#advBar > span { flex: 1 1 auto; }
+#advBar select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font: inherit; }
+.adv-card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 10px; background: rgba(255,255,255,0.02); cursor: pointer; }
+.adv-card:hover { border-color: #6a5a30; }
+.adv-h { display: flex; align-items: center; gap: 6px; }
+.adv-h b { flex: 1; color: var(--gold); font-family: 'Noto Serif KR', serif; }
+.adv-ic { width: 18px; text-align: center; color: var(--gold); }
+.adv-k { font-size: 11px; color: var(--muted, #998); white-space: nowrap; }
+.adv-t { font-size: 12.5px; line-height: 1.6; margin: 5px 0; }
+.adv-f { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; margin-top: 3px; }
+.adv-f button { font-size: 11px; padding: 2px 8px; }
+#advPlayer:empty { display: none; }
+#advPlayer { border-bottom: 1px solid var(--line); padding: 10px; font-size: 12.5px; }
+
+.pl { display: flex; gap: 10px; }
+.pl-pt { width: 78px; flex: none; } .pl-pt .pt { width: 100%; height: auto; border-radius: 8px; }
+.pl-main { flex: 1; line-height: 1.6; }
+.pl-name { font-family: 'Noto Serif KR', serif; color: var(--gold); font-size: 16px; }
+.pl-stats { font-size: 11.5px; }
+.pl-sec { margin: 10px 0 4px; font-size: 11px; color: var(--gold); letter-spacing: .05em; }
+.pl-rumor { font-style: italic; margin: 3px 0; line-height: 1.6; } .pl-rumor button { font-style: normal; font-size: 11px; padding: 1px 7px; }
+.pl-log { font-size: 12px; margin: 2px 0; line-height: 1.5; }
+.pl-intro .row, #advPlayer .row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.pl-intro select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font: inherit; max-width: 100%; }
