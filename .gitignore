@@ -1,0 +1,13 @@
+# 사용자의 세계 파일 (수백 MB가 될 수 있고, 각자의 것)
+worlds/
+
+# 로컬 도구 설정
+.claude/
+
+# 임시·시스템 파일
+*.tmp
+*.log
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini

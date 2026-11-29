@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "newworld": {
+      "command": "node",
+      "args": ["mcp/server.js"]
+    }
+  }
+}

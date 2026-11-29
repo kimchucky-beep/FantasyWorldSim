@@ -1,0 +1,1897 @@
+[
+  {
+    "group": "beasts",
+    "key": "ubd88uc758-uc6a9",
+    "name": "불의 용",
+    "desc": "산만 한 몸에 붉은 비늘이 덮여 있다. 숨을 내쉬면 숲 하나가 재가 되고, 잠든 동안에는 금과 뼈 위에 똬리를 튼다.",
+    "habitat": "mountain",
+    "file": "art/beasts/ubd88uc758-uc6a9.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc11cub9ac-uc6a9",
+    "name": "서리 용",
+    "desc": "날개를 펴면 눈보라가 일고, 지나간 자리의 강물은 한여름에도 얼어붙는다. 눈동자는 깨진 얼음처럼 푸르다.",
+    "habitat": "cold",
+    "file": "art/beasts/uc11cub9ac-uc6a9.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ubf08uc758-uc6a9",
+    "name": "뼈의 용",
+    "desc": "살이 모두 썩어 떨어진 용의 뼈가 다시 일어선 것이다. 갈비뼈 사이로 바람이 울고, 그 소리를 들은 짐승들은 달아난다.",
+    "habitat": "ruin",
+    "file": "art/beasts/ubf08uc758-uc6a9.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc2ecuc5f0uc758-ubc40",
+    "name": "심연의 뱀",
+    "desc": "배 열 척을 이은 것보다 길다. 바다 밑에서 몸을 뒤채면 해안 마을까지 파도가 밀려온다.",
+    "habitat": "sea",
+    "file": "art/beasts/uc2ecuc5f0uc758-ubc40.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ubc14ub2e4-uac70uc778",
+    "name": "바다 거인",
+    "desc": "허리까지 바다에 잠긴 채 걷는 거인. 머리칼은 해초이고, 배를 장난감처럼 집어 든다.",
+    "habitat": "sea",
+    "file": "art/beasts/ubc14ub2e4-uac70uc778.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ud06cub77cucf04",
+    "name": "크라켄",
+    "desc": "집채만 한 눈과 수십 개의 촉수를 가진 바다의 괴물. 안개 낀 날에만 수면 위로 촉수를 내민다.",
+    "habitat": "sea",
+    "file": "art/beasts/ud06cub77cucf04.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc0b0uc744-uba39ub294-ubc8cub808",
+    "name": "산을 먹는 벌레",
+    "desc": "돌을 갉아 먹으며 산속에 굴을 뚫는다. 그것이 지나간 산은 속이 비어 어느 날 무너져 내린다.",
+    "habitat": "mountain",
+    "file": "art/beasts/uc0b0uc744-uba39ub294-ubc8cub808.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ub3cc-uac70uc778",
+    "name": "돌 거인",
+    "desc": "움직이지 않으면 바위산과 구별할 수 없다. 백 년에 한 번 깨어나 골짜기를 건넌다.",
+    "habitat": "mountain",
+    "file": "art/beasts/ub3cc-uac70uc778.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc5bcuc74c-uac70uc778",
+    "name": "얼음 거인",
+    "desc": "키가 성벽보다 크고, 숨결에 서리가 낀다. 겨울이 길어지는 해마다 산에서 내려온다.",
+    "habitat": "cold",
+    "file": "art/beasts/uc5bcuc74c-uac70uc778.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc7acuc758-uac70uc778",
+    "name": "재의 거인",
+    "desc": "몸이 식은 용암으로 되어 있어 걸을 때마다 틈새로 붉은 빛이 샌다.",
+    "habitat": "mountain",
+    "file": "art/beasts/uc7acuc758-uac70uc778.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ud3edud48d-uc0c8",
+    "name": "폭풍 새",
+    "desc": "날갯짓 한 번에 천둥이 친다. 폭풍 속에서만 모습을 드러내며, 지붕을 통째로 뜯어 간다.",
+    "habitat": "sky",
+    "file": "art/beasts/ud3edud48d-uc0c8.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ub291ub300ub4e4uc758-uc655",
+    "name": "늑대들의 왕",
+    "desc": "말만 한 몸집의 잿빛 늑대. 그것이 울면 온 숲의 늑대가 대답하고, 마을의 가축이 하룻밤에 사라진다.",
+    "habitat": "forest",
+    "file": "art/beasts/ub291ub300ub4e4uc758-uc655.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ucc9c-uac1cuc758-uc774ube68",
+    "name": "천 개의 이빨",
+    "desc": "입이 몸의 절반이다. 무엇이든 삼키고, 삼킨 것의 비명을 흉내 낸다.",
+    "habitat": "land",
+    "file": "art/beasts/ucc9c-uac1cuc758-uc774ube68.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc6b8ubd80uc9d6ub294-ub9ddub839",
+    "name": "울부짖는 망령",
+    "desc": "전쟁터에서 묻히지 못한 이들의 울음이 모여 생긴 것. 밤마다 산 이의 이름을 부른다.",
+    "habitat": "ruin",
+    "file": "art/beasts/uc6b8ubd80uc9d6ub294-ub9ddub839.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uadf8ub9bcuc790-uc9d0uc2b9",
+    "name": "그림자 짐승",
+    "desc": "빛이 닿는 곳에서는 보이지 않는다. 등불이 꺼지는 순간 등 뒤에 서 있다.",
+    "habitat": "forest",
+    "file": "art/beasts/uadf8ub9bcuc790-uc9d0uc2b9.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ub208-uc5c6ub294-uac70ubbf8-uc5ecuc655",
+    "name": "눈 없는 거미 여왕",
+    "desc": "동굴 천장에 거꾸로 매달린 거대한 거미. 눈은 없지만 실 한 가닥의 떨림으로 모든 것을 안다.",
+    "habitat": "cave",
+    "file": "art/beasts/ub208-uc5c6ub294-uac70ubbf8-uc5ecuc655.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ud53cuc758-ud669uc18c",
+    "name": "피의 황소",
+    "desc": "뿔이 쇠처럼 검고 콧김이 붉다. 전쟁이 벌어지는 곳마다 어디선가 나타나 양쪽을 모두 짓밟는다.",
+    "habitat": "land",
+    "file": "art/beasts/ud53cuc758-ud669uc18c.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uac15ucca0-ud788ub4dcub77c",
+    "name": "강철 히드라",
+    "desc": "쇠비늘로 덮인 아홉 개의 머리. 하나를 베면 둘이 자란다는 말이 있다.",
+    "habitat": "swamp",
+    "file": "art/beasts/uac15ucca0-ud788ub4dcub77c.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ucc9c-uac1cuc758-uba38ub9ac-ud788ub4dcub77c",
+    "name": "천 개의 머리 히드라",
+    "desc": "머리 수를 세다 포기한 이들만 살아 돌아왔다. 늪 전체가 그것의 몸이라는 이야기도 있다.",
+    "habitat": "swamp",
+    "file": "art/beasts/ucc9c-uac1cuc758-uba38ub9ac-ud788ub4dcub77c.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc545ubabduc758-ub9d0",
+    "name": "악몽의 말",
+    "desc": "갈기가 연기처럼 흩날리는 검은 말. 그것을 본 이는 일곱 밤 동안 같은 꿈을 꾼다.",
+    "habitat": "land",
+    "file": "art/beasts/uc545ubabduc758-ub9d0.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc2dcuac04uc744-uc0bcud0a4ub294-ubc40",
+    "name": "시간을 삼키는 뱀",
+    "desc": "모래 속을 헤엄치는 긴 뱀. 그것에게 물린 이는 하룻밤 사이에 백 살이 늙는다.",
+    "habitat": "desert",
+    "file": "art/beasts/uc2dcuac04uc744-uc0bcud0a4ub294-ubc40.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ub5a8uc5b4uc9c4-ubcc4uc758-uc9d0uc2b9",
+    "name": "떨어진 별의 짐승",
+    "desc": "하늘에서 떨어진 별의 조각이 짐승의 꼴이 된 것. 몸에서 차가운 빛이 나고, 밤에는 별을 그리워하며 운다.",
+    "habitat": "land",
+    "file": "art/beasts/ub5a8uc5b4uc9c4-ubcc4uc758-uc9d0uc2b9.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ub208uba3c-ud0dcuc591-uc0acuc790",
+    "name": "눈먼 태양 사자",
+    "desc": "해를 너무 오래 바라보다 눈이 먼 황금 사자. 갈기는 불처럼 뜨겁다.",
+    "habitat": "desert",
+    "file": "art/beasts/ub208uba3c-ud0dcuc591-uc0acuc790.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc218uc218uaed8ub07cuc758-uc2a4ud551ud06cuc2a4",
+    "name": "수수께끼의 스핑크스",
+    "desc": "사람의 얼굴, 사자의 몸. 길목에 앉아 물음을 던지고, 답하지 못한 자를 삼킨다.",
+    "habitat": "desert",
+    "file": "art/beasts/uc218uc218uaed8ub07cuc758-uc2a4ud551ud06cuc2a4.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc6b4uba85uc744-uba39ub294-ubc40",
+    "name": "운명을 먹는 뱀",
+    "desc": "사람의 앞날을 실처럼 끊어 먹는다. 그것을 만난 영웅은 예언에서 이름이 지워진다.",
+    "habitat": "cave",
+    "file": "art/beasts/uc6b4uba85uc744-uba39ub294-ubc40.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ub178ub798ud558ub294-uc138uc774ub80c",
+    "name": "노래하는 세이렌",
+    "desc": "바위 위에서 부르는 노래가 뱃사람들을 바다 밑으로 이끈다. 노래가 멎으면 그 바다는 고요하다.",
+    "habitat": "sea",
+    "file": "art/beasts/ub178ub798ud558ub294-uc138uc774ub80c.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc232uc758-ubd84ub178",
+    "name": "숲의 분노",
+    "desc": "나무를 함부로 벤 자들에게 깨어나는 숲 자체. 가지가 팔이 되고 뿌리가 발이 된다.",
+    "habitat": "forest",
+    "file": "art/beasts/uc232uc758-ubd84ub178.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ubc14uc2e4ub9acuc2a4ud06c",
+    "name": "바실리스크",
+    "desc": "닭의 볏을 단 뱀. 눈이 마주친 것은 돌이 된다. 그 굴 앞에는 돌이 된 짐승들이 늘어서 있다.",
+    "habitat": "desert",
+    "file": "art/beasts/ubc14uc2e4ub9acuc2a4ud06c.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ub9e8ud2f0ucf54uc5b4",
+    "name": "맨티코어",
+    "desc": "사자의 몸, 사람 비슷한 얼굴, 독침이 달린 전갈의 꼬리. 웃는 듯한 울음소리를 낸다.",
+    "habitat": "land",
+    "file": "art/beasts/ub9e8ud2f0ucf54uc5b4.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uadf8ub9acud540",
+    "name": "그리핀",
+    "desc": "독수리의 머리와 사자의 몸. 높은 벼랑에 둥지를 틀고, 금빛으로 빛나는 것은 무엇이든 물어 간다.",
+    "habitat": "mountain",
+    "file": "art/beasts/uadf8ub9acud540.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc640uc774ubc88",
+    "name": "와이번",
+    "desc": "두 발과 박쥐 날개를 가진 작은 용. 무리를 지어 가축을 채어 간다.",
+    "habitat": "mountain",
+    "file": "art/beasts/uc640uc774ubc88.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ud2b8ub864-uc655",
+    "name": "트롤 왕",
+    "desc": "햇빛을 받으면 돌이 된다지만, 그것은 늘 구름 낀 날에만 다리 밑에서 나온다.",
+    "habitat": "mountain",
+    "file": "art/beasts/ud2b8ub864-uc655.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc624uc6b0uac70-uc871uc7a5",
+    "name": "오우거 족장",
+    "desc": "사람을 통째로 굽는 냄새가 그 동굴에서 늘 난다. 어리석지만 힘은 소 열 마리다.",
+    "habitat": "forest",
+    "file": "art/beasts/uc624uc6b0uac70-uc871uc7a5.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ub2aauc758-ub9c8ub140-ub450uaebcube44",
+    "name": "늪의 마녀 두꺼비",
+    "desc": "오두막만 한 두꺼비. 혀를 뻗어 지나가는 이를 낚아채고, 저주의 말을 개굴거린다.",
+    "habitat": "swamp",
+    "file": "art/beasts/ub2aauc758-ub9c8ub140-ub450uaebcube44.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc9c4ud759-uace8ub818",
+    "name": "진흙 골렘",
+    "desc": "누군가 오래전 빚다 버린 것. 명령을 잊은 채 늪을 맴돌며 길 가는 이를 짓누른다.",
+    "habitat": "swamp",
+    "file": "art/beasts/uc9c4ud759-uace8ub818.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ubd88ud0c0ub294-ud574uace8-uae30uc0ac",
+    "name": "불타는 해골 기사",
+    "desc": "무너진 성에 아직도 문지기로 서 있는 갑옷. 그 안에는 불타는 뼈만 남았다.",
+    "habitat": "ruin",
+    "file": "art/beasts/ubd88ud0c0ub294-ud574uace8-uae30uc0ac.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ud761ud608-ubc15uc950-ub5bcuc758-uc5b4ubbf8",
+    "name": "흡혈 박쥐 떼의 어미",
+    "desc": "날개를 펴면 동굴 입구를 가린다. 밤마다 새끼들을 이끌고 마을의 피를 마시러 나온다.",
+    "habitat": "cave",
+    "file": "art/beasts/ud761ud608-ubc15uc950-ub5bcuc758-uc5b4ubbf8.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ubaa8ub798-ubc8cub808",
+    "name": "모래 벌레",
+    "desc": "사막 밑을 헤엄치는 거대한 벌레. 발소리를 들으면 모래와 함께 대상을 통째로 삼킨다.",
+    "habitat": "desert",
+    "file": "art/beasts/ubaa8ub798-ubc8cub808.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc804uac08-uad70uc8fc",
+    "name": "전갈 군주",
+    "desc": "수레만 한 전갈. 꼬리의 독은 쇠도 녹인다.",
+    "habitat": "desert",
+    "file": "art/beasts/uc804uac08-uad70uc8fc.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ub208ubcf4ub77c-ub291ub300-ub5bcuc758-uc5b4ubbf8",
+    "name": "눈보라 늑대 떼의 어미",
+    "desc": "흰 털 속에 얼음 결정이 박혀 있다. 그 무리가 지나간 마을에는 발자국만 남는다.",
+    "habitat": "cold",
+    "file": "art/beasts/ub208ubcf4ub77c-ub291ub300-ub5bcuc758-uc5b4ubbf8.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc5bcuc74c-ubc8cub808",
+    "name": "얼음 벌레",
+    "desc": "빙하 속을 기어 다니며 얼음을 먹는다. 그것이 지나간 빙하는 갈라져 무너진다.",
+    "habitat": "cold",
+    "file": "art/beasts/uc5bcuc74c-ubc8cub808.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc124uc778",
+    "name": "설인",
+    "desc": "눈 속에서 하얀 털로 숨는다. 발자국은 사람보다 세 배 크다.",
+    "habitat": "cold",
+    "file": "art/beasts/uc124uc778.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ud0c0uc624ub974ub294-uc0c8",
+    "name": "타오르는 새",
+    "desc": "깃털마다 불꽃이 붙어 있다. 그것이 날아간 들판은 불타고, 재 속에서 새로 피어난다.",
+    "habitat": "sky",
+    "file": "art/beasts/ud0c0uc624ub974ub294-uc0c8.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ud558ub298-uace0ub798",
+    "name": "하늘 고래",
+    "desc": "구름 사이를 헤엄치는 고래. 그림자가 지나가면 대낮에도 어두워진다.",
+    "habitat": "sky",
+    "file": "art/beasts/ud558ub298-uace0ub798.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc0b0ud638-uac70ubd81-uad34ubb3c",
+    "name": "산호 거북 괴물",
+    "desc": "등에 산호초가 자란 거북. 섬인 줄 알고 내린 뱃사람들과 함께 잠수한다.",
+    "habitat": "sea",
+    "file": "art/beasts/uc0b0ud638-uac70ubd81-uad34ubb3c.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uae4auc740-ubc14ub2e4uc758-ub208",
+    "name": "깊은 바다의 눈",
+    "desc": "바다 밑에서 떠오르는 거대한 눈 하나. 그것과 눈이 마주친 배는 돌아오지 못했다.",
+    "habitat": "sea",
+    "file": "art/beasts/uae4auc740-ubc14ub2e4uc758-ub208.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ud574uace8-ubc30",
+    "name": "해골 배",
+    "desc": "선원이 모두 뼈가 된 채 바다를 떠도는 배. 안개 속에서 종소리가 들리면 그것이 가까이 있다.",
+    "habitat": "sea",
+    "file": "art/beasts/ud574uace8-ubc30.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uad74uc758-uc655-ub450ub354uc9c0",
+    "name": "굴의 왕 두더지",
+    "desc": "마을 밑으로 굴을 뚫어 집을 무너뜨린다. 쇠 냄새를 좋아한다.",
+    "habitat": "cave",
+    "file": "art/beasts/uad74uc758-uc655-ub450ub354uc9c0.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc218uc815-uace8ub818",
+    "name": "수정 골렘",
+    "desc": "동굴 수정이 엉겨 만들어진 몸. 빛을 받으면 무지갯빛으로 눈이 멀 만큼 빛난다.",
+    "habitat": "cave",
+    "file": "art/beasts/uc218uc815-uace8ub818.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ub3d9uad74-uc6a9",
+    "name": "동굴 용",
+    "desc": "빛을 본 적 없는 창백한 용. 눈은 퇴화했지만 냄새로 금과 피를 찾는다.",
+    "habitat": "cave",
+    "file": "art/beasts/ub3d9uad74-uc6a9.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uadf8ub9bcuc790-uac70ubbf8-ubb34ub9ac",
+    "name": "그림자 거미 무리",
+    "desc": "하나하나는 개만 하지만 수백이 함께 움직인다. 지나간 자리는 거미줄로 하얗다.",
+    "habitat": "cave",
+    "file": "art/beasts/uadf8ub9bcuc790-uac70ubbf8-ubb34ub9ac.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc369uc740-uc232uc758-uad70uc8fc",
+    "name": "썩은 숲의 군주",
+    "desc": "병든 나무들이 엉겨 일어선 것. 그것이 걷는 길의 풀은 검게 시든다.",
+    "habitat": "forest",
+    "file": "art/beasts/uc369uc740-uc232uc758-uad70uc8fc.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uac70ub300-uba67ub3fcuc9c0",
+    "name": "거대 멧돼지",
+    "desc": "엄니가 창만 하다. 밭을 갈아엎고, 사냥꾼의 화살은 가죽에 튕겨 나간다.",
+    "habitat": "forest",
+    "file": "art/beasts/uac70ub300-uba67ub3fcuc9c0.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc0acub78cuc744-ud749ub0b4-ub0b4ub294-uac83",
+    "name": "사람을 흉내 내는 것",
+    "desc": "아는 이의 목소리로 숲속에서 부른다. 대답한 이는 다시 돌아오지 않았다.",
+    "habitat": "forest",
+    "file": "art/beasts/uc0acub78cuc744-ud749ub0b4-ub0b4ub294-uac83.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ud0a4uba54ub77c",
+    "name": "키메라",
+    "desc": "사자와 염소와 뱀의 머리가 한 몸에 붙어 있다. 셋이 서로 다투느라 쉬지 않는다.",
+    "habitat": "land",
+    "file": "art/beasts/ud0a4uba54ub77c.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ubbf8ub178ud0c0uc6b0ub85cuc2a4",
+    "name": "미노타우로스",
+    "desc": "황소 머리의 거인. 무너진 미로 같은 폐허를 제 집으로 삼는다.",
+    "habitat": "ruin",
+    "file": "art/beasts/ubbf8ub178ud0c0uc6b0ub85cuc2a4.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ud558ub974ud53cuc544-ubb34ub9ac",
+    "name": "하르피아 무리",
+    "desc": "여자의 얼굴에 독수리의 몸. 먹을 것을 훔치고, 남은 것은 더럽힌다.",
+    "habitat": "mountain",
+    "file": "art/beasts/ud558ub974ud53cuc544-ubb34ub9ac.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ub808ube44uc544ud0c4",
+    "name": "레비아탄",
+    "desc": "바다 자체가 몸을 가진 것 같다. 숨을 쉬면 섬 하나가 물속에 잠긴다.",
+    "habitat": "sea",
+    "file": "art/beasts/ub808ube44uc544ud0c4.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ubca0ud5e4ubaa8uc2a4",
+    "name": "베헤모스",
+    "desc": "언덕만 한 짐승. 그것이 물을 마시면 강의 수위가 내려간다.",
+    "habitat": "land",
+    "file": "art/beasts/ubca0ud5e4ubaa8uc2a4.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc7a0ub4e0-uace0ub300-uac70uc2e0",
+    "name": "잠든 고대 거신",
+    "desc": "산맥 하나가 사실은 잠든 거신의 등이라는 이야기가 있다. 깨어나는 날 땅이 갈라진다.",
+    "habitat": "mountain",
+    "file": "art/beasts/uc7a0ub4e0-uace0ub300-uac70uc2e0.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc5edubcd1-uc950-uc655",
+    "name": "역병 쥐 왕",
+    "desc": "꼬리가 서로 엉킨 쥐 수십 마리가 하나처럼 움직인다. 그것이 지나간 마을에는 병이 돈다.",
+    "habitat": "ruin",
+    "file": "art/beasts/uc5edubcd1-uc950-uc655.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ud53cub97c-ub9c8uc2dcub294-uadc0uc871",
+    "name": "피를 마시는 귀족",
+    "desc": "폐허가 된 성에 홀로 사는 창백한 이. 해가 진 뒤에만 손님을 맞는다.",
+    "habitat": "ruin",
+    "file": "art/beasts/ud53cub97c-ub9c8uc2dcub294-uadc0uc871.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ub3c4uae68ube44ubd88-ubb34ub9ac",
+    "name": "도깨비불 무리",
+    "desc": "늪 위를 떠도는 푸른 불빛들. 따라간 이는 깊은 물에 빠진다.",
+    "habitat": "swamp",
+    "file": "art/beasts/ub3c4uae68ube44ubd88-ubb34ub9ac.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ubb3cuadc0uc2e0",
+    "name": "물귀신",
+    "desc": "물가에서 다리를 붙잡아 끌어당긴다. 젖은 머리칼만 보인다.",
+    "habitat": "swamp",
+    "file": "art/beasts/ubb3cuadc0uc2e0.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ucc9cub465-ub4e4uc18c",
+    "name": "천둥 들소",
+    "desc": "달리면 땅이 울리고 하늘에서 번개가 따라 친다.",
+    "habitat": "land",
+    "file": "art/beasts/ucc9cub465-ub4e4uc18c.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uac80uc740-uac1c",
+    "name": "검은 개",
+    "desc": "갈림길에서 마주치면 그해 안에 누군가 죽는다는 붉은 눈의 개.",
+    "habitat": "ruin",
+    "file": "art/beasts/uac80uc740-uac1c.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uac70uc6b8-uc18duc758-uac83",
+    "name": "거울 속의 것",
+    "desc": "거울 너머에서 이쪽을 본다. 거울을 깨도 다른 거울에 다시 나타난다.",
+    "habitat": "ruin",
+    "file": "art/beasts/uac70uc6b8-uc18duc758-uac83.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ud759uba3cuc9c0-ud68cuc624ub9ac-uc815ub839",
+    "name": "흙먼지 회오리 정령",
+    "desc": "모래바람이 정신을 얻은 것. 대상 행렬을 하늘 높이 들어 올렸다가 떨어뜨린다.",
+    "habitat": "desert",
+    "file": "art/beasts/ud759uba3cuc9c0-ud68cuc624ub9ac-uc815ub839.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ubd88ub3c4ub9c8ubc40-uad70uc8fc",
+    "name": "불도마뱀 군주",
+    "desc": "화산 구멍 속에서 산다. 등에서 늘 연기가 피어오른다.",
+    "habitat": "mountain",
+    "file": "art/beasts/ubd88ub3c4ub9c8ubc40-uad70uc8fc.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc774ub07c-uac70uc778",
+    "name": "이끼 거인",
+    "desc": "수백 년 동안 앉아 있어 몸 위로 숲이 자랐다. 일어서면 숲이 같이 일어선다.",
+    "habitat": "forest",
+    "file": "art/beasts/uc774ub07c-uac70uc778.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "species-born",
+    "name": "거대한 짐승",
+    "desc": "자연의 짐승 무리에서 태어난 거대한 야수. 야생 동물의 흔적이 남은 압도적인 몸집.",
+    "file": "art/beasts/species-born.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "fallen-immortal",
+    "name": "타락한 권속",
+    "desc": "타락한 불멸자의 권속이 괴수로 변한 형상. 신적인 잔광과 무너진 날개, 검은 기운.",
+    "file": "art/beasts/fallen-immortal.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "battlefield-wraith",
+    "name": "전쟁터의 망령",
+    "desc": "묻히지 못한 전쟁터의 원혼이 모여 생긴 안개 같은 괴수. 오래된 갑옷과 흐린 얼굴.",
+    "habitat": "ruin",
+    "file": "art/beasts/battlefield-wraith.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uace0ube14ub9b0",
+    "name": "고블린",
+    "desc": "무릎까지 오는 키에 귀가 뾰족한 초록 피부의 무리. 혼자서는 겁이 많지만, 떼를 지으면 무엇이든 훔치고 불태운다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "forest",
+      "mountain",
+      "cave",
+      "land"
+    ],
+    "alignment": -0.5,
+    "file": "art/hordes/uace0ube14ub9b0.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ud649uace0ube14ub9b0",
+    "name": "홉고블린",
+    "desc": "고블린보다 크고 규율이 엄하다. 줄을 맞춰 행군하고, 쇠를 다룰 줄 안다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "mountain",
+      "land"
+    ],
+    "alignment": -0.4,
+    "file": "art/hordes/ud649uace0ube14ub9b0.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uc624ud06c",
+    "name": "오크",
+    "desc": "잿빛 피부에 아래 엄니가 솟았다. 싸움을 노래로 삼고, 전리품을 쌓아 족장의 자리를 다툰다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "mountain",
+      "land",
+      "forest"
+    ],
+    "alignment": -0.6,
+    "file": "art/hordes/uc624ud06c.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ud2b8ub864",
+    "name": "트롤",
+    "desc": "바위 같은 살갗을 가진 거구. 베인 살이 다시 돋으며, 햇빛 아래에서는 몸이 굳는다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "mountain",
+      "cave",
+      "cold"
+    ],
+    "alignment": -0.5,
+    "file": "art/hordes/ud2b8ub864.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uc624uc6b0uac70",
+    "name": "오우거",
+    "desc": "사람 둘을 포갠 만 한 키. 어리석지만 배고픔은 끝이 없어, 가축과 사람을 가리지 않는다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "forest",
+      "mountain",
+      "swamp"
+    ],
+    "alignment": -0.6,
+    "file": "art/hordes/uc624uc6b0uac70.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ucf54ubcfcud2b8",
+    "name": "코볼트",
+    "desc": "비늘 덮인 개 머리의 작은 족속. 굴을 파고 함정을 놓는 솜씨가 뛰어나며, 용을 섬기기를 좋아한다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "cave",
+      "mountain"
+    ],
+    "alignment": -0.2,
+    "file": "art/hordes/ucf54ubcfcud2b8.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ud558uc774uc5d0ub098-uc778uac04",
+    "name": "하이에나 인간",
+    "desc": "얼룩진 털과 하이에나 머리. 웃음 같은 울음소리를 내며 약한 것부터 물어뜯는다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "desert",
+      "land"
+    ],
+    "alignment": -0.7,
+    "file": "art/hordes/ud558uc774uc5d0ub098-uc778uac04.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ub3c4ub9c8ubc40-uc778uac04",
+    "name": "도마뱀 인간",
+    "desc": "늪에 사는 비늘 족속. 차갑고 셈이 밝아, 자기 늪을 건드리지 않는 한 누구와도 다투지 않는다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "swamp",
+      "land"
+    ],
+    "alignment": 0,
+    "file": "art/hordes/ub3c4ub9c8ubc40-uc778uac04.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uac1cuad6cub9ac-uc778uac04",
+    "name": "개구리 인간",
+    "desc": "부풀어 오르는 목주머니로 노래하듯 운다. 비 오는 밤이면 늪 밖까지 몰려나온다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "swamp"
+    ],
+    "alignment": -0.1,
+    "file": "art/hordes/uac1cuad6cub9ac-uc778uac04.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uc0c1uc5b4-uc778uac04",
+    "name": "상어 인간",
+    "desc": "바다 밑에서 올라오는 날카로운 이빨의 족속. 피 냄새를 맡으면 바닷가 마을을 덮친다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "sea"
+    ],
+    "alignment": -0.6,
+    "file": "art/hordes/uc0c1uc5b4-uc778uac04.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uc778uc5b4-ubb34ub9ac",
+    "name": "인어 무리",
+    "desc": "물고기 꼬리에 사람의 몸. 산호 사이에 부락을 짓고, 난파한 이들을 이따금 바닷가로 밀어 보낸다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "sea"
+    ],
+    "alignment": 0.3,
+    "file": "art/hordes/uc778uc5b4-ubb34ub9ac.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ud558ud53c",
+    "name": "하피",
+    "desc": "여자의 얼굴에 맹금의 발톱. 벼랑 둥지에서 내려와 먹을 것을 채어 가고, 남은 것은 더럽힌다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "mountain",
+      "sky"
+    ],
+    "alignment": -0.5,
+    "file": "art/hordes/ud558ud53c.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ucf04ud0c0uc6b0ub85cuc2a4",
+    "name": "켄타우로스",
+    "desc": "허리 위는 사람, 아래는 말. 넓은 들을 달리며 별을 읽고 활을 쏜다. 자유를 해치는 자를 가장 미워한다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "land"
+    ],
+    "alignment": 0.4,
+    "file": "art/hordes/ucf04ud0c0uc6b0ub85cuc2a4.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uc0acud2f0ub85cuc2a4",
+    "name": "사티로스",
+    "desc": "염소의 다리와 뿔. 피리와 술과 춤을 사랑해, 그들이 머무는 숲에서는 밤새 노랫소리가 난다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "forest"
+    ],
+    "alignment": 0.1,
+    "file": "art/hordes/uc0acud2f0ub85cuc2a4.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uc232-uc694uc815-ubb34ub9ac",
+    "name": "숲 요정 무리",
+    "desc": "손바닥만 한 빛나는 날개의 족속. 길 잃은 이를 숲 밖으로 이끌기도, 나무를 해친 이를 영영 헤매게 하기도 한다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "forest"
+    ],
+    "alignment": 0.6,
+    "file": "art/hordes/uc232-uc694uc815-ubb34ub9ac.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ub098ubb34-uc218ud638uc790",
+    "name": "나무 수호자",
+    "desc": "오래된 나무가 걸어 다니게 된 것. 아주 느리게 말하고 아주 오래 기억한다. 숲을 베는 자에게 분노하면 산도 무너뜨린다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "forest"
+    ],
+    "alignment": 0.5,
+    "file": "art/hordes/ub098ubb34-uc218ud638uc790.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uadf8ub9bcuc790-uc694uc815",
+    "name": "그림자 요정",
+    "desc": "빛을 버리고 땅 밑으로 숨어든 요정의 한 갈래. 하얀 머리칼과 잿빛 피부로, 독과 거미를 부린다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "cave",
+      "forest"
+    ],
+    "alignment": -0.4,
+    "file": "art/hordes/uadf8ub9bcuc790-uc694uc815.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uac70ubbf8-uc871",
+    "name": "거미 족",
+    "desc": "사람의 윗몸에 거미의 다리. 동굴마다 실을 쳐 왕국을 엮고, 잡힌 이는 고치 속에서 오래 잠든다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "cave",
+      "forest"
+    ],
+    "alignment": -0.6,
+    "file": "art/hordes/uac70ubbf8-uc871.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ubc40-uc778uac04",
+    "name": "뱀 인간",
+    "desc": "뱀의 꼬리와 사람의 팔. 옛 주문을 기억하고, 무너진 신전에 모여 잊힌 신을 섬긴다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "desert",
+      "swamp",
+      "land"
+    ],
+    "alignment": -0.3,
+    "file": "art/hordes/ubc40-uc778uac04.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ubbf8ub178ud0c0uc6b0ub85cuc2a4-ubb34ub9ac",
+    "name": "미노타우로스 무리",
+    "desc": "황소 머리의 전사들. 미로처럼 얽힌 협곡을 제 땅으로 삼고, 들어온 자를 놓아주지 않는다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "mountain",
+      "land"
+    ],
+    "alignment": -0.4,
+    "file": "art/hordes/ubbf8ub178ud0c0uc6b0ub85cuc2a4-ubb34ub9ac.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uc678ub208-uac70uc778-uc528uc871",
+    "name": "외눈 거인 씨족",
+    "desc": "이마에 눈이 하나뿐인 거인들. 대장간 불을 꺼뜨리지 않으며, 양을 치고 바위를 던진다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "mountain"
+    ],
+    "alignment": -0.2,
+    "file": "art/hordes/uc678ub208-uac70uc778-uc528uc871.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uc11cub9ac-uac70uc778-uc528uc871",
+    "name": "서리 거인 씨족",
+    "desc": "얼음 수염을 늘어뜨린 거인 씨족. 긴 겨울이 오면 산에서 내려와 남쪽 땅을 노린다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "cold",
+      "mountain"
+    ],
+    "alignment": -0.4,
+    "file": "art/hordes/uc11cub9ac-uac70uc778-uc528uc871.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ub291ub300-uc778uac04",
+    "name": "늑대 인간",
+    "desc": "낮에는 사람과 다를 바 없지만, 세 달 중 가장 큰 달이 차면 짐승이 된다. 물린 이는 그들의 무리가 된다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "forest",
+      "cold"
+    ],
+    "alignment": -0.5,
+    "file": "art/hordes/ub291ub300-uc778uac04.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uc950-uc778uac04",
+    "name": "쥐 인간",
+    "desc": "무너진 도시 밑에 굴을 판 쥐 족속. 셀 수 없이 불어나고, 그들이 지나간 곳에는 병이 돈다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "ruin",
+      "cave",
+      "swamp"
+    ],
+    "alignment": -0.6,
+    "file": "art/hordes/uc950-uc778uac04.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ud574uace8-ubcd1uc0ac",
+    "name": "해골 병사",
+    "desc": "묻히지 못한 전사들의 뼈가 녹슨 칼을 쥐고 다시 일어섰다. 지치지도 먹지도 않는다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "ruin"
+    ],
+    "alignment": -0.8,
+    "file": "art/hordes/ud574uace8-ubcd1uc0ac.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uad6cuc6b8",
+    "name": "구울",
+    "desc": "무덤을 파헤쳐 썩은 살을 먹는 굶주린 시체들. 할퀸 상처는 낫지 않는다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "ruin",
+      "swamp"
+    ],
+    "alignment": -0.8,
+    "file": "art/hordes/uad6cuc6b8.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uadf8ub818ub9b0",
+    "name": "그렘린",
+    "desc": "쇠붙이와 기계를 망가뜨리기를 즐기는 작은 장난꾸러기들. 공방에 숨어들어 하룻밤에 수레바퀴를 모두 부순다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "cave",
+      "ruin"
+    ],
+    "alignment": -0.3,
+    "file": "art/hordes/uadf8ub818ub9b0.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uc784ud504",
+    "name": "임프",
+    "desc": "박쥐 날개에 꼬리 달린 작은 악마. 거짓말과 이간질로 마을 사이에 불을 붙인다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "mountain",
+      "ruin"
+    ],
+    "alignment": -0.6,
+    "file": "art/hordes/uc784ud504.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uac00uace0uc77c",
+    "name": "가고일",
+    "desc": "돌로 된 날개 괴물. 낮에는 석상처럼 굳어 있다가 밤이 되면 지붕 위로 날아오른다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "mountain",
+      "ruin"
+    ],
+    "alignment": -0.3,
+    "file": "art/hordes/uac00uace0uc77c.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ubaa8ub798-uc815ub839-ubb34ub9ac",
+    "name": "모래 정령 무리",
+    "desc": "모래바람이 마음을 얻은 것들. 대상의 길을 지우고 오아시스를 메운다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "desert"
+    ],
+    "alignment": -0.2,
+    "file": "art/hordes/ubaa8ub798-uc815ub839-ubb34ub9ac.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ub208-uc694uc815",
+    "name": "눈 요정",
+    "desc": "눈송이처럼 하얀 작은 족속. 눈보라 속에서 길 잃은 이를 따뜻한 동굴로 이끈다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "cold"
+    ],
+    "alignment": 0.2,
+    "file": "art/hordes/ub208-uc694uc815.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ub3cc-ub09cuc7c1uc774-ubb34ub9ac",
+    "name": "돌 난쟁이 무리",
+    "desc": "바위 틈에서 태어난 다부진 족속. 보석을 사랑하고 은혜와 원한을 똑같이 오래 기억한다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "mountain",
+      "cave"
+    ],
+    "alignment": 0.2,
+    "file": "art/hordes/ub3cc-ub09cuc7c1uc774-ubb34ub9ac.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uadf8ub9acud540-uae30uc218",
+    "name": "그리핀 기수",
+    "desc": "그리핀을 길들여 벼랑에 사는 이들. 하늘에서 악한 무리를 내려다보며 지킨다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "mountain"
+    ],
+    "alignment": 0.3,
+    "file": "art/hordes/uadf8ub9acud540-uae30uc218.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ubc18ub527ubd88-uc815ub839",
+    "name": "반딧불 정령",
+    "desc": "늪 위를 떠도는 작은 빛들 가운데 다정한 것들. 악한 도깨비불과 늘 다툰다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "swamp",
+      "forest"
+    ],
+    "alignment": 0.4,
+    "file": "art/hordes/ubc18ub527ubd88-uc815ub839.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "uc5b4ub460uc758-uae30uc0acub2e8",
+    "name": "어둠의 기사단",
+    "desc": "죽음을 맹세한 기사들이 검은 갑옷째 다시 일어선 것. 주인의 명 하나에 온 나라를 짓밟는다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "ruin",
+      "land"
+    ],
+    "alignment": -0.9,
+    "file": "art/hordes/uc5b4ub460uc758-uae30uc0acub2e8.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ubd88uaf43-uc545ub9c8-ubb34ub9ac",
+    "name": "불꽃 악마 무리",
+    "desc": "용암에서 불러낸 뿔 달린 악마들. 지나간 곳은 재가 되고, 그 주인 외에는 누구도 따르지 않는다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "mountain"
+    ],
+    "alignment": -0.9,
+    "file": "art/hordes/ubd88uaf43-uc545ub9c8-ubb34ub9ac.webp"
+  },
+  {
+    "group": "hordes",
+    "key": "ube5buc758-ub0a0uac1c-ubb34ub9ac",
+    "name": "빛의 날개 무리",
+    "desc": "불멸자가 빛으로 빚은 날개 달린 전사들. 어둠의 무리가 일어나는 곳에 내려온다. 한 마리가 아니라 서넛 이상이 함께 보이는 무리.",
+    "habitat": [
+      "land",
+      "mountain"
+    ],
+    "alignment": 0.9,
+    "file": "art/hordes/ube5buc758-ub0a0uac1c-ubb34ub9ac.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "sea",
+    "name": "바다",
+    "desc": "깊은 물의 주인, 파도를 엮는 자, 심연의 어머니. 바다, 파도, 소금의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/sea.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "fire",
+    "name": "불",
+    "desc": "불꽃을 쥔 자, 타오르는 심장, 재의 군주. 불, 재, 심장의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/fire.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "earth",
+    "name": "대지",
+    "desc": "산을 빚는 자, 돌의 아버지, 깊은 뿌리. 돌, 산, 땅의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/earth.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "sky",
+    "name": "하늘",
+    "desc": "바람을 부리는 자, 구름의 왕, 높은 곳의 눈. 하늘, 바람, 구름의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/sky.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "wild",
+    "name": "숲",
+    "desc": "푸른 숨결, 뿌리의 어머니, 잎사귀 왕관. 숲, 나무, 뿌리의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/wild.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "beast",
+    "name": "짐승",
+    "desc": "울부짖는 자, 이빨과 발톱의 주인, 첫 사냥꾼. 늑대, 이빨, 사냥꾼의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/beast.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "death",
+    "name": "죽음",
+    "desc": "마지막 문지기, 잿빛 손, 고요한 끝. 죽음, 뼈, 그림자의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/death.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "dream",
+    "name": "꿈",
+    "desc": "잠의 직조자, 밤의 속삭임. 꿈, 밤, 안개의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/dream.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "time",
+    "name": "시간",
+    "desc": "모래시계의 주인, 기다리는 자, 천 년의 눈. 기억, 새벽, 황혼의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/time.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "star",
+    "name": "별",
+    "desc": "별을 세는 자, 밤하늘의 눈. 별, 하늘, 등불의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/star.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "light",
+    "name": "빛",
+    "desc": "새벽을 여는 자, 눈부신 이. 빛, 해, 새벽의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/light.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "dark",
+    "name": "어둠",
+    "desc": "그림자 속의 왕, 빛을 삼키는 자. 어둠, 그림자, 밤의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/dark.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "war",
+    "name": "전쟁",
+    "desc": "칼의 주인, 피를 마시는 자, 첫 함성. 칼, 피, 전쟁의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/war.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "wisdom",
+    "name": "지혜",
+    "desc": "말을 준 자, 첫 글자의 어머니. 지혜, 눈, 열쇠의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/wisdom.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "frost",
+    "name": "서리",
+    "desc": "겨울의 여왕, 얼음 왕관, 흰 침묵. 얼음, 겨울, 흰의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/frost.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "life",
+    "name": "생명",
+    "desc": "첫 숨을 준 자, 요람의 주인. 생명, 씨앗, 어머니의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/life.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "fate",
+    "name": "운명",
+    "desc": "실을 잣는 자, 정해진 끝. 약속, 종, 열쇠의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/fate.webp"
+  },
+  {
+    "group": "immortals",
+    "key": "song",
+    "name": "노래",
+    "desc": "첫 노래, 메아리의 주인. 노래, 종, 바람의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.",
+    "file": "art/immortals/song.webp"
+  },
+  {
+    "group": "creator",
+    "key": "creator",
+    "name": "세상을 지은 이",
+    "desc": "형체를 짐작할 수 없는 빛과 원. 여러 겹의 빛나는 동심원 한가운데 세계를 낳는 빛.",
+    "file": "art/creator/creator.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "sylvan",
+    "name": "숲의 일족",
+    "desc": "깊은 숲과 오래된 나무 사이에 사는 지적 종족의 실루엣 위주 흉상. 활, 노래, 마법. 서두르는 법이 없고, 짧게 사는 종족들을 조금 내려다본다.",
+    "file": "art/heroes/sylvan.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "delver",
+    "name": "산의 일족",
+    "desc": "산의 뿌리와 깊은 굴에 사는 지적 종족의 실루엣 위주 흉상. 쇠와 돌을 다루는 솜씨, 성벽. 고집이 세고 원한을 오래 기억하지만, 한 번 한 약속은 반드시 지킨다.",
+    "file": "art/heroes/delver.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "horde",
+    "name": "전쟁의 일족",
+    "desc": "드넓은 초원과 메마른 땅에 사는 지적 종족의 실루엣 위주 흉상. 전쟁, 짐승 몰이. 강한 자를 따르고 약한 자를 업신여긴다. 빨리 늘어나고 쉽게 싸운다.",
+    "file": "art/heroes/horde.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "tide",
+    "name": "물가의 일족",
+    "desc": "바닷가와 섬에 사는 지적 종족의 실루엣 위주 흉상. 배와 항해, 물의 노래. 한곳에 오래 머물지 못하고, 낯선 이를 반긴다.",
+    "file": "art/heroes/tide.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "sky",
+    "name": "하늘의 일족",
+    "desc": "높은 봉우리와 벼랑에 사는 지적 종족의 실루엣 위주 흉상. 날기, 바람 읽기, 멀리 보기. 땅에 묶인 종족들을 안쓰럽게 여긴다.",
+    "file": "art/heroes/sky.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "kin",
+    "name": "들판의 일족",
+    "desc": "강가와 기름진 들판에 사는 지적 종족의 실루엣 위주 흉상. 농사, 법, 무엇이든 빨리 배우기. 수명은 짧지만 빨리 배우고, 늘 더 많은 것을 원한다. 착한 이와 악한 이가 가장 고르게 섞여 있다.",
+    "file": "art/heroes/kin.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "hearth",
+    "name": "작은 이들",
+    "desc": "언덕 아래 아늑한 들판에 사는 지적 종족의 실루엣 위주 흉상. 먹거리, 숨기, 조용히 버티기. 모험을 싫어하지만, 막상 길을 나서면 누구보다 끈질기다.",
+    "file": "art/heroes/hearth.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "giant",
+    "name": "거인족",
+    "desc": "춥고 높은 땅에 사는 지적 종족의 실루엣 위주 흉상. 힘, 바위 다루기. 수가 적고 느리지만, 한 번 움직이면 아무도 막지 못한다.",
+    "file": "art/heroes/giant.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "grave",
+    "name": "무덤의 일족",
+    "desc": "춥고 그늘진 땅에 사는 지적 종족의 실루엣 위주 흉상. 죽음의 마법, 기다리기. 말이 적고 웃지 않는다. 다른 종족들은 그들을 두려워한다.",
+    "file": "art/heroes/grave.webp"
+  },
+  {
+    "group": "items",
+    "key": "uac80",
+    "name": "검",
+    "desc": "검 형태의 고대 판타지 보물. 이것을 든 군대는 쉽게 지지 않는다 괴물들은 이것의 빛을 보면 물러난다 지닌 이를 칼날이 비껴간다",
+    "file": "art/items/uac80.webp"
+  },
+  {
+    "group": "items",
+    "key": "ucc3d",
+    "name": "창",
+    "desc": "창 형태의 고대 판타지 보물. 던지면 반드시 주인의 손으로 돌아온다 이것을 든 군대는 쉽게 지지 않는다 괴물들은 이것의 빛을 보면 물러난다",
+    "file": "art/items/ucc3d.webp"
+  },
+  {
+    "group": "items",
+    "key": "uc655uad00",
+    "name": "왕관",
+    "desc": "왕관 형태의 고대 판타지 보물. 이것을 지닌 이의 말을 사람들이 따른다 다투던 이들도 이 앞에서는 입을 다문다 먼 곳과 다가올 날을 비춘다",
+    "file": "art/items/uc655uad00.webp"
+  },
+  {
+    "group": "items",
+    "key": "ud640",
+    "name": "홀",
+    "desc": "홀 형태의 고대 판타지 보물. 이것을 지닌 이의 말을 사람들이 따른다 다투던 이들도 이 앞에서는 입을 다문다 쥔 이의 마법을 깊게 한다",
+    "file": "art/items/ud640.webp"
+  },
+  {
+    "group": "items",
+    "key": "ubc29ud328",
+    "name": "방패",
+    "desc": "방패 형태의 고대 판타지 보물. 이것이 지키는 성문은 무너지지 않는다 괴물들은 이것의 빛을 보면 물러난다 지닌 이를 칼날이 비껴간다",
+    "file": "art/items/ubc29ud328.webp"
+  },
+  {
+    "group": "items",
+    "key": "uac11uc637",
+    "name": "갑옷",
+    "desc": "갑옷 형태의 고대 판타지 보물. 지닌 이를 칼날이 비껴간다 이것이 지키는 성문은 무너지지 않는다 지닌 이의 수명을 길게 늘인다",
+    "file": "art/items/uac11uc637.webp"
+  },
+  {
+    "group": "items",
+    "key": "uc9c0ud321uc774",
+    "name": "지팡이",
+    "desc": "지팡이 형태의 고대 판타지 보물. 쥔 이의 마법을 깊게 한다 아픈 이를 낫게 하고 역병을 물리친다 지닌 이의 생각을 맑게 해, 배움이 빨라진다",
+    "file": "art/items/uc9c0ud321uc774.webp"
+  },
+  {
+    "group": "items",
+    "key": "ubc18uc9c0",
+    "name": "반지",
+    "desc": "반지 형태의 고대 판타지 보물. 쥔 이의 마법을 깊게 한다 먼 곳과 다가올 날을 비춘다 이것을 지닌 이의 말을 사람들이 따른다",
+    "file": "art/items/ubc18uc9c0.webp"
+  },
+  {
+    "group": "items",
+    "key": "uac70uc6b8",
+    "name": "거울",
+    "desc": "거울 형태의 고대 판타지 보물. 먼 곳과 다가올 날을 비춘다 지닌 이의 생각을 맑게 해, 배움이 빨라진다 쥔 이의 마법을 깊게 한다",
+    "file": "art/items/uac70uc6b8.webp"
+  },
+  {
+    "group": "items",
+    "key": "ubfd4ud53cub9ac",
+    "name": "뿔피리",
+    "desc": "뿔피리 형태의 고대 판타지 보물. 불면 흩어진 군대가 다시 모인다 이것을 든 군대는 쉽게 지지 않는다 괴물들은 이것의 빛을 보면 물러난다",
+    "file": "art/items/ubfd4ud53cub9ac.webp"
+  },
+  {
+    "group": "items",
+    "key": "uc794",
+    "name": "잔",
+    "desc": "잔 형태의 고대 판타지 보물. 이것을 지닌 나라의 곳간은 마르지 않는다 아픈 이를 낫게 하고 역병을 물리친다 지닌 이의 수명을 길게 늘인다",
+    "file": "art/items/uc794.webp"
+  },
+  {
+    "group": "items",
+    "key": "uc528uc557-uc8fcuba38ub2c8",
+    "name": "씨앗 주머니",
+    "desc": "씨앗 주머니 형태의 고대 판타지 보물. 뿌리는 곳마다 곡식이 넘친다 아픈 이를 낫게 하고 역병을 물리친다 이것을 지닌 나라의 곳간은 마르지 않는다",
+    "file": "art/items/uc528uc557-uc8fcuba38ub2c8.webp"
+  },
+  {
+    "group": "items",
+    "key": "ub9ddud1a0",
+    "name": "망토",
+    "desc": "망토 형태의 고대 판타지 보물. 지닌 이를 바람처럼 실어 나른다 지닌 이를 칼날이 비껴간다 쥔 이의 마법을 깊게 한다",
+    "file": "art/items/ub9ddud1a0.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ub178ub798ud558ub294-uc0d8",
+    "name": "노래하는 샘",
+    "desc": "물이 솟을 때마다 맑은 음이 울린다. 밤이면 그 노래가 언덕 너머까지 들린다.",
+    "file": "art/mysteries/ub178ub798ud558ub294-uc0d8.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uac70uafb8ub85c-ud750ub974ub294-ud3edud3ec",
+    "name": "거꾸로 흐르는 폭포",
+    "desc": "물이 아래에서 위로, 절벽을 거슬러 하늘로 쏟아진다. 그 물보라에 서면 몸이 가벼워진다.",
+    "file": "art/mysteries/uac70uafb8ub85c-ud750ub974ub294-ud3edud3ec.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ub5a0ub2e4ub2c8ub294-ub3cc",
+    "name": "떠다니는 돌",
+    "desc": "집채만 한 바위가 땅에서 한 길쯤 떠서 천천히 돈다. 그 아래에서는 새도 노래를 멈춘다.",
+    "file": "art/mysteries/ub5a0ub2e4ub2c8ub294-ub3cc.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ubcc4uc774-ub5a8uc5b4uc9c4-uad6cub369uc774",
+    "name": "별이 떨어진 구덩이",
+    "desc": "둥근 구덩이 바닥에 아직도 식지 않은 검은 돌이 있다. 밤이면 희미하게 빛난다.",
+    "file": "art/mysteries/ubcc4uc774-ub5a8uc5b4uc9c4-uad6cub369uc774.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ub9d0ud558ub294-ubc14uc704",
+    "name": "말하는 바위",
+    "desc": "바람이 불면 바위 틈에서 오래전 죽은 이들의 말이 새어 나온다.",
+    "file": "art/mysteries/ub9d0ud558ub294-ubc14uc704.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uadf8ub9bcuc790-uc5c6ub294-ub4e4ud310",
+    "name": "그림자 없는 들판",
+    "desc": "한낮에도 이 들판에 선 것에는 그림자가 생기지 않는다. 짐승들은 이곳을 피해 돌아간다.",
+    "file": "art/mysteries/uadf8ub9bcuc790-uc5c6ub294-ub4e4ud310.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uac70uc778uc758-uacc4ub2e8",
+    "name": "거인의 계단",
+    "desc": "산허리에 사람 키만 한 돌계단이 구름 속까지 이어진다. 누가 만들었는지 아는 이는 없다.",
+    "file": "art/mysteries/uac70uc778uc758-uacc4ub2e8.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ub05duc5c6ub294-uc6b0ubb3c",
+    "name": "끝없는 우물",
+    "desc": "돌을 던져도 떨어지는 소리가 들리지 않는다. 가끔 밑에서 바람이 올라온다.",
+    "file": "art/mysteries/ub05duc5c6ub294-uc6b0ubb3c.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uba54uc544ub9acuac00-ub3ccuc544uc624uc9c0-uc54aub294-uace8uc9dcuae30",
+    "name": "메아리가 돌아오지 않는 골짜기",
+    "desc": "소리를 지르면 메아리 대신 다른 이의 목소리가 대답한다.",
+    "file": "art/mysteries/uba54uc544ub9acuac00-ub3ccuc544uc624uc9c0-uc54aub294-uace8uc9dcuae30.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uc77cuacf1-ube5buae54-ud638uc218",
+    "name": "일곱 빛깔 호수",
+    "desc": "물빛이 계절마다 일곱 번 바뀐다. 그 물을 마신 짐승은 털빛이 변한다.",
+    "file": "art/mysteries/uc77cuacf1-ube5buae54-ud638uc218.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uc601uc6d0ud788-ud0c0ub294-ubd88uaf43",
+    "name": "영원히 타는 불꽃",
+    "desc": "바위 틈에서 꺼지지 않는 불이 솟는다. 비가 와도, 눈이 와도 타오른다.",
+    "file": "art/mysteries/uc601uc6d0ud788-ud0c0ub294-ubd88uaf43.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ub179uc9c0-uc54aub294-uc1e0uc758-uc0b0",
+    "name": "녹지 않는 쇠의 산",
+    "desc": "산 전체가 검은 쇠로 되어 있어 해가 비치면 뜨겁게 달아오른다.",
+    "file": "art/mysteries/ub179uc9c0-uc54aub294-uc1e0uc758-uc0b0.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ub179uc9c0-uc54aub294-uc5bcuc74c-uad81uc804",
+    "name": "녹지 않는 얼음 궁전",
+    "desc": "여름에도 녹지 않는 얼음으로 된 궁전. 안에는 아무도 살지 않지만 늘 불이 켜져 있다.",
+    "file": "art/mysteries/ub179uc9c0-uc54aub294-uc5bcuc74c-uad81uc804.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uc5bcuc9c0-uc54aub294-uc5f0ubabb",
+    "name": "얼지 않는 연못",
+    "desc": "한겨울 눈밭 한가운데서 김이 오르는 따뜻한 연못.",
+    "file": "art/mysteries/uc5bcuc9c0-uc54aub294-uc5f0ubabb.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ud30cub3c4uac00-uba48ucd98-ub9cc",
+    "name": "파도가 멈춘 만",
+    "desc": "바깥 바다가 아무리 거칠어도 이 만의 물은 거울처럼 잔잔하다.",
+    "file": "art/mysteries/ud30cub3c4uac00-uba48ucd98-ub9cc.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ub178ub798ud558ub294-uc0b0ud638-uc131",
+    "name": "노래하는 산호 성",
+    "desc": "물속에 솟은 산호가 성의 모양을 이루었다. 썰물 때면 그 안에서 노래가 들린다.",
+    "file": "art/mysteries/ub178ub798ud558ub294-uc0b0ud638-uc131.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uad6cub984-uc704uc758-uc12c",
+    "name": "구름 위의 섬",
+    "desc": "구름 사이에 떠 있는 작은 섬. 맑은 날에만 땅에서 그 그림자가 보인다.",
+    "file": "art/mysteries/uad6cub984-uc704uc758-uc12c.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ubc14ub78cuc774-uc7a0ub4dcub294-ubd09uc6b0ub9ac",
+    "name": "바람이 잠드는 봉우리",
+    "desc": "온 세상의 바람이 밤이면 이 봉우리에 모여 잠든다고 한다. 봉우리 위는 늘 고요하다.",
+    "file": "art/mysteries/ubc14ub78cuc774-uc7a0ub4dcub294-ubd09uc6b0ub9ac.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ucc9c-ub144-ub41c-uccab-ub098ubb34",
+    "name": "천 년 된 첫 나무",
+    "desc": "세상에 처음 뿌리 내린 나무라는 이야기가 있다. 가지 하나가 마을 하나만 하다.",
+    "file": "art/mysteries/ucc9c-ub144-ub41c-uccab-ub098ubb34.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uac77ub294-uc232",
+    "name": "걷는 숲",
+    "desc": "안개 낀 아침마다 나무들의 자리가 조금씩 바뀌어 있다.",
+    "file": "art/mysteries/uac77ub294-uc232.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uc9d0uc2b9ub4e4uc774-ubaa8uc5ec-uc7a0ub4dcub294-ub4e4ud310",
+    "name": "짐승들이 모여 잠드는 들판",
+    "desc": "해가 지면 사냥하던 짐승과 쫓기던 짐승이 나란히 누워 잠든다.",
+    "file": "art/mysteries/uc9d0uc2b9ub4e4uc774-ubaa8uc5ec-uc7a0ub4dcub294-ub4e4ud310.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uc8fduc740-uc774uac00-ub9d0ud558ub294-ubb34ub364",
+    "name": "죽은 이가 말하는 무덤",
+    "desc": "무덤 앞에 서서 이름을 부르면 그 사람의 목소리가 대답한다.",
+    "file": "art/mysteries/uc8fduc740-uc774uac00-ub9d0ud558ub294-ubb34ub364.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uc7bfube5b-uc548uac1cuc758-uc232",
+    "name": "잿빛 안개의 숲",
+    "desc": "나무도 잎도 모두 잿빛이고, 안개가 걷히는 날이 없다.",
+    "file": "art/mysteries/uc7bfube5b-uc548uac1cuc758-uc232.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uafc8uc774-ubcf4uc774ub294-uc5f0ubabb",
+    "name": "꿈이 보이는 연못",
+    "desc": "물에 비친 얼굴 대신, 들여다본 이의 꿈이 비친다.",
+    "file": "art/mysteries/uafc8uc774-ubcf4uc774ub294-uc5f0ubabb.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uc7a0uc758-ub3d9uad74",
+    "name": "잠의 동굴",
+    "desc": "동굴 안에 들어선 이는 누구든 잠이 든다. 몇 해 뒤 깨어난 이도 있다.",
+    "file": "art/mysteries/uc7a0uc758-ub3d9uad74.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uc2dcuac04uc774-ub290ub9acuac8c-ud750ub974ub294-uc815uc6d0",
+    "name": "시간이 느리게 흐르는 정원",
+    "desc": "정원 안에서 하루를 보내면 밖에서는 한 달이 지나 있다. 꽃은 시들지 않는다.",
+    "file": "art/mysteries/uc2dcuac04uc774-ub290ub9acuac8c-ud750ub974ub294-uc815uc6d0.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uba48ucd98-ubaa8ub798uc2dcuacc4",
+    "name": "멈춘 모래시계",
+    "desc": "사람 키만 한 모래시계가 모래를 반쯤 흘린 채 멈춰 있다. 아무도 뒤집지 못한다.",
+    "file": "art/mysteries/uba48ucd98-ubaa8ub798uc2dcuacc4.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ubcc4ube5buc774-uace0uc774ub294-uc6c5ub369uc774",
+    "name": "별빛이 고이는 웅덩이",
+    "desc": "밤이면 웅덩이에 별빛이 물처럼 고인다. 손으로 뜨면 손바닥에서 반짝인다.",
+    "file": "art/mysteries/ubcc4ube5buc774-uace0uc774ub294-uc6c5ub369uc774.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ubc24uc5d0ub9cc-ubcf4uc774ub294-ud0d1",
+    "name": "밤에만 보이는 탑",
+    "desc": "낮에는 빈 언덕이지만, 해가 지면 그 자리에 하얀 탑이 서 있다.",
+    "file": "art/mysteries/ubc24uc5d0ub9cc-ubcf4uc774ub294-ud0d1.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ud574uac00-uc9c0uc9c0-uc54aub294-uc5b8ub355",
+    "name": "해가 지지 않는 언덕",
+    "desc": "해가 진 뒤에도 이 언덕 위만은 저녁빛이 남아 있다.",
+    "file": "art/mysteries/ud574uac00-uc9c0uc9c0-uc54aub294-uc5b8ub355.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ube5buc758-uae30ub465",
+    "name": "빛의 기둥",
+    "desc": "땅에서 하늘까지 이어진 빛의 기둥. 멀리서도 길잡이가 된다.",
+    "file": "art/mysteries/ube5buc758-uae30ub465.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ube5buc744-uc0bcud0a4ub294-uad6cuba4d",
+    "name": "빛을 삼키는 구멍",
+    "desc": "횃불을 가까이 대면 불빛이 구멍 속으로 빨려 들어간다.",
+    "file": "art/mysteries/ube5buc744-uc0bcud0a4ub294-uad6cuba4d.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uac80uc740-uac70uc6b8-ud638uc218",
+    "name": "검은 거울 호수",
+    "desc": "물이 검고 잔잔해 하늘이 아니라 다른 세상이 비친다고 한다.",
+    "file": "art/mysteries/uac80uc740-uac70uc6b8-ud638uc218.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uce7cuc774-uaf42ud78c-uc5b8ub355",
+    "name": "칼이 꽂힌 언덕",
+    "desc": "언덕 꼭대기에 아무도 뽑지 못한 칼 한 자루가 꽂혀 있다.",
+    "file": "art/mysteries/uce7cuc774-uaf42ud78c-uc5b8ub355.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ud53cuc758-uac15",
+    "name": "피의 강",
+    "desc": "강물이 늘 붉다. 상류에서 무엇이 흘러오는지 아무도 모른다.",
+    "file": "art/mysteries/ud53cuc758-uac15.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uae00uc790uac00-uc800uc808ub85c-uc0c8uaca8uc9c0ub294-ubcbd",
+    "name": "글자가 저절로 새겨지는 벽",
+    "desc": "아무도 손대지 않았는데 벽에 날마다 새 글자가 새겨진다.",
+    "file": "art/mysteries/uae00uc790uac00-uc800uc808ub85c-uc0c8uaca8uc9c0ub294-ubcbd.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ubb3cuc74cuc5d0-ub2f5ud558ub294-uc0d8",
+    "name": "물음에 답하는 샘",
+    "desc": "샘물에 물음을 속삭이면 물결이 답을 그린다. 같은 물음은 두 번 답하지 않는다.",
+    "file": "art/mysteries/ubb3cuc74cuc5d0-ub2f5ud558ub294-uc0d8.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uc544uc774ub97c-uc810uc9c0ud558ub294-uc0d8",
+    "name": "아이를 점지하는 샘",
+    "desc": "아이를 바라는 이들이 이 샘물을 마시러 먼 길을 온다.",
+    "file": "art/mysteries/uc544uc774ub97c-uc810uc9c0ud558ub294-uc0d8.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uc2dcub4e4uc9c0-uc54aub294-uaf43ubc2d",
+    "name": "시들지 않는 꽃밭",
+    "desc": "서리가 내려도 꽃이 시들지 않는다. 그 향기에 병든 이가 낫는다고 한다.",
+    "file": "art/mysteries/uc2dcub4e4uc9c0-uc54aub294-uaf43ubc2d.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uc2e4uc774-uc5c9ud0a8-ub3d9uad74",
+    "name": "실이 엉킨 동굴",
+    "desc": "동굴 안이 온통 은빛 실로 얽혀 있다. 실을 하나 따라가면 자기 앞날에 닿는다고 한다.",
+    "file": "art/mysteries/uc2e4uc774-uc5c9ud0a8-ub3d9uad74.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uc6b4uba85uc758-uac08ub9bcuae38",
+    "name": "운명의 갈림길",
+    "desc": "길이 세 갈래로 나뉘는데, 어느 길로 가도 같은 곳에 닿지 않는다.",
+    "file": "art/mysteries/uc6b4uba85uc758-uac08ub9bcuae38.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ub178ub798uac00-uadf8uce58uc9c0-uc54aub294-uace8uc9dcuae30",
+    "name": "노래가 그치지 않는 골짜기",
+    "desc": "바람이 바위 틈을 지날 때마다 노래가 된다. 백 년째 같은 노래가 이어진다.",
+    "file": "art/mysteries/ub178ub798uac00-uadf8uce58uc9c0-uc54aub294-uace8uc9dcuae30.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "ubc14ub78cuc758-ud558ud504",
+    "name": "바람의 하프",
+    "desc": "골짜기에 걸린 거대한 줄들이 바람에 울린다. 누가 걸었는지는 아무도 모른다.",
+    "file": "art/mysteries/ubc14ub78cuc758-ud558ud504.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uc0b0uc758-uc2ecuc7a5-ub3d9uad74",
+    "name": "산의 심장 동굴",
+    "desc": "동굴 깊은 곳에서 산의 심장 소리가 들린다. 손을 대면 바위가 따뜻하다.",
+    "file": "art/mysteries/uc0b0uc758-uc2ecuc7a5-ub3d9uad74.webp"
+  },
+  {
+    "group": "mysteries",
+    "key": "uc218uc815-uc232",
+    "name": "수정 숲",
+    "desc": "나무 대신 수정이 숲을 이룬다. 해가 비치면 무지갯빛이 사방으로 흩어진다.",
+    "file": "art/mysteries/uc218uc815-uc232.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "ubb3cuc18d-uc2e0uc804",
+    "name": "물속 신전",
+    "desc": "썰물 때만 지붕이 드러나는 돌 신전. 기둥마다 파도 문양이 새겨져 있다.",
+    "file": "art/shrines/ubb3cuc18d-uc2e0uc804.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "ubd88ud0c0ub294-uc81cub2e8",
+    "name": "불타는 제단",
+    "desc": "검은 돌 제단 위에서 불이 꺼지지 않는다. 그 불은 손을 넣어도 뜨겁지 않다.",
+    "file": "art/shrines/ubd88ud0c0ub294-uc81cub2e8.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "ub3ccuae30ub465",
+    "name": "돌기둥",
+    "desc": "아무도 세우지 않은 돌기둥들이 원을 그리며 서 있다. 가운데 서면 땅의 숨이 느껴진다.",
+    "file": "art/shrines/ub3ccuae30ub465.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "ubc14ub78cuc758-ubd09uc6b0ub9ac",
+    "name": "바람의 봉우리",
+    "desc": "늘 바람이 부는 봉우리 꼭대기. 바위에 바람이 새긴 글자가 있다.",
+    "file": "art/shrines/ubc14ub78cuc758-ubd09uc6b0ub9ac.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "ud0dcuace0uc758-ub098ubb34",
+    "name": "태고의 나무",
+    "desc": "하늘을 가릴 만큼 큰 나무. 줄기에 불멸자의 손자국이 남아 있다.",
+    "file": "art/shrines/ud0dcuace0uc758-ub098ubb34.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "ubf08-ubb34ub364",
+    "name": "뼈 무덤",
+    "desc": "거대한 짐승들의 뼈가 산처럼 쌓인 곳. 그 사이에서 오래된 사냥의 노래가 들린다.",
+    "file": "art/shrines/ubf08-ubb34ub364.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "ubb34ub364-uc5b8ub355",
+    "name": "무덤 언덕",
+    "desc": "이름 모를 이들의 무덤이 언덕을 이루었다. 밤이면 낮은 목소리들이 들린다.",
+    "file": "art/shrines/ubb34ub364-uc5b8ub355.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "uc548uac1c-uc0d8",
+    "name": "안개 샘",
+    "desc": "안개가 늘 고여 있는 샘. 그 안에서 본 것은 꿈인지 생시인지 알 수 없다.",
+    "file": "art/shrines/uc548uac1c-uc0d8.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "ubaa8ub798uc2dcuacc4-ud0d1",
+    "name": "모래시계 탑",
+    "desc": "모래로 된 탑. 위에서 아래로 모래가 흘러내리는데 탑은 줄어들지 않는다.",
+    "file": "art/shrines/ubaa8ub798uc2dcuacc4-ud0d1.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "ubcc4-ub5a8uc5b4uc9c4-uc790ub9ac",
+    "name": "별 떨어진 자리",
+    "desc": "별이 떨어져 생긴 둥근 터. 땅에 박힌 별의 조각이 밤마다 빛난다.",
+    "file": "art/shrines/ubcc4-ub5a8uc5b4uc9c4-uc790ub9ac.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "ube5buc758-uc81cub2e8",
+    "name": "빛의 제단",
+    "desc": "흰 돌 제단 위로 늘 한 줄기 햇빛이 내려온다. 흐린 날에도 그렇다.",
+    "file": "art/shrines/ube5buc758-uc81cub2e8.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "uac80uc740-ub3d9uad74",
+    "name": "검은 동굴",
+    "desc": "빛이 들어가지 않는 동굴. 안에서 누군가 숨 쉬는 소리가 들린다.",
+    "file": "art/shrines/uac80uc740-ub3d9uad74.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "uce7cuc758-uc5b8ub355",
+    "name": "칼의 언덕",
+    "desc": "셀 수 없는 칼이 꽂힌 언덕. 녹슨 것도, 빛나는 것도 있다.",
+    "file": "art/shrines/uce7cuc758-uc5b8ub355.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "uae00uc790-uc0c8uae34-ubc14uc704",
+    "name": "글자 새긴 바위",
+    "desc": "아무도 읽지 못하는 글자가 빼곡히 새겨진 바위. 읽으려 애쓰면 머리가 맑아진다.",
+    "file": "art/shrines/uae00uc790-uc0c8uae34-ubc14uc704.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "uc5bcuc74c-uad81uc804",
+    "name": "얼음 궁전",
+    "desc": "녹지 않는 얼음으로 된 궁전. 안에서 보면 바깥 세상이 푸르게 비친다.",
+    "file": "art/shrines/uc5bcuc74c-uad81uc804.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "uc0dduba85uc758-uc0d8",
+    "name": "생명의 샘",
+    "desc": "샘 둘레에만 사철 꽃이 핀다. 상처 난 짐승들이 이곳에 와서 물을 마신다.",
+    "file": "art/shrines/uc0dduba85uc758-uc0d8.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "uc2e4-uc7a3ub294-ub3d9uad74",
+    "name": "실 잣는 동굴",
+    "desc": "동굴 안에서 누가 실을 잣는 소리가 난다. 바닥에 은빛 실이 흩어져 있다.",
+    "file": "art/shrines/uc2e4-uc7a3ub294-ub3d9uad74.webp"
+  },
+  {
+    "group": "shrines",
+    "key": "uba54uc544ub9ac-uacc4uace1",
+    "name": "메아리 계곡",
+    "desc": "말을 하면 메아리가 노래가 되어 돌아온다.",
+    "file": "art/shrines/uba54uc544ub9ac-uacc4uace1.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "sea",
+    "name": "바다의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 바다의 영역(바다, 파도, 소금)과 물속 신전의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/sea.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "fire",
+    "name": "불의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 불의 영역(불, 재, 심장)과 불타는 제단의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/fire.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "earth",
+    "name": "대지의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 대지의 영역(돌, 산, 땅)과 돌기둥의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/earth.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "sky",
+    "name": "하늘의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 하늘의 영역(하늘, 바람, 구름)과 바람의 봉우리의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/sky.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "wild",
+    "name": "숲의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 숲의 영역(숲, 나무, 뿌리)과 태고의 나무의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/wild.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "beast",
+    "name": "짐승의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 짐승의 영역(늑대, 이빨, 사냥꾼)과 뼈 무덤의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/beast.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "death",
+    "name": "죽음의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 죽음의 영역(죽음, 뼈, 그림자)과 무덤 언덕의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/death.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "dream",
+    "name": "꿈의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 꿈의 영역(꿈, 밤, 안개)과 안개 샘의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/dream.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "time",
+    "name": "시간의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 시간의 영역(기억, 새벽, 황혼)과 모래시계 탑의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/time.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "star",
+    "name": "별의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 별의 영역(별, 하늘, 등불)과 별 떨어진 자리의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/star.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "light",
+    "name": "빛의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 빛의 영역(빛, 해, 새벽)과 빛의 제단의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/light.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "dark",
+    "name": "어둠의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 어둠의 영역(어둠, 그림자, 밤)과 검은 동굴의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/dark.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "war",
+    "name": "전쟁의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 전쟁의 영역(칼, 피, 전쟁)과 칼의 언덕의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/war.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "wisdom",
+    "name": "지혜의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 지혜의 영역(지혜, 눈, 열쇠)과 글자 새긴 바위의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/wisdom.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "frost",
+    "name": "서리의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 서리의 영역(얼음, 겨울, 흰)과 얼음 궁전의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/frost.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "life",
+    "name": "생명의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 생명의 영역(생명, 씨앗, 어머니)과 생명의 샘의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/life.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "fate",
+    "name": "운명의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 운명의 영역(약속, 종, 열쇠)과 실 잣는 동굴의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/fate.webp"
+  },
+  {
+    "group": "sanctums",
+    "key": "song",
+    "name": "노래의 은거처",
+    "desc": "불멸자가 물러나 머무는 곳. 길은 시련으로 막혀 있고, 그것을 넘은 영웅만이 닿는다. 아무것도 다스리지 않지만, 그곳이 있다는 것만으로 사람들은 하늘을 올려다본다. 노래의 영역(노래, 종, 바람)과 메아리 계곡의 풍경을 품은 닿을 수 없는 장소.",
+    "file": "art/sanctums/song.webp"
+  },
+  {
+    "group": "sky",
+    "key": "night",
+    "name": "별이 흩뿌려진 밤하늘",
+    "desc": "두 해와 세 달이 있는 세계의 깊고 어두운 밤하늘. 작고 섬세한 별빛이 흩뿌려져 있다.",
+    "file": "art/sky/night.webp"
+  },
+  {
+    "group": "sky",
+    "key": "sun-texture",
+    "name": "태양 표면 질감",
+    "desc": "태양의 격렬한 표면과 불꽃 같은 입자. 색을 덧입히기 쉬운 회색조 질감.",
+    "file": "art/sky/sun-texture.webp"
+  },
+  {
+    "group": "sky",
+    "key": "moon-texture",
+    "name": "달 표면 질감",
+    "desc": "달의 분화구와 오래된 암석 무늬. 색을 덧입히기 쉬운 회색조 질감.",
+    "file": "art/sky/moon-texture.webp"
+  }
+]

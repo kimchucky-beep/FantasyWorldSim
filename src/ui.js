@@ -1,0 +1,585 @@
+// 연대기·백과·살펴보기
+import { G, yearText } from './state.js';
+import { J, CATS, spName, natName, heroName, featLabel, featName, skyName, worldName, placeOf } from './chron.js';
+import { DOMAIN, GOV, TECH, TECHS, EFFECTS, ROLES, CURSE, techTier, eraName, NEED_TEXT } from './data.js';
+import { BIOMES } from './planet.js';
+import { SUFFIX } from './lang.js';
+import { DIET, speciesHere } from './life.js';
+import { moralLabel, moralDetail, FACETS, moralScore, techContext } from './civ.js';
+import { BOND } from './gods.js';
+import { heroAge } from './heroes.js';
+import { phaseName, moonAngle } from './sky.js';
+import { WAYS } from './withdraw.js';
+import { KINDS, sagaHTML } from './sagas.js';
+import { describeArch } from './races.js';
+import { bestiaryCount } from './monsters.js';
+import { KINDS as HKINDS, hordeKind, rankOf, alignText } from './hordes.js';
+import { downloadAge } from './export.js';
+import { heroPortrait, beastPortrait, itemPortrait, sitePortrait, immPortrait, creatorPortrait, skyPortrait, hordePortrait } from './portraits.js';
+import { siteInfo, siteDesc } from './mysteries.js';
+import { immCharacter } from './immlore.js';
+import { doctrineText } from './doctrine.js';
+import { kindOf, boonOf, boonSay, baneOf, holderLoc as holderLocUI } from './treasure.js';
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const linkify = text => esc(text).replace(/\{\{(\w):([\w]+)\|([^}]*)\}\}/g, (m, t, id, name) => `<a class="ref" data-ref="${t}:${id}">${name}</a>`);
+const L = (t, id, name) => `<a class="ref" data-ref="${t}:${id}">${esc(name)}</a>`;
+const yr = y => yearText(y);
+const n0 = v => Math.round(v).toLocaleString('ko-KR');
+
+export const ui = {
+  filters: new Set(Object.keys(CATS)), minImp: 2, dirtyChron: true, codexTab: 'imms', current: null,
+};
+
+export function initUI(map) {
+  ui.map = map;
+  const fl = document.getElementById('cfilters');
+  fl.innerHTML = Object.entries(CATS).map(([k, v]) => `<button class="on cat-${k}" data-cat="${k}">${v}</button>`).join('') +
+    `<select id="impSel"><option value="3">큰 일만</option><option value="2" selected>중요한 일</option><option value="1">모든 일</option></select>`;
+  fl.addEventListener('click', e => {
+    const b = e.target.closest('button[data-cat]'); if (!b) return;
+    const c = b.dataset.cat;
+    if (e.shiftKey || e.altKey) { ui.filters = new Set([c]); fl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.cat === c)); }
+    else { ui.filters.has(c) ? ui.filters.delete(c) : ui.filters.add(c); b.classList.toggle('on'); }
+    ui.dirtyChron = true; renderChron();
+  });
+  document.getElementById('impSel').addEventListener('change', e => { ui.minImp = +e.target.value; ui.dirtyChron = true; renderChron(); });
+  document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
+  const CX = { ages: '시대', treasure: '보물', sites: '신비·성소', imms: '불멸자', races: '지성 종족', life: '생물', nations: '나라', heroes: '영웅', faiths: '신앙', beasts: '괴수', hordes: '몬스터 세력', spells: '마법', myth: '저주·예언', places: '지명', sky: '하늘' };
+  const cn = document.getElementById('codexNav');
+  cn.innerHTML = Object.entries(CX).map(([k, v]) => `<button data-cx="${k}" class="${k === ui.codexTab ? 'on' : ''}">${v}</button>`).join('');
+  cn.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ui.codexTab = b.dataset.cx; cn.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderCodex(); });
+  document.body.addEventListener('click', e => {
+    const ex = e.target.closest('[data-export]'); if (ex) { const v = ex.dataset.export; downloadAge(ui.map, v === 'all' ? null : G.S.ages[+v]); return; }
+    const sg = e.target.closest('[data-saga]'); if (sg) { openSaga(+sg.dataset.saga); return; }
+    const ai = e.target.closest('[data-ai]'); if (ai) { openAI(ai.dataset.ai); return; }
+    const a = e.target.closest('[data-ref]'); if (!a) return;
+    e.preventDefault();
+    if (a.closest('#reader')) document.getElementById('reader').hidden = true;
+    inspect(a.dataset.ref, true);
+  });
+  document.getElementById('readerClose').onclick = () => { document.getElementById('reader').hidden = true; };
+  document.getElementById('reader').addEventListener('click', e => { if (e.target.id === 'reader') e.target.hidden = true; });
+  document.getElementById('readerSave').onclick = () => { if (ui.readingSaga == null && ui.readingAI) { const b = new Blob([ui.readingAI.md], { type: 'text/markdown' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = ui.readingAI.title + '.md'; a.click(); return; } const s = G.S.sagas[ui.readingSaga]; if (s) downloadSagas([s], `${s.title}.html`); };
+  document.getElementById('btnAI').onclick = sendToAI;
+  document.getElementById('btnGuide2').onclick = openGuide;
+  document.getElementById('btnAIOpen').onclick = async () => {
+    try {
+      const r = await fetch('worlds/ai.json', { cache: 'no-store' }); if (!r.ok) throw new Error('아직 AI가 저장한 세계가 없습니다');
+      const S = await r.json(); if (!S || S.seed == null) throw new Error('세계 파일이 아닙니다');
+      window.dispatchEvent(new CustomEvent('nw-load-world', { detail: S }));
+    } catch (e) { G.toast && G.toast('열지 못했습니다: ' + e.message); }
+  };
+  document.getElementById('btnBook').onclick = () => { const l = G.S.sagas || []; if (l.length) downloadSagas(l, `${G.S.worldName ? G.S.worldName.name : '세계'}의 이야기책.html`); };
+  document.getElementById('chronList').addEventListener('click', e => {
+    const g = e.target.closest('[data-goto]'); if (!g) return;
+    const [x, y] = g.dataset.goto.split(',').map(Number); map.centerOn(x, y, 3); map.sel = { x, y };
+  });
+  G.ui = { onLog: () => { ui.dirtyChron = true; } };
+}
+
+export function showTab(t) {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  document.querySelectorAll('.tab').forEach(d => d.classList.toggle('on', d.id === 'tab-' + t));
+  if (t === 'codex') renderCodex();
+  if (t === 'chron') renderChron(true);
+  if (t === 'saga') { renderSagas(); loadAIStories(); ui.unread = 0; document.getElementById('sagaBadge').textContent = ''; }
+}
+
+// ── 이야기책 ──
+export function renderSagas() {
+  const list = (G.S.sagas || []).slice().reverse();
+  const seen = ui.seenSagas || (ui.seenSagas = new Set());
+  document.getElementById('sagaList').innerHTML = list.map(s => `<div class="saga-item ${seen.has(s.id) ? '' : 'new'}" data-saga="${s.id}"><div class="t">『${esc(s.title)}』</div><div class="s">${esc(s.subtitle)}</div></div>`).join('') || '<p class="muted">아직 쓰인 이야기가 없습니다. 세월이 흐르면 큰 이야기들이 생겨납니다.</p>';
+}
+// ── AI가 각색한 이야기 (MCP 서버가 stories/에 남긴 것) ──
+const storyDir = () => 'stories/' + encodeURIComponent(String(G.S.seed).replace(/[^\w가-힣-]/g, '_')) + '/';
+let aiIndex = [];
+export async function loadAIStories() {
+  const el = document.getElementById('aiList'); if (!el || !G.S) return;
+  try {
+    const r = await fetch(storyDir() + 'index.json', { cache: 'no-store' });
+    aiIndex = r.ok ? await r.json() : [];
+  } catch { aiIndex = []; }
+  el.innerHTML = aiIndex.length ? `<div class="ai-head">AI가 각색한 이야기</div>` + aiIndex.slice().reverse().map(s => `<div class="saga-item ai" data-ai="${s.id}"><div class="t">『${esc(s.title)}』</div><div class="s">${esc(s.subtitle || '')} · ${esc({ myth: '신화', epic: '서사시', tragedy: '비극', chronicle: '연대기', song: '노래', legend: '전설' }[s.kind] || s.kind)}</div></div>`).join('') + `<div class="ai-head">시뮬레이터가 엮은 이야기</div>` : '';
+}
+async function openAI(id) {
+  const s = aiIndex.find(x => String(x.id) === String(id)); if (!s) return;
+  let md = '';
+  try { md = await (await fetch(storyDir() + s.file, { cache: 'no-store' })).text(); } catch { md = '(이야기를 읽지 못했습니다)'; }
+  ui.readingSaga = null; ui.readingAI = { title: s.title, md };
+  document.getElementById('readerBody').innerHTML = mdHTML(md, s);
+  document.getElementById('reader').hidden = false;
+  document.querySelector('#reader .book').scrollTop = 0;
+}
+// 아주 작은 마크다운: 제목, 문단, 인용, 굵게·기울임, 가로줄
+// 작은 마크다운: 제목, 문단, 인용, 목록, 표, 코드, 굵게·기울임·코드, 가로줄
+function mdBody(md) {
+  const inl = t => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*]+)\*/g, '$1<i>$2</i>');
+  const lines = md.replace(/\r/g, '').split('\n');
+  let h = '', i = 0, para = [];
+  const flush = () => { if (para.length) { h += `<p>${para.map(inl).join('<br>')}</p>`; para = []; } };
+  while (i < lines.length) {
+    const raw = lines[i], l = raw.trim();
+    if (/^```/.test(l)) { flush(); const buf = []; i++; while (i < lines.length && !/^\s*```/.test(lines[i])) buf.push(lines[i++]); i++; h += `<pre>${esc(buf.join('\n').replace(/^ {3}/gm, ''))}</pre>`; continue; }
+    if (!l) { flush(); i++; continue; }
+    if (/^#\s/.test(l)) { flush(); h += `<h2>${inl(l.replace(/^#\s+/, ''))}</h2>`; i++; continue; }
+    if (/^#{2,}\s/.test(l)) { flush(); h += `<h3>${inl(l.replace(/^#+\s+/, ''))}</h3>`; i++; continue; }
+    if (/^(---|\*\*\*)$/.test(l)) { flush(); h += '<hr>'; i++; continue; }
+    if (/^\|/.test(l)) { flush(); const rows = []; while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++].trim()); const cells = r => r.replace(/^\||\|$/g, '').split('|').map(c => c.trim()); h += '<table class="md">' + rows.filter(r => !/^\|[\s:|-]+\|$/.test(r)).map((r, k) => `<tr>${cells(r).map(c => k === 0 ? `<th>${inl(c)}</th>` : `<td>${inl(c)}</td>`).join('')}</tr>`).join('') + '</table>'; continue; }
+    if (/^>/.test(l)) { flush(); const buf = []; while (i < lines.length && /^\s*>/.test(lines[i])) buf.push(lines[i++].trim().replace(/^>\s?/, '')); h += `<blockquote>${buf.map(inl).join('<br>')}</blockquote>`; continue; }
+    if (/^([-*]|\d+\.)\s/.test(l)) {
+      flush(); const ol = /^\d+\./.test(l); const items = [];
+      while (i < lines.length) {
+        const t = lines[i].trim();
+        if (/^([-*]|\d+\.)\s/.test(t) && !/^\s{3,}/.test(lines[i])) { items.push([t.replace(/^([-*]|\d+\.)\s+/, '')]); i++; }
+        else if (t && /^\s{2,}/.test(lines[i]) && items.length) { if (/^```/.test(t)) { const buf = []; i++; while (i < lines.length && !/^\s*```/.test(lines[i])) buf.push(lines[i++].trim()); i++; items[items.length - 1].push({ pre: buf.join('\n') }); } else { items[items.length - 1].push(t.replace(/^>\s?/, '')); i++; } }
+        else if (!t && i + 1 < lines.length && /^\s{2,}\S/.test(lines[i + 1])) i++;
+        else break;
+      }
+      h += `<${ol ? 'ol' : 'ul'}>${items.map(it => `<li>${it.map(x => typeof x === 'string' ? inl(x) : `<pre>${esc(x.pre)}</pre>`).join('<br>')}</li>`).join('')}</${ol ? 'ol' : 'ul'}>`;
+      continue;
+    }
+    para.push(l); i++;
+  }
+  flush();
+  return h;
+}
+function mdHTML(md, s) {
+  const h = mdBody(md), titled = /^<h2>/.test(h);
+  const sub = `<div class="sub">${esc(s.subtitle || '')} · AI가 각색함</div>`;
+  return titled ? h.replace('</h2>', '</h2>' + sub) : `<h2>『${esc(s.title)}』</h2>` + sub + h;
+}
+// AI 안내: 게임 시작 창과 이야기책 탭에서 연다
+export async function openGuide() {
+  let md = '';
+  try { md = await (await fetch('AI_연결_안내.md', { cache: 'no-store' })).text(); } catch { md = '# AI 안내\n\n안내 파일(AI_연결_안내.md)을 읽지 못했습니다.'; }
+  ui.readingSaga = null; ui.readingAI = { title: 'AI 연결 안내', md };
+  document.getElementById('readerBody').innerHTML = mdBody(md);
+  document.getElementById('reader').hidden = false;
+  document.querySelector('#reader .book').scrollTop = 0;
+}
+// 지금 브라우저에서 돌고 있는 세계의 짧은 상태 (MCP의 world_status가 읽는다)
+function worldMeta() {
+  const S = G.S; if (!S) return null;
+  return { seed: S.seed, world: S.worldName ? S.worldName.name : '이름 없는 행성', year: yearText(S.year), mortalYear: S.mortalStart != null && S.year >= S.mortalStart ? S.year - S.mortalStart + 1 : null, era: S.era, nations: S.nations.filter(n => n.fallen == null).length, heroes: S.heroes.filter(h => h.alive).length, at: Date.now() };
+}
+setInterval(() => { const m = worldMeta(); if (m) fetch('api/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) }).catch(() => {}); }, 15000);
+async function sendToAI() {
+  try {
+    const S = G.S; S.rngState = G.rng.s;
+    fetch('api/meta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(worldMeta()) }).catch(() => {});
+    const r = await fetch('api/world', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(S) });
+    if (!r.ok) throw new Error(r.status);
+    G.toast && G.toast('세계를 AI 쪽으로 보냈습니다. 연결된 AI에게 「뉴월드 세계를 불러와 이야기를 각색해 줘」라고 말해 보세요.');
+  } catch (e) { G.toast && G.toast('보내지 못했습니다. tools/serve.py 서버로 열었는지 확인하세요. (' + e.message + ')'); }
+}
+export function openSaga(id) {
+  const s = G.S.sagas[id]; if (!s) return;
+  (ui.seenSagas || (ui.seenSagas = new Set())).add(id);
+  ui.readingSaga = id;
+  document.getElementById('readerBody').innerHTML = `<h2>『${esc(s.title)}』</h2><div class="sub">${esc(s.subtitle)}</div>` + s.paras.map((p, i) => `<p${i === 0 && s.epigraph ? ' class="epigraph"' : ''}>${linkify(p)}</p>`).join('');
+  document.getElementById('reader').hidden = false;
+  document.querySelector('#reader .book').scrollTop = 0;
+  renderSagas();
+}
+export function downloadSagas(list, fname) {
+  const blob = new Blob([sagaHTML(list)], { type: 'text/html' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+export function sagaArrived() {
+  ui.unread = (ui.unread || 0) + 1;
+  const tabOn = document.getElementById('tab-saga').classList.contains('on');
+  if (tabOn) renderSagas(); else document.getElementById('sagaBadge').textContent = ui.unread;
+}
+
+export function renderChron(force) {
+  if (!ui.dirtyChron && !force) return;
+  ui.dirtyChron = false;
+  const el = document.getElementById('chronList');
+  if (!el.offsetParent && !force) return;
+  const C = G.S.chron, out = [];
+  for (let k = C.length - 1; k >= 0 && out.length < 250; k--) {
+    const e = C[k];
+    if (e.imp < ui.minImp || !ui.filters.has(e.cat)) continue;
+    out.push(`<div class="ev imp${e.imp}"><div class="when"><span>${yr(e.y)}</span><span class="cat cat-${e.cat}">${CATS[e.cat]}</span>${e.x != null ? `<span class="goto" data-goto="${e.x},${e.yy}" title="지도에서 보기">⌖</span>` : ''}</div><div class="txt">${linkify(e.text)}</div></div>`);
+  }
+  el.innerHTML = out.join('') || '<p class="muted">아직 기록이 없습니다.</p>';
+}
+
+// ── 백과 ─────────────────────────────
+function thumb(ref) {
+  const S = G.S, [t, id] = ref.split(':');
+  try { const v = t === 'h' ? heroPortrait(S.heroes[id]) : t === 'b' ? beastPortrait(S.beasts[id]) : t === 'q' ? itemPortrait(S.items[id]) : t === 'x' ? sitePortrait(S.sites[id]) : t === 'i' ? immPortrait(S.imms[id]) : t === 'o' ? creatorPortrait() : t === 'w' ? hordePortrait(S.hordes[id]) : ''; return v ? `<span class="thumb">${v}</span>` : ''; } catch { return ''; }
+}
+function row(ref, left, right, dead) { return `<div class="row-item ${dead ? 'dead' : ''}" data-ref="${ref}"><span class="rl">${['h', 'b', 'q', 'x', 'i', 'o', 'w'].includes(ref[0]) ? thumb(ref) : ''}<span>${left}</span></span><span class="r">${right || ''}</span></div>`; }
+
+export function renderCodex() {
+  const S = G.S, el = document.getElementById('codexList');
+  let h = '';
+  switch (ui.codexTab) {
+    case 'imms':
+      {
+        const worshipN = im => S.nations.filter(n => n.fallen == null && n.faith != null && S.faiths[n.faith].deity === im.id).length;
+        const line = (i, sub) => row('i:' + i.id, `${sub ? '<span class="muted">└ 권속</span> ' : ''}<b>${esc(i.name)}</b> <span class="muted">${esc(i.title || '')}</span>`, `${DOMAIN[i.domain].name} · ${stateWord(i)}${worshipN(i) ? ` · 섬기는 나라 ${worshipN(i)}` : ''}`, i.state === 'sealed' || i.state === 'slain');
+        const elders = S.imms.filter(i => i.tier === 0 && i.state !== 'waiting');
+        const orphans = S.imms.filter(i => i.tier === 1 && i.state !== 'waiting' && (i.lord == null || S.imms[i.lord].tier !== 0) && !elders.some(e => e.id === i.creator));
+        h = row('o:0', `<b>${esc(S.creator.name)}</b> <span class="muted">${esc(S.creator.title)}</span>`, '태초의 신 · 관조')
+          + `<h3 class="muted">불멸자 ${elders.length} · 권속 ${S.imms.filter(i => i.tier === 1).length}</h3>`
+          + elders.map(e => line(e, false) + S.imms.filter(x => x.tier === 1 && (x.lord === e.id || (x.lord == null && x.creator === e.id))).map(x => line(x, true)).join('')).join('')
+          + (orphans.length ? `<h3 class="muted">주인을 떠난 권속</h3>` + orphans.map(x => line(x, true)).join('') : '')
+          + (() => { const mh = S.heroes.filter(h => h.lifespan === Infinity && !S.species[h.sp].ageless && (h.alive || h.away)); return mh.length ? `<h3 class="muted">불멸을 얻은 필멸자</h3>` + mh.map(h => row('h:' + h.id, esc(heroName(h)), h.alive ? `${heroAge(h)}살 · 세상을 거닒` : awayWord(h.away))).join('') : ''; })()
+          + (() => { const as = S.species.filter(s => s.sentient && s.ageless); return as.length ? `<h3 class="muted">늙지 않는 종족</h3>` + as.map(s => row('s:' + s.id, esc(spName(s)), s.gone ? '세상을 떠남' : `${S.nations.filter(n => n.fallen == null && n.sp === s.id).length}개 나라 · 조정자`)).join('') : ''; })();
+      }
+      if (S.imms.some(i => i.state === 'waiting')) h += `<p class="muted">아직 내려오지 않은 불멸자가 하늘 너머에 있습니다.</p>`;
+      break;
+    case 'races':
+      h = S.species.filter(s => s.sentient).map(s => row('s:' + s.id, `<b>${esc(spName(s))}</b> <span class="muted">${s.arch ? esc(archName(s)) + ' · ' : ''}${esc(s.form || '')}</span>`, s.gone ? WAYS[s.gone.way] : s.leaving ? '떠나는 중' : `${natCount(s)}개 나라`, s.extinct != null || !!s.gone)).join('') || '<p class="muted">아직 지성 종족이 없습니다.</p>';
+      break;
+    case 'life': {
+      const list = S.species.filter(s => !s.sentient).sort((a, b) => (a.extinct != null) - (b.extinct != null) || b.total - a.total);
+      const mons = (S.hordes || []).filter(x => x.gone == null).sort((a, b) => b.size - a.size), bs = S.beasts.filter(b => b.alive).sort((a, b) => b.power - a.power);
+      h = `<h3>몬스터</h3><p class="muted">무리 짓는 몬스터 ${new Set(mons.map(x => x.kind)).size}종 ${mons.length}무리 · 홀로 사는 괴수 ${bs.length}마리 — 모두 보기는 「몬스터 세력」·「괴수」 탭</p>` + mons.slice(0, 12).map(x => row('w:' + x.id, `${esc(x.name)} ${esc(x.kind)} <span class="muted">${rankOf(x)}</span>`, alignText(x.moral))).join('') + bs.slice(0, 8).map(b => row('b:' + b.id, esc(b.name), b.dormant ? '잠듦' : '괴수')).join('') + '<h3>생물</h3>' +
+      `<p class="muted">살아 있는 생물 ${list.filter(s => s.extinct == null).length}종 · 사라진 생물 ${list.filter(s => s.extinct != null).length}종</p>` + list.slice(0, 300).map(s => row('s:' + s.id, `${esc(spName(s))}${s.names.length ? ` <span class="muted">${esc(s.label)}</span>` : ''}`, `${DIET[s.diet]} · ${originWord(s)}`, s.extinct != null)).join('');
+      break;
+    }
+    case 'nations': {
+      const list = S.nations.slice().sort((a, b) => (a.fallen != null) - (b.fallen != null) || b.pop - a.pop);
+      h = list.slice(0, 400).map(n => row('n:' + n.id, `<span style="color:hsl(${n.hue},70%,70%)">■</span> ${esc(natName(n))}`, n.fallen != null ? `${yr(n.founded)} – ${yr(n.fallen)}` : `${n.towns.length}도시 · ${n0(n.pop)}명 · ${moralLabel(n.moral)}`, n.fallen != null)).join('') || '<p class="muted">아직 나라가 없습니다.</p>';
+      break;
+    }
+    case 'heroes': {
+      const list = S.heroes.slice().sort((a, b) => (!a.alive) - (!b.alive) || b.fame - a.fame);
+      h = list.slice(0, 300).map(x => row('h:' + x.id, `${esc(heroName(x))}`, `${ROLES[x.role] || ''} · ${x.alive ? heroAge(x) + '살' : x.away ? awayWord(x.away) : '죽음'} · 명성 ${x.fame}`, !x.alive)).join('') || '<p class="muted">아직 영웅이 없습니다.</p>';
+      break;
+    }
+    case 'faiths':
+      h = (S.faiths || []).map(f => row('r:' + f.id, `<b>${esc(f.name)}</b> <span class="muted">${esc(f.meaning)}</span>`, `${esc(S.imms[f.deity].name)} · ${S.nations.filter(n => n.fallen == null && n.faith === f.id).length}개 나라`)).join('') || '<p class="muted">아직 신앙이 없습니다.</p>';
+      break;
+    case 'beasts':
+      h = `<p class="muted">살아 있는 괴수 ${S.beasts.filter(b => b.alive).length} · 쓰러진 괴수 ${S.beasts.filter(b => !b.alive).length} · 도감 ${bestiaryCount()}종</p>` + S.beasts.slice().sort((a, b) => (!a.alive) - (!b.alive) || b.power - a.power).map(b => row('b:' + b.id, esc(b.name), b.alive ? (b.dormant ? '잠듦' : `습격 ${b.kills}번`) : '죽음', !b.alive)).join('') || '<p class="muted">괴수가 없습니다.</p>';
+      break;
+    case 'hordes': {
+      const all = S.hordes || [], live = all.filter(x => x.gone == null);
+      h = `<p class="muted">살아 있는 무리 ${live.length} (선한 ${live.filter(x => x.moral > 0.2).length} · 사악한 ${live.filter(x => x.moral < -0.2).length} · 주인을 섬기는 ${live.filter(x => x.master).length}) · 사라진 무리 ${all.length - live.length} · 도감 ${HKINDS.length}종</p>` + all.slice().sort((a, b) => (a.gone != null) - (b.gone != null) || b.size - a.size).slice(0, 300).map(x => row('w:' + x.id, `<b>${esc(x.name)}</b> ${esc(x.kind)} <span class="muted">${rankOf(x)}</span>`, x.gone != null ? ({ slain: '토벌됨', hid: '숨어듦', pushed: '물러남', dwindled: '사라짐', master: '흩어짐' })[x.goneWhy] || '사라짐' : `${alignText(x.moral)} · ${Math.round(x.size)}`, x.gone != null)).join('') || '<p class="muted">아직 몬스터 무리가 없습니다.</p>';
+      break;
+    }
+    case 'spells':
+      h = S.spells.map(s => row('m:' + s.id, `${esc(s.name)} <span class="muted">${esc(s.native)}</span>`, `${EFFECTS[s.effect]} ${'★'.repeat(s.power)} · ${s.knownBy.length}개 나라`)).join('');
+      break;
+    case 'myth':
+      h = `<h3 class="muted">축복</h3>` + S.curses.filter(c => c.kind === 'bless').map(c => row('c:' + c.id, esc(c.name), `${'◆'.repeat(c.power || 3)} · ${c.active ? '살아 있음' : '사라짐'}`, !c.active)).join('') +
+        `<h3 class="muted">저주</h3>` + S.curses.filter(c => c.kind !== 'bless').map(c => row('c:' + c.id, esc(c.name), `${'◆'.repeat(c.power || 3)} · ${c.active ? '살아 있음' : '풀림'}`, !c.active)).join('') +
+        `<h3 class="muted">예언</h3>` + S.props.map(p => row('p:' + p.id, esc(plainShort(p.text)), p.fulfilled != null ? '이루어짐' : p.failed != null ? '빗나감' : '기다리는 중', p.failed != null)).join('');
+      break;
+    case 'treasure':
+      h = `<p class="muted">세상에 남은 보물 ${(S.items || []).filter(it => it.destroyed == null).length}개 · 사라진 보물 ${(S.items || []).filter(it => it.destroyed != null).length}개. 지도의 「보물」 레이어에서 자리를 볼 수 있습니다.</p>` + (S.items || []).slice().sort((a, b) => (a.destroyed != null) - (b.destroyed != null) || b.power - a.power).map(it => row('q:' + it.id, `${esc(it.name)} <span class="muted">${esc(it.native)}</span>`, it.destroyed != null ? '세상에 없음' : it.holder.t === 'lost' ? '잃어버림' : it.holder.t === 'site' ? '성소에 잠듦' : it.holder.t === 'n' ? esc(natName(S.nations[it.holder.id])) : esc(heroName(S.heroes[it.holder.id])), it.destroyed != null)).join('') || '<p class="muted">아직 보물이 없습니다.</p>';
+      break;
+    case 'ages': {
+      const A = (S.ages || []).slice().reverse();
+      h = A.length ? `<p class="muted">지성의 시대는 세상의 흐름에 따라 여러 갈래로 나뉜다. 10년마다 지난 30년을 돌아보고, 가장 두드러진 흐름이 시대의 이름이 된다.</p><p><button data-export="all">지성의 시대 전체 자료 내보내기</button> <span class="muted">시대마다 「자료」를 누르면 그 시대의 게임용 자료(JSON)와 설정집(HTML)을 내려받습니다.</span></p>` + A.map((a, ri) => `<div class="ev imp3"><div class="when"><span>${yr(a.start)} – ${a.end != null ? yr(a.end) : '지금'} · ${(a.end ?? S.year) - a.start}년</span>${a.ref ? `<a class="ref" data-ref="${a.ref}">관련 보기</a>` : ''}<button data-export="${S.ages.indexOf(a)}" style="margin-left:auto;font-size:11px;padding:1px 7px">자료 내보내기</button></div><div class="txt"><b>${esc(a.name)}</b> — ${linkify(a.why)}</div></div>`).join('') : '<p class="muted">아직 지성의 시대가 오지 않았습니다.</p>';
+      break;
+    }
+    case 'sites':
+      h = S.sites.map(s => row('x:' + s.id, `${esc(s.kind)} <span class="muted">「${esc(s.name)}」</span>`, s.sanctum ? '은거처' : s.mystery ? '신비' : '성소')).join('') || '<p class="muted">아직 없습니다.</p>';
+      break;
+    case 'places':
+      h = G.P.features.filter(f => featName(f.id)).sort((a, b) => b.area - a.area).map(f => row('f:' + f.id, esc(featName(f.id)), `${(G.S.fnames[f.id] || []).length}개의 이름`)).join('') || '<p class="muted">아직 이름 붙은 땅이 없습니다.</p>';
+      break;
+    case 'sky':
+      h = `<div class="card"><h3>세상</h3>${namesTable(G.S.worldName ? [G.S.worldName, ...(G.S.worldNames || [])] : (G.S.worldNames || []))}` +
+        [...S.sky.suns, ...S.sky.moons].map(b => `<h3>${esc(b.desc)}</h3><div class="ptwrap" style="width:70px">${skyPortrait(b.key)}</div>${namesTable(S.skyNames[b.key] || [])}${b.period ? `<p class="muted">공전 ${b.period}일</p>` : ''}`).join('') + '</div>';
+      break;
+  }
+  el.innerHTML = h;
+}
+const plainShort = t => t.replace(/\{\{\w:[\w]+\|([^}]*)\}\}/g, '$1').slice(0, 42) + (t.length > 42 ? '…' : '');
+const natCount = s => G.S.nations.filter(n => n.fallen == null && n.sp === s.id).length;
+function stateWord(i) { return ({ active: '세상을 거닒', withdrawn: i.hidingSince != null ? '상처 입고 숨음' : '은거', sealed: '봉인됨', waiting: '오지 않음', aiding: '세상에 나와 돕는 중', fallen: '타락함', slain: '상처 입고 숨음' }[i.state]) + (i.wounds && i.wounds.length ? ` · 상처 ${i.wounds.length}` : ''); }
+function originWord(s) {
+  const S = G.S, o = s.origin;
+  if (o.type === 'created') return `${S.imms[o.by]?.name ?? '?'}의 창조`;
+  if (o.type === 'hybrid') return '혼혈';
+  if (o.type === 'magic') return '마법으로 빚음';
+  if (o.awakenedBy != null) return `${S.imms[o.awakenedBy].name}이 깨움`;
+  return o.type === 'evolved' ? '진화' : o.type === 'seeded' ? '태초의 씨앗' : '자연 발생';
+}
+function namesTable(list) {
+  if (!list.length) return '<p class="muted">아직 이름이 없다.</p>';
+  return list.map(n => `<div class="kv"><span class="k">${esc(langName(n.lang))}</span><span><b>${esc(n.name)}</b>${n.meaning ? ` — 뜻: ${esc(n.meaning)}` : ''}${n.by ? ` <span class="muted">(${byLink(n.by)}, ${yr(n.year)})</span>` : ''}</span></div>`).join('');
+}
+function langName(id) { const l = G.S.langs[id]; return l ? (l.name || `말 ${id}`) : '?'; }
+function byLink(by) {
+  if (!by) return ''; const [t, id] = by.split(':'); const S = G.S;
+  const o = { i: S.imms, n: S.nations, h: S.heroes, s: S.species }[t]?.[id]; if (!o) return '';
+  const nm = t === 'n' ? natName(o) : t === 'h' ? heroName(o) : t === 's' ? spName(o) : o.name;
+  return L(t, id, nm);
+}
+
+// ── 살펴보기 ─────────────────────────
+function history(ref, n = 60) {
+  const ks = (G.idx && G.idx[ref]) || [];
+  if (!ks.length) return '<p class="muted">남은 기록이 없다.</p>';
+  return ks.slice(-n).reverse().map(k => { const e = G.S.chron[k]; return `<div class="ev imp${e.imp}"><div class="when"><span>${yr(e.y)}</span><span class="cat cat-${e.cat}">${CATS[e.cat]}</span></div><div class="txt">${linkify(e.text)}</div></div>`; }).join('');
+}
+function moralHtml(m) {
+  return `<div><b>${moralLabel(m)}</b> <span class="muted">${moralDetail(m)}</span></div>` + Object.entries(FACETS).map(([k, [p, nn]]) => {
+    const v = m[k]; const left = v < 0 ? 50 + v * 50 : 50, w = Math.abs(v) * 50;
+    return `<div class="mbar"><span>${nn}</span><span class="bar"><i style="left:${left}%;width:${w}%;background:${v >= 0 ? '#6fa8ff' : '#ff6b5b'}"></i></span><span class="r">${p}</span></div>`;
+  }).join('');
+}
+const statBar = (v, max = 10) => `<span class="bar"><i style="left:0;width:${v / max * 100}%;background:var(--gold)"></i></span> ${v}`;
+
+export function inspect(ref, center) {
+  const S = G.S, P = G.P;
+  const [t, idS] = ref.split(':'); const id = t === 'k' ? idS : +idS;
+  ui.current = ref;
+  let h = '', at = null;
+  switch (t) {
+    case 'i': {
+      const i = S.imms[id], d = DOMAIN[i.domain];
+      h = `<h2>${esc(i.name)}</h2><div class="sub">${esc(i.title || '')} · ${d.name}의 불멸자${i.tier ? ' (권속)' : ''}</div>
+      <div class="kv"><span class="k">상태</span><span>${stateWord(i)}${i.sanctum ? ` — ${placeOf(i.sanctum.region).replace(/\{\{(\w):(\w+)\|([^}]*)\}\}/g, (m, a, b, c) => L(a, b, c))}의 ${esc(i.sanctum.kind)}` : ''}</span>
+      <span class="k">성품</span><span>${['kind', 'stern', 'fickle', 'cruel', 'calm'].includes(i.temper) ? { kind: '자비로운', stern: '엄격한', fickle: '변덕스러운', cruel: '잔혹한', calm: '고요한' }[i.temper] : ''} · 선악 ${i.moral >= 0.3 ? '선함' : i.moral <= -0.3 ? '악함' : '중간'}</span>
+      <span class="k">힘</span><span>${statBar(Math.round(i.power), 12)}</span>
+      ${i.linger ? `<span class="k">머무는 성향</span><span>${{ early: '일찍 물러나는 이', normal: '할 일을 마치면 물러나는 이', long: '오래 머무는 이', ages: '여러 시대를 거니는 이' }[i.linger]}</span>` : ''}
+      <span class="k">강림</span><span>${i.descended != null ? yr(i.descended) : '아직'}</span>
+      ${i.withdrew != null ? `<span class="k">은거</span><span>${yr(i.withdrew)}</span>` : ''}
+      ${i.lord != null ? `<span class="k">주군</span><span>${L('i', i.lord, S.imms[i.lord].name)}</span>` : ''}</div>
+      <h3>인물</h3>${immCharacter(i).map(p => `<p>${esc(p)}</p>`).join('')}
+      ${immDeeds(i)}
+      <h3>다른 불멸자들과의 관계</h3>` + S.imms.filter(o => o !== i && i.rel[o.id] != null).sort((a, b) => (i.rel[b.id] || 0) - (i.rel[a.id] || 0)).map(o => {
+        const v = i.rel[o.id], b = i.bonds[o.id];
+        return `<div class="kv"><span class="k">${L('i', o.id, o.name)}</span><span>${b ? `<span class="tag">${BOND[b]}</span>` : ''} <span class="bar"><i style="left:${v < 0 ? 50 + v / 2 : 50}%;width:${Math.abs(v) / 2}%;background:${v >= 0 ? '#6fa8ff' : '#ff6b5b'}"></i></span> ${v}</span></div>`;
+      }).join('');
+      if (i.home != null) at = P.regions[i.sanctum ? i.sanctum.region : i.home];
+      break;
+    }
+    case 's': {
+      const s = S.species[id];
+      const lifespan = s.lifespan === Infinity || s.ageless ? '늙지 않음 (사고나 살해가 아니면 영원히 산다)' : `약 ${n0(s.lifespan)}년`;
+      h = `<h2>${esc(spName(s))}</h2><div class="sub">${esc(s.label)}${s.extinct != null ? ' · 사라짐' : ''}</div>
+      <p>${esc(s.form ? s.form + '. ' : '')}${esc(s.desc || describeShort(s))}${s.wonderSay ? ' ' + esc(s.wonderSay) + '.' : ''}</p>
+      <div class="kv"><span class="k">먹이</span><span>${DIET[s.diet]}</span><span class="k">사는 곳</span><span>${s.fly ? '하늘을 난다 · ' : ''}${{ sea: '바다', land: '뭍', amph: '물과 뭍', cave: '땅속 동굴', deep: '깊은 바다 밑' }[s.habitat]}${s.wonder ? ' · <b>경이로운 생명</b>' : ''}, ${Math.round(s.tmin)}~${Math.round(s.tmax)}℃</span>
+      <span class="k">몸집</span><span>${statBar(Math.round(s.size * 10))}</span><span class="k">지능</span><span>${statBar(Math.round(s.intel * 10))}</span><span class="k">마력 소질</span><span>${statBar(Math.round(s.magic * 10))}</span>
+      <span class="k">수명</span><span>${lifespan}</span><span class="k">기원</span><span>${originLong(s)}</span>
+      <span class="k">나타남</span><span>${yr(s.born)}${s.sapient != null ? ` · 지성 ${yr(s.sapient)}` : ''}</span>${s.extinct != null ? `<span class="k">사라짐</span><span>${yr(s.extinct)}</span>` : ''}
+      ${s.gone ? `<span class="k">물러남</span><span>${WAYS[s.gone.way]} · ${yr(s.gone.year)}${s.gone.name ? ` — 「${esc(s.gone.name)}」${s.gone.meaning ? '(' + esc(s.gone.meaning) + ')' : ''}` : ''}${s.gone.way !== 'depart' ? (s.gone.found ? ' · 찾아낸 이가 있다' : ' · 아무도 길을 모른다') : ''}</span>` : ''}
+      ${s.leaving ? `<span class="k">떠나는 중</span><span>${WAYS[s.leaving.way]} (${yr(s.leaving.start)}부터)</span>` : ''}
+      ${s.sentient && !s.gone && !s.leaving && s.weary ? `<span class="k">세월의 무게</span><span>${statBar(Math.round(Math.min(1, s.weary) * 10))}</span>` : ''}
+      ${!s.sentient ? `<span class="k">퍼진 곳</span><span>${s.range}개 지역</span>` : `<span class="k">나라</span><span>${S.nations.filter(n => n.fallen == null && n.sp === s.id).slice(0, 30).map(n => L('n', n.id, natName(n))).join(', ') || '없음'}</span>`}</div>
+      ${s.arch ? `<h3>기질</h3><p>${esc(describeArch(s))}</p>${s.customs ? `<p class="muted">풍습: ${esc(s.customs.join(' · '))}</p>` : ''}` : ''}
+      <h3>이름들</h3>${namesTable(s.names)}`;
+      if (s.home != null) at = P.regions[s.home];
+      break;
+    }
+    case 'n': {
+      const n = S.nations[id], sp = S.species[n.sp], r = S.heroes[n.ruler], cap = S.towns[n.capital];
+      h = `<h2 style="color:hsl(${n.hue},70%,72%)">${esc(natName(n))}</h2><div class="sub">뜻: ${esc(n.meaning)} · ${L('s', sp.id, spName(sp))}의 나라 · ${esc(S.langs[n.lang].name || '')}</div>
+      <div class="kv"><span class="k">세움</span><span>${yr(n.founded)}${n.parent != null ? ` (${L('n', n.parent, natName(S.nations[n.parent]))}에서 갈라짐)` : ''}</span>${n.fallen != null ? `<span class="k">무너짐</span><span>${yr(n.fallen)}</span>` : ''}
+      <span class="k">${GOV[n.gov].ruler}</span><span>${r ? L('h', r.id, heroName(r)) : '없음'}</span><span class="k">수도</span><span>${cap ? L('t', cap.id, cap.name) : '-'}</span>
+      <span class="k">인구</span><span>${n0(n.pop)}명 · ${n.towns.length}개 정착지</span><span class="k">안정</span><span>${statBar(Math.round(n.stability * 10))}</span>
+      <span class="k">신앙</span><span>${n.faith != null ? L('r', n.faith, S.faiths[n.faith].name) + ` (${L('i', S.faiths[n.faith].deity, S.imms[S.faiths[n.faith].deity].name)})` : '없음'}</span>
+      <span class="k">전쟁 중</span><span>${n.wars.map(x => L('n', x, natName(S.nations[x]))).join(', ') || '없음'}</span>
+      <span class="k">동맹</span><span>${n.allies.map(x => L('n', x, natName(S.nations[x]))).join(', ') || '없음'}</span>
+      <span class="k">기술 시대</span><span>${eraName(techTier(n))}</span>
+      <span class="k">기술</span><span>${n.tech.map(k => `<span class="tag">${TECH[k].name}</span>`).join('') || '없음'}</span>
+      ${n.fallen == null ? `<span class="k">다음 기술</span><span>${nextTechHtml(n)}</span>` : ''}
+      <span class="k">마법</span><span>${n.spells.map(x => L('m', x, S.spells[x].name)).join(', ') || '없음'}</span></div>
+      <h3>성향</h3>${moralHtml(n.moral)}
+      ${n.fallen != null ? (() => {
+        const mine = S.towns.filter(t => t.origNation === n.id || t.lastNation === n.id);
+        const ruins = mine.filter(t => t.ruined != null && t.rebuiltAs == null), others = mine.filter(t => t.ruined == null);
+        const names = Object.entries(S.fnames).filter(([, ns]) => ns.some(x => x.lang === n.lang)).map(([f]) => +f);
+        return `<h3>남은 흔적</h3><p>${J(esc(natName(n)), '은')} ${yr(n.fallen)}에 사라졌다.</p><div class="kv">${ruins.length ? `<span class="k">폐허와 흔적</span><span>${ruins.slice(0, 15).map(t => L('t', t.id, t.name)).join(', ')}</span>` : ''}${others.length ? `<span class="k">남의 땅이 된 옛 도시</span><span>${others.slice(0, 15).map(t => `${L('t', t.id, t.name)} <span class="muted">(${esc(S.nations[t.nation].name)})</span>`).join(', ')}</span>` : ''}${names.length ? `<span class="k">그들의 말로 남은 땅 이름</span><span>${names.slice(0, 12).map(f => L('f', f, featLabel(f))).join(', ')}</span>` : ''}${n.faith != null && S.nations.some(m => m.fallen == null && m.faith === n.faith) ? `<span class="k">이어진 신앙</span><span>${L('r', n.faith, S.faiths[n.faith].name)}</span>` : ''}</div>`;
+      })() : ''}
+      ${(() => { const m = Object.entries(n.memory || {}).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 8); if (!m.length) return ''; const who = k => { const [t, i] = k.split(':'); return t === 'n' ? L('n', +i, natName(S.nations[+i])) : t === 'i' ? L('i', +i, S.imms[+i].name) : esc(k); }; return `<h3>잊지 않은 것들</h3><div class="kv">${m.map(([k, v]) => `<span class="k">${who(k)}</span><span style="color:${v < 0 ? '#e08a7a' : '#8ad08a'}">${v < 0 ? (v < -50 ? '깊은 원한' : '원한') : (v > 50 ? '깊은 은혜' : '고마움')} (${Math.round(v)})</span>`).join('')}</div>`; })()}
+      <h3>정착지</h3>${n.towns.map(x => S.towns[x]).sort((a, b) => b.pop - a.pop).slice(0, 40).map(t2 => `${L('t', t2.id, t2.name)} <span class="muted">${n0(t2.pop)}</span>`).join(' · ')}
+      <h3>이웃과의 사이</h3>${Object.keys(n.contact).map(Number).filter(x => S.nations[x].fallen == null).sort((a, b) => (n.rel[b] || 0) - (n.rel[a] || 0)).slice(0, 14).map(x => `<div class="kv"><span class="k">${L('n', x, S.nations[x].name)}</span><span>${relWord(n.rel[x] || 0)} (${Math.round(n.rel[x] || 0)})</span></div>`).join('')}`;
+      if (cap) at = cap;
+      break;
+    }
+    case 't': {
+      const tw = S.towns[id], n = S.nations[tw.nation];
+      h = `<h2>${esc(tw.name)}</h2><div class="sub">${tw.meaning ? '뜻: ' + esc(tw.meaning) + ' · ' : ''}${tw.ruined != null ? (S.year - tw.ruined >= 250 ? '흔적만 남음' : '폐허') : townWord(tw.pop)}</div>${tw.ruined != null ? `<p>${yr(tw.ruined)}에 사라졌다. ${tw.ruinWhy ? linkify(tw.ruinWhy) : ''}${tw.rebuiltAs != null ? ` 훗날 그 자리에 ${L('t', tw.rebuiltAs, S.towns[tw.rebuiltAs].name)}${josaI(S.towns[tw.rebuiltAs].name) === '을' ? '이' : '가'} 세워졌다.` : S.year - tw.ruined >= 250 ? ' 이제는 무너진 돌 몇 개와 이름만 전해진다.' : ' 무너진 성벽과 그을린 돌이 그대로 남아 있다.'}</p>` : ''}${tw.onRuinsOf != null ? `<p class="muted">옛 ${L('t', tw.onRuinsOf, S.towns[tw.onRuinsOf].name)}의 터 위에 세워졌다.</p>` : ''}
+      <div class="kv"><span class="k">나라</span><span>${L('n', n.id, natName(n))}${n.capital === tw.id ? ' (수도)' : ''}</span><span class="k">사는 이들</span><span>${L('s', tw.sp, spName(S.species[tw.sp]))}</span>
+      <span class="k">인구</span><span>${n0(tw.pop)}</span><span class="k">세움</span><span>${yr(tw.founded)}${tw.origNation !== tw.nation ? ` (처음엔 ${L('n', tw.origNation, natName(S.nations[tw.origNation]))})` : ''}</span>
+      <span class="k">충성</span><span>${statBar(Math.round(tw.loyalty * 10))}</span><span class="k">곳</span><span>${linkPlace(tw.region)}</span></div>`;
+      at = tw; break;
+    }
+    case 'h': {
+      const x = S.heroes[id], n = S.nations[x.nation];
+      h = `<h2>${esc(heroName(x))}</h2><div class="sub">${x.meaning ? '이름의 뜻: ' + esc(x.meaning) + ' · ' : ''}${esc(x.family)} 가문 · ${ROLES[x.role] || ''}</div>
+      <div class="kv"><span class="k">종족</span><span>${L('s', x.sp, spName(S.species[x.sp]))}</span><span class="k">나라</span><span>${L('n', n.id, natName(n))}</span>
+      <span class="k">나이</span><span>${x.alive ? heroAge(x) + '살' : x.away ? `${heroAge(x)}살 · ${awayWord(x.away)} (${yr(x.awayYear)})` : `${yr(x.born)} – ${yr(x.died)}`}${x.lifespan === Infinity ? ' · 늙지 않음' : ''}</span>
+      ${!x.alive ? `<span class="k">죽음</span><span>${linkify(x.cause || '')}</span>` : ''}
+      <span class="k">성격</span><span>${x.traits.map(t2 => `<span class="tag">${t2}</span>`).join('')}</span>
+      <span class="k">힘</span><span>${statBar(x.stats.str)}</span><span class="k">지혜</span><span>${statBar(x.stats.wis)}</span><span class="k">마력</span><span>${statBar(x.stats.mag)}</span><span class="k">매력</span><span>${statBar(x.stats.cha)}</span><span class="k">야망</span><span>${statBar(x.stats.amb)}</span>
+      <span class="k">마법</span><span>${x.spells.map(s => L('m', s, S.spells[s].name)).join(', ') || '없음'}</span><span class="k">명성</span><span>${x.fame}</span></div>
+      <h3>성향</h3>${moralHtml(x.moral)}`;
+      at = x; break;
+    }
+    case 'w': { const x = S.hordes[id], k = hordeKind(x), m = x.master;
+      const mt = m ? (m.t === 'i' ? L('i', m.id, S.imms[m.id].name) + (S.imms[m.id].tier === 1 ? ' (권속)' : ' (불멸자)') : m.t === 'b' ? L('b', m.id, S.beasts[m.id].name) + ' (괴수)' : L('n', m.id, natName(S.nations[m.id])) + '의 어둠의 군주') : '없음';
+      h = `<h2>${esc(x.name)} ${esc(x.kind)}</h2><div class="sub">${rankOf(x)} · ${alignText(x.moral)} · ${x.gone != null ? '사라졌다 · ' + yr(x.gone) : '살아 있다'}</div><p>${esc(k.desc)}</p><div class="kv"><span class="k">족장</span><span>${esc(x.chief)}</span><span class="k">수</span><span>${Math.round(x.size)}${x.gone == null ? ` · 부락 ${x.camps.length}곳` : ''}</span><span class="k">성향</span><span>${statBar(Math.round((x.moral + 1) * 5))}</span><span class="k">섬기는 이</span><span>${mt}</span>${x.friend != null ? `<span class="k">벗인 나라</span><span>${L('n', x.friend, natName(S.nations[x.friend]))}</span>` : ''}<span class="k">곳</span><span>${linkPlace(x.region)}</span><span class="k">생겨남</span><span>${yr(x.born)} · ${({ wild: '황야에서 모여들었다', war: '싸움터의 죽은 자들이 일어섰다', made: '누군가 빚었다', ancient: '불멸자들의 시대부터 살았다' })[x.origin] || ''}</span><span class="k">약탈</span><span>${x.raids}번 (이김 ${x.wins} · 짐 ${x.losses} · 짓밟은 마을 ${x.razed})</span>${x.slainBy != null ? `<span class="k">토벌한 이</span><span>${L('h', x.slainBy, heroName(S.heroes[x.slainBy]))}</span>` : ''}</div>${x.deeds.length ? `<h3>내력</h3>${x.deeds.slice().reverse().map(d => `<p>· ${yr(d.y)} — ${esc(d.text)}</p>`).join('')}` : ''}`; at = x; break; }
+    case 'b': { const b = S.beasts[id]; h = `<h2>${esc(b.name)}</h2><div class="sub">${esc(b.kind || b.title || '')} · ${b.alive ? (b.dormant ? '잠들어 있다' : '깨어 있다') : '죽었다'}</div>${b.desc ? `<p>${esc(b.desc)}</p>` : ''}<div class="kv"><span class="k">어디서 왔나</span><span>${({ ancient: '불멸자들의 시대부터 세상에 살았다', god: '불멸자가 낳았다', wild: '사람 손이 닿지 않는 황야에서 나타났다', species: '짐승 무리에서 괴물 같은 개체로 태어났다', war: '전쟁터의 원한에서 일어났다', ruin: '폐허에 둥지를 틀었다', curse: '저주받은 땅에서 일어났다', magic: '빗나간 마법에서 태어났다' })[b.origin] || (b.fallenImm != null ? '타락한 불멸자' : '')}</span><span class="k">곳</span><span>${linkPlace(b.region)}</span></div><div class="kv"><span class="k">태어남</span><span>${yr(b.born)}</span><span class="k">힘</span><span>${statBar(Math.round(b.power), 25)}</span><span class="k">습격</span><span>${b.kills}번</span>${b.killer != null ? `<span class="k">쓰러뜨린 이</span><span>${L('h', b.killer, heroName(S.heroes[b.killer]))}</span>` : ''}<span class="k">낳은 이</span><span>${b.creator.t === 'i' ? L('i', b.creator.id, S.imms[b.creator.id].name) : '저주'}</span></div>`; at = b; break; }
+    case 'm': { const s = S.spells[id]; const site = s.site != null ? S.sites[s.site] : null; h = `<h2>${esc(s.name)}</h2><div class="sub">${esc(s.native)} · ${EFFECTS[s.effect]} · 위력 ${'★'.repeat(s.power)}</div><div class="kv"><span class="k">만든 이</span><span>${s.creator.t === 'i' ? L('i', s.creator.id, S.imms[s.creator.id].name) : s.creator.t === 'o' ? L('o', 0, S.creator.name) : L('h', s.creator.id, heroName(S.heroes[s.creator.id]))}</span><span class="k">새겨진 곳</span><span>${site ? L('x', site.id, site.name) : '-'}</span><span class="k">처음 익힘</span><span>${s.firstLearned != null ? yr(s.firstLearned) : '아직'}</span><span class="k">아는 나라</span><span>${s.knownBy.filter(x => S.nations[x].fallen == null).slice(0, 30).map(x => L('n', x, S.nations[x].name)).join(', ') || '없음'}</span></div>`; if (site) at = site; break; }
+    case 'x': { const s = S.sites[id]; const info = siteInfo(s); const effs = [info ? info.text : null, s.spells.length ? `가까이 사는 이들이 이곳에 새겨진 마법을 익힐 수 있다` : null, S.curses.some(c => c.active && c.kind === 'bless' && c.target.t === 'region' && c.target.id === s.region) ? '둘레의 땅이 축복을 받았다' : null, (S.items || []).some(it => it.destroyed == null && it.holder.t === 'site' && it.holder.id === s.id) ? '보물이 잠들어 있어, 영웅들이 찾아온다' : null, s.sanctum ? '시련을 넘은 영웅만이 불멸자를 만날 수 있다' : null].filter(Boolean); h = `<h2>${esc(s.name)}</h2><div class="sub">${esc(s.kind)}${s.meaning ? ' · 뜻: ' + esc(s.meaning) : ''}${s.mystery ? ' · 신비' : s.sanctum ? ' · 은거처' : ' · 성소'}</div><p>${esc(siteDesc(s))}</p>${effs.length ? `<h3>이곳의 힘</h3>${effs.map(e => `<p>· ${esc(e)}</p>`).join('')}` : ''}<div class="kv"><span class="k">세운 이</span><span>${s.imm != null ? L('i', s.imm, S.imms[s.imm].name) : L('o', 0, S.creator.name)}</span>${(S.items || []).filter(it => it.destroyed == null && it.holder.t === 'site' && it.holder.id === s.id).map(it => `<span class="k">잠든 보물</span><span>${L('q', it.id, it.name)}</span>`).join('')}<span class="k">마법</span><span>${s.spells.map(x => L('m', x, S.spells[x].name)).join(', ') || '없음'}</span><span class="k">곳</span><span>${linkPlace(s.region)}</span></div>`; at = s; break; }
+    case 'c': { const c = S.curses[id]; const bl = c.kind === 'bless'; h = `<h2>${esc(c.name)}</h2><div class="sub">${bl ? '축복' : '저주'} · 힘 ${'◆'.repeat(c.power || 3)}${c.power >= 3 ? ' (불멸자의 말 — 말한 이가 사라져도 남는다)' : c.power === 2 ? ' (깊은 힘)' : ' (필멸자의 말 — 말한 이와 함께 사라진다)'} · ${c.active ? '아직 살아 있다' : (bl ? '사라졌다 · ' : '풀렸다 · ') + yr(c.lifted)}</div><p>「${linkify(c.text)}」</p><div class="kv"><span class="k">말한 이</span><span>${c.caster.t === 'i' ? L('i', c.caster.id, S.imms[c.caster.id].name) : c.caster.t === 'o' ? L('o', 0, S.creator.name) : c.caster.t === 'h' ? L('h', c.caster.id, heroName(S.heroes[c.caster.id])) : '-'}</span><span class="k">걸린 해</span><span>${yr(c.year)}</span>${c.years ? `<span class="k">기한</span><span>${c.years}년</span>` : ''}</div>`; if (c.target.t === 'region') at = P.regions[c.target.id]; break; }
+    case 'p': { const p = S.props[id]; h = `<h2>예언</h2><div class="sub">${p.fulfilled != null ? '이루어짐 · ' + yr(p.fulfilled) : p.failed != null ? '빗나감 · ' + yr(p.failed) : '기다리는 중'}</div><p>「${linkify(p.text)}」</p><div class="kv"><span class="k">말한 이</span><span>${p.speaker.t === 'i' ? L('i', p.speaker.id, S.imms[p.speaker.id].name) : L('h', p.speaker.id, heroName(S.heroes[p.speaker.id]))}</span><span class="k">말한 해</span><span>${yr(p.year)}</span>${p.data.child != null ? `<span class="k">예언의 아이</span><span>${L('h', p.data.child, heroName(S.heroes[p.data.child]))}</span>` : ''}</div>`; break; }
+    case 'r': { const f = S.faiths[id], im = S.imms[f.deity]; h = `<h2>${esc(f.name)}</h2><div class="sub">뜻: ${esc(f.meaning)} · ${L('i', im.id, im.name)}${josaI(im.name)} 섬긴다</div><div class="kv"><span class="k">생김</span><span>${yr(f.founded)} · ${L('n', f.nation, natName(S.nations[f.nation]))}</span>${f.parent != null ? `<span class="k">갈라져 나옴</span><span>${L('r', f.parent, S.faiths[f.parent].name)}</span>` : ''}<span class="k">믿는 나라</span><span>${S.nations.filter(n => n.fallen == null && n.faith === f.id).slice(0, 30).map(n => L('n', n.id, natName(n))).join(', ') || '없음'}</span></div><h3>교리</h3>${doctrineText(f).map(p => `<p>${esc(p)}</p>`).join('')}<h3>가르침의 성향</h3>${moralHtml(f.tenets)}`; break; }
+    case 'f': { const f = P.features[id]; h = `<h2>${esc(featLabel(id))}</h2><div class="sub">${SUFFIX[f.type]}</div><h3>이 땅을 부르는 이름들</h3>${namesTable(S.fnames[id] || [])}`; at = f; break; }
+    case 'k': { const b = [...S.sky.suns, ...S.sky.moons].find(x => x.key === id); h = `<h2>${esc(skyName(id))}</h2><div class="sub">${esc(b.desc)}</div><h3>이름들</h3>${namesTable(S.skyNames[id] || [])}`; break; }
+    case 'g': return inspectRegion(id, center);
+    case 'q': {
+      const it = S.items[id], k = kindOf(it);
+      const holder = it.destroyed != null ? '세상에 없다' : it.holder.t === 'n' ? L('n', it.holder.id, natName(S.nations[it.holder.id])) + '의 보물고' : it.holder.t === 'h' ? L('h', it.holder.id, heroName(S.heroes[it.holder.id])) + '의 손' : it.holder.t === 'site' ? L('x', it.holder.id, S.sites[it.holder.id].name) + '에 잠들어 있다' : linkPlace(it.holder.region) + ' 어딘가에 묻혀 있다';
+      const maker = it.maker.t === 'o' ? L('o', 0, S.creator.name) : it.maker.t === 'i' ? L('i', it.maker.id, S.imms[it.maker.id].name) : L('h', it.maker.id, heroName(S.heroes[it.maker.id]));
+      h = `<h2>${esc(it.name)}</h2><div class="sub">${esc(it.native)} · ${esc(it.kind)} · 힘 ${'◆'.repeat(it.power)}${baneOf(it) ? ' · <span style="color:#e07a6a">대가가 따르는 보물</span>' : ''}</div><p>${esc(boonSay(it))}.</p>${baneOf(it) ? `<p style="color:#e0a090">그러나 ${esc(baneOf(it).say)}.</p>` : ''}
+      <div class="kv"><span class="k">만든 이</span><span>${maker} · ${yr(it.year)}</span><span class="k">지금</span><span>${holder}</span><span class="k">거친 손</span><span>${it.moves}번</span>
+      ${S.curses.filter(c => c.target.t === 'item' && c.target.id === it.id).map(c => `<span class="k">${c.kind === 'bless' ? '축복' : '저주'}</span><span>${L('c', c.id, c.name)}${c.active ? '' : ' (사라짐)'}</span>`).join('')}</div>`;
+      const ref = holderLocUI(it); if (ref) at = ref;
+      break;
+    }
+    case 'o': {
+      const c = S.creator;
+      h = `<h2>${esc(c.name)}</h2><div class="sub">${esc(c.title)} · ${esc(c.epithet)} · 태초의 신</div>
+      <p>행성을 빚고, 생명의 씨앗을 내린 뒤로는 아무것도 직접 빚지 않았다. 세상을 지켜보며, 자신이 새긴 규칙이 지켜지는지만 살핀다.</p>
+      <h3>세상의 규칙</h3>${c.rules.map((r, i) => `<p>${i + 1}. ${esc(r)}</p>`).join('')}
+      <div class="kv"><span class="k">규칙을 지킨 일</span><span>${c.acts}번</span><span class="k">봉인한 불멸자</span><span>${S.imms.filter(i => i.sealedBy === 'creator').map(i => L('i', i.id, i.name)).join(', ') || '없음'}</span></div>`;
+      break;
+    }
+  }
+  const histRef = t === 'g' ? null : ref;
+  let pic = '';
+  try {
+    pic = t === 'h' ? heroPortrait(S.heroes[id]) : t === 'b' ? beastPortrait(S.beasts[id]) : t === 'q' ? itemPortrait(S.items[id]) : t === 'x' ? sitePortrait(S.sites[id]) : t === 'i' ? immPortrait(S.imms[id]) : t === 'o' ? creatorPortrait() : t === 'k' ? skyPortrait(id) : t === 'w' ? hordePortrait(S.hordes[id]) : '';
+  } catch (e) { pic = ''; }
+  if (pic) h = `<div class="ptwrap">${pic}</div>` + h;
+  document.getElementById('inspect').innerHTML = `<div class="card">${h}<h3>기록</h3>${histRef ? history(histRef) : ''}</div>`;
+  showTab('inspect');
+  if (center && at) { ui.map.centerOn(at.x, at.y, 2.5); ui.map.sel = { x: at.x, y: at.y }; }
+  else if (at) ui.map.sel = { x: at.x, y: at.y };
+}
+
+// ── 불멸자가 이룬 일, 관여한 무리, 그를 추앙하는 나라 ──
+function kvList(label, items) { return items.length ? `<span class="k">${label}</span><span>${items.join(', ')}</span>` : ''; }
+function immDeeds(i) {
+  const S = G.S, mine = c => c && c.t === 'i' && c.id === i.id;
+  const sps = S.species.filter(s => s.origin.by === i.id || s.origin.with === i.id || s.origin.awakenedBy === i.id);
+  const races = sps.filter(s => s.sentient), life = sps.filter(s => !s.sentient);
+  const sites = S.sites.filter(s => s.imm === i.id);
+  const items = (S.items || []).filter(it => mine(it.maker));
+  const beasts = S.beasts.filter(b => mine(b.creator));
+  const blesses = S.curses.filter(c => mine(c.caster) && c.kind === 'bless'), curses = S.curses.filter(c => mine(c.caster) && c.kind !== 'bless');
+  const props = S.props.filter(p => mine(p.speaker));
+  const named = Object.entries(S.fnames).filter(([, ns]) => ns.some(n => n.by === 'i:' + i.id)).map(([f]) => +f);
+  const servants = S.imms.filter(x => x.creator === i.id || x.lord === i.id);
+  const tgt = c => c.target.t === 'nation' ? L('n', c.target.id, natName(S.nations[c.target.id])) : c.target.t === 'species' ? L('s', c.target.id, spName(S.species[c.target.id])) : c.target.t === 'region' ? linkPlace(c.target.id) : c.target.t === 'hero' ? L('h', c.target.id, heroName(S.heroes[c.target.id])) : c.target.t === 'dynasty' ? esc(c.target.family) + ' 가문' : '';
+  const deeds = [
+    kvList('빚은 지성 종족', races.map(s => L('s', s.id, spName(s)) + (s.origin.awakenedBy === i.id ? ' <span class="muted">(짐승을 깨움)</span>' : s.origin.with != null ? ' <span class="muted">(함께 빚음)</span>' : ''))),
+    kvList('빚은 생물', life.map(s => L('s', s.id, spName(s)) + (s.wonder ? ' <span class="muted">(경이)</span>' : '') + (s.extinct != null ? ' <span class="muted">(사라짐)</span>' : ''))),
+    kvList('세운 성소·신비', sites.map(s => L('x', s.id, `${s.kind} 「${s.name}」`))),
+    kvList('남긴 마법', S.spells.filter(s => mine(s.creator)).map(s => L('m', s.id, s.name))),
+    kvList('만든 보물', items.map(it => L('q', it.id, it.name))),
+    kvList('낳은 괴수', beasts.map(b => L('b', b.id, b.name) + (b.alive ? '' : ' <span class="muted">(쓰러짐)</span>'))),
+    kvList('빚거나 거느린 몬스터 무리', (S.hordes || []).filter(x => (x.master && x.master.t === 'i' && x.master.id === i.id) || x.maker === i.id).map(x => L('w', x.id, `${x.name} ${x.kind}`) + (x.gone != null ? ' <span class="muted">(사라짐)</span>' : ''))),
+    kvList('내린 축복', blesses.map(c => `${L('c', c.id, c.name)} → ${tgt(c)}`)),
+    kvList('건 저주', curses.map(c => `${L('c', c.id, c.name)} → ${tgt(c)}`)),
+    kvList('남긴 예언', props.map(p => L('p', p.id, plainShort(p.text)))),
+    kvList('이름 붙인 땅', named.slice(0, 20).map(f => L('f', f, featLabel(f)))),
+    kvList(i.tier ? '함께 빚어진 권속' : '거느린 권속', servants.map(x => L('i', x.id, x.name) + ` <span class="muted">(${stateWord(x)})</span>`)),
+  ].join('');
+  // 관여한 무리
+  const nat = new Map();
+  const touch = (nid, why) => { if (nid == null || !S.nations[nid]) return; const a = nat.get(nid) || []; if (!a.includes(why)) a.push(why); nat.set(nid, a); };
+  for (const sp of races) for (const n of S.nations) if (n.sp === sp.id) touch(n.id, '빚은 종족의 나라');
+  for (const c of [...blesses, ...curses]) if (c.target.t === 'nation') touch(c.target.id, c.kind === 'bless' ? '축복' : '저주');
+  for (const a of i.aided || []) touch(a.nation, `세상에 나와 도움 (${yr(a.year)})`);
+  for (const it of items) if (it.maker && it.year && S.chron.some(e => e.refs.includes('q:' + it.id) && /아이들에게 주려고/.test(e.text))) for (const r of S.chron.find(e => e.refs.includes('q:' + it.id)).refs) if (r.startsWith('n:')) touch(+r.slice(2), '보물을 내림');
+  const dl = S.heroes.find(h => h.darkLord === i.id); if (dl) touch(dl.nation, '왕좌를 빼앗아 다스림');
+  const helped = [...new Set(i.helpedHeroes || [])];
+  const involve = [
+    kvList('관여한 나라', [...nat.entries()].slice(0, 30).map(([nid, w]) => `${L('n', nid, natName(S.nations[nid]))} <span class="muted">(${w.join('·')})</span>`)),
+    kvList('벗이 된 종족', i.friends.map(s => L('s', s, spName(S.species[s])))),
+    kvList('찾아온 영웅', i.visitors.map(v => L('h', v, heroName(S.heroes[v])))),
+    kvList('도운 영웅', helped.map(v => L('h', v, heroName(S.heroes[v])))),
+  ].join('');
+  // 추앙하는 나라와 부족
+  const faiths = (S.faiths || []).filter(f => f.deity === i.id);
+  const fids = new Set(faiths.map(f => f.id));
+  const now = S.nations.filter(n => n.fallen == null && fids.has(n.faith)), past = S.nations.filter(n => n.fallen != null && fids.has(n.faith));
+  const lordFaith = i.lord != null ? (S.faiths || []).filter(f => f.deity === i.lord) : [];
+  const worship = faiths.length
+    ? `<div class="kv">${kvList('신앙', faiths.map(f => L('r', f.id, f.name) + (f.parent != null ? ' <span class="muted">(갈라져 나옴)</span>' : '')))}${kvList('지금 섬기는 나라', now.map(n => `${L('n', n.id, natName(n))} <span class="muted">(${n.towns.length}도시)</span>`))}${kvList('예전에 섬기던 나라', past.slice(0, 20).map(n => L('n', n.id, natName(n))))}</div>`
+    : `<p class="muted">${lordFaith.length ? `그를 따로 섬기는 이들은 없다. 다만 주인 ${L('i', i.lord, S.imms[i.lord].name)}의 신앙(${lordFaith.map(f => L('r', f.id, f.name)).join(', ')}) 안에서 이름이 불린다.` : '아직 그를 신으로 섬기는 나라는 없다.'}</p>`;
+  const scars = (i.wounds || []).map(w => `<p>· ${yr(w.year)}: ${esc(w.what)}${w.cause ? ` <span class="muted">(${linkify(w.cause)})</span>` : ''}</p>`).join('');
+  const loves = [i.lover ? `<p>· 지금 사랑하는 이: ${i.lover.t === 'h' ? L('h', i.lover.id, heroName(S.heroes[i.lover.id])) : esc(i.lover.name) + ` (${L('n', i.lover.nation, natName(S.nations[i.lover.nation]))}의 평범한 이)`}</p>` : '', ...(i.lost || []).map(l => `<p>· 떠나보낸 이: ${esc(l.name)} (${yr(l.year)})</p>`), ...S.heroes.filter(h => h.demigod === i.id).map(h => `<p>· 자식: ${L('h', h.id, heroName(h))}</p>`)].join('');
+  return `${scars ? `<h3>영원한 상처</h3>${scars}` : ''}${loves ? `<h3>사랑과 핏줄</h3>${loves}` : ''}<h3>이룬 일</h3><div class="kv">${deeds || '<span class="k"></span><span class="muted">아직 이룬 일이 없다</span>'}</div>
+  <h3>관여한 무리</h3><div class="kv">${involve || '<span class="k"></span><span class="muted">어느 무리에도 손대지 않았다</span>'}</div>
+  <h3>추앙하는 나라와 부족</h3>${worship}`;
+}
+
+// 다음에 노릴 수 있는 기술과, 무엇이 그것을 막고 있는가
+function nextTechHtml(n) {
+  const top = techTier(n), c = techContext(n);
+  const tierCount = t => TECHS.filter(x => x.tier === t).length, knownIn = t => n.tech.filter(k => TECH[k].tier === t).length;
+  const cands = TECHS.filter(t => !n.tech.includes(t.key) && t.tier <= top + 1);
+  if (!cands.length) return '<span class="muted">더 오를 곳이 없다 — 이 세계의 끝에 닿았다</span>';
+  return cands.slice(0, 8).map(t => {
+    const why = [];
+    if (t.tier > 0 && knownIn(t.tier - 1) < tierCount(t.tier - 1) - 1) why.push(`${eraName(t.tier - 1)}을 더 다져야 함`);
+    for (const k of t.req || []) if (!n.tech.includes(k)) why.push(TECH[k].name);
+    for (const [k, v] of Object.entries(t.need || {})) {
+      if (k === 'spell') { if (!c.spells.has(v)) why.push(`${EFFECTS[v]} 마법`); }
+      else if ((c[k] ?? 0) < v) why.push(k === 'pop' ? `인구 ${v.toLocaleString()}` : ['coast', 'ore', 'river'].includes(k) ? NEED_TEXT[k] : `${NEED_TEXT[k]} ${v}`);
+    }
+    return `<span class="tag" style="${why.length ? 'opacity:0.6' : 'background:#2f4a2f'}">${esc(t.name)}</span>${why.length ? `<span class="muted"> ← ${esc(why.join(', '))}</span>` : '<span class="muted"> 연구 중</span>'}`;
+  }).join('<br>');
+}
+
+const awayWord = w => ({ depart: '세상을 떠남', under: '땅속으로', hermit: '은둔 중', deep: '깊은 바다 밑' })[w] || w;
+const archName = s => ({ sylvan: '숲의 일족', delver: '산의 일족', horde: '전쟁의 일족', tide: '물가의 일족', sky: '하늘의 일족', kin: '들판의 일족', hearth: '작은 이들', giant: '거인족', grave: '무덤의 일족' })[s.arch] || '';
+const josaI = s => (((s.charCodeAt(s.length - 1) - 0xAC00) % 28) ? '을' : '를');
+function linkPlace(rid) { return placeOf(rid).replace(/\{\{(\w):(\w+)\|([^}]*)\}\}/g, (m, a, b, c) => L(a, b, c)); }
+function relWord(v) { return v > 60 ? '굳은 우정' : v > 25 ? '사이가 좋다' : v > -10 ? '무덤덤하다' : v > -40 ? '껄끄럽다' : v > -70 ? '적대' : '원수'; }
+function townWord(p) { return p < 100 ? '야영지' : p < 600 ? '마을' : p < 2500 ? '고을' : p < 9000 ? '도시' : '대도시'; }
+function describeShort(s) {
+  const mid = (s.tmin + s.tmax) / 2;
+  return `${s.wonderSay ? s.wonderSay + '. ' : ''}${s.fly ? '하늘을 나는' : { sea: '바다에 사는', land: '땅에 사는', amph: '물과 뭍을 오가는', cave: '땅속 동굴에 사는', deep: '깊은 바다 밑에 사는' }[s.habitat]} ${mid > 22 ? '더운 곳의' : mid < 0 ? '추위에 강한' : '온화한 곳의'} ${s.sentient ? '지성 종족' : s.diet === 'producer' ? '생명' : '짐승'}.`;
+}
+function originLong(s) {
+  const S = G.S, o = s.origin;
+  let t = { seeded: '태초의 씨앗', natural: '스스로 생겨남', evolved: '진화', created: '불멸자가 빚음', hybrid: '혼혈', magic: '마법으로 빚음' }[o.type] || o.type;
+  if (o.by != null && S.imms[o.by]) t += ' — ' + L('i', o.by, S.imms[o.by].name) + (o.with != null ? ', ' + L('i', o.with, S.imms[o.with].name) : '');
+  if (o.parents) t += ' — ' + o.parents.map(p => L('s', p, spName(S.species[p]))).join(' × ');
+  if (s.parent != null) t += ' — 조상: ' + L('s', s.parent, spName(S.species[s.parent]));
+  if (o.awakenedBy != null) t += ` · ${L('i', o.awakenedBy, S.imms[o.awakenedBy].name)}이(가) 지성을 깨움`;
+  if (o.byHero != null) t += ' — ' + L('h', o.byHero, heroName(S.heroes[o.byHero]));
+  return t;
+}
+
+function inspectRegion(rid, center) {
+  const S = G.S, P = G.P, r = P.regions[rid];
+  if (!r) return;
+  const tid = G.townAtRegion[rid], own = S.owner[rid];
+  const sps = speciesHere(rid).slice(0, 14);
+  const cs = S.curses.filter(c => c.active && c.target.t === 'region' && c.target.id === rid);
+  const h = `<h2>${linkPlace(rid)}</h2><div class="sub">${BIOMES[r.biome].name} · ${r.land ? '뭍' : '바다'}</div>
+  <div class="kv"><span class="k">기온</span><span>평균 ${r.temp.toFixed(1)}℃</span><span class="k">강수</span><span>${statBar(Math.round(Math.min(1, r.precip) * 10))}</span>
+  <span class="k">높이</span><span>${r.land ? n0(r.elev * 6000) + 'm' : '수심 ' + n0(-r.elev * 6000) + 'm'}</span><span class="k">비옥함</span><span>${statBar(Math.round(Math.min(1, r.fert) * 10))}</span>
+  <span class="k">지리</span><span>${r.feats.map(f => L('f', f, featLabel(f))).join(', ') || '-'}</span>
+  ${own >= 0 ? `<span class="k">다스리는 나라</span><span>${L('n', own, natName(S.nations[own]))}</span>` : ''}
+  ${tid != null ? `<span class="k">정착지</span><span>${L('t', tid, S.towns[tid].name)}</span>` : ''}
+  ${cs.length ? `<span class="k">저주</span><span>${cs.map(c => L('c', c.id, c.name)).join(', ')}</span>` : ''}</div>
+  <h3>이곳에 사는 생물</h3>${sps.map(x => `<div class="kv"><span class="k">${n0(x.pop)}</span><span>${L('s', x.sp.id, spName(x.sp))} <span class="muted">${DIET[x.sp.diet]}</span></span></div>`).join('') || '<p class="muted">아무것도 살지 않는다.</p>'}`;
+  document.getElementById('inspect').innerHTML = `<div class="card">${h}</div>`;
+  showTab('inspect');
+  ui.map.sel = { x: r.x, y: r.y };
+}
+
+export function skyText() {
+  const S = G.S; const day = S.year * 384 + S.month * 32 + 16;
+  return S.sky.moons.map(m => `<span style="color:${m.color}">●</span> ${esc(skyName(m.key))} — ${phaseName(moonAngle(m, day))}`).join('<br>');
+}

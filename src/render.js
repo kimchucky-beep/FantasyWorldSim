@@ -1,0 +1,440 @@
+// 지도 그리기
+import { G } from './state.js';
+import { BIOMES, W, H } from './planet.js';
+import { featName, natName, heroName } from './chron.js';
+import { wrapDx } from './civ.js';
+import { holderLoc } from './treasure.js';
+
+export const LAYERS = { terrain: '지형', politics: '정치', species: '종족', faith: '신앙', moral: '선악', temp: '기온', precip: '강수', life: '생물', mystic: '신비', treasure: '보물' };
+
+export class MapView {
+  constructor(canvas) {
+    this.cv = canvas; this.ctx = canvas.getContext('2d');
+    this.base = document.createElement('canvas'); this.base.width = W; this.base.height = H;
+    this.layer = document.createElement('canvas'); this.layer.width = W; this.layer.height = H;
+    this.mode = 'politics'; this.labels = true;
+    this.view = { scale: 2, ox: 0, oy: 0 };
+    this.hover = null; this.sel = null; this.alpha = 1;
+    this.bindInput();
+  }
+  fit() {
+    const r = this.cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    this.cv.width = Math.max(10, r.width * dpr); this.cv.height = Math.max(10, r.height * dpr); this.dpr = dpr;
+    const minScale = Math.max(this.cv.width / W, this.cv.height / H);
+    if (!this.fitted) { this.view.scale = minScale; this.view.ox = 0; this.view.oy = (H - this.cv.height / minScale) / 2; this.fitted = true; }
+    this.view.scale = Math.max(this.view.scale, minScale * 0.98);
+    this.clampY();
+  }
+  clampY() { const v = this.view; const vh = this.cv.height / v.scale; v.oy = Math.max(0, Math.min(H - vh, v.oy)); if (vh > H) v.oy = (H - vh) / 2; }
+
+  // 확대해도 매끄럽도록 격자의 2배 해상도로 지형을 그린다
+  buildBase() {
+    const P = G.P, U = 2, BW = W * U, BH = H * U;
+    if (this.base.width !== BW) { this.base.width = BW; this.base.height = BH; }
+    const N = W * H;
+    // 칸마다: 땅다움(+면 땅, -면 물), 땅 색, 물 색
+    const landness = new Float32Array(N), cl = new Float32Array(N * 3), cw = new Float32Array(N * 3), isW = new Uint8Array(N);
+    for (let i = 0; i < N; i++) {
+      const e = P.elev[i], b = P.biome[i];
+      const water = e <= 0 || P.lake[i];
+      isW[i] = water ? 1 : 0;
+      if (water) {
+        let r, g, bl;
+        if (P.lake[i]) { r = 58; g = 112; bl = 160; landness[i] = -0.06; }
+        else { const t = Math.min(1, -e * 1.4); r = 56 - 38 * t; g = 110 - 68 * t; bl = 160 - 74 * t; landness[i] = Math.min(-0.015, e); if (b === 2) { r = 210; g = 222; bl = 234; } }
+        cw[i * 3] = r; cw[i * 3 + 1] = g; cw[i * 3 + 2] = bl;
+      } else {
+        let [r, g, bl] = BIOMES[b].color;
+        const hi = Math.max(0, e - 0.55) * 0.8;
+        r += (230 - r) * hi; g += (225 - g) * hi; bl += (220 - bl) * hi;
+        cl[i * 3] = r; cl[i * 3 + 1] = g; cl[i * 3 + 2] = bl; landness[i] = Math.max(0.015, e);
+      }
+    }
+    const nz = P.nE, ehi = new Float32Array(BW * BH), img = this.base.getContext('2d').createImageData(BW, BH), d = img.data;
+    const col = new Float32Array(BW * BH * 3);
+    for (let Y = 0; Y < BH; Y++) {
+      const fy = Math.max(0, Math.min(H - 1.001, (Y + 0.5) / U - 0.5)), y0 = Math.floor(fy), ty = fy - y0, y1 = Math.min(H - 1, y0 + 1);
+      const la = (0.5 - (Y + 0.5) / BH) * Math.PI, cla = Math.cos(la), sla = Math.sin(la);
+      for (let X = 0; X < BW; X++) {
+        let fx = (X + 0.5) / U - 0.5; const x0 = Math.floor(fx), tx = fx - x0;
+        const xa = (x0 + W) % W, xb = (x0 + 1) % W;
+        const ids = [y0 * W + xa, y0 * W + xb, y1 * W + xa, y1 * W + xb], ws = [(1 - tx) * (1 - ty), tx * (1 - ty), (1 - tx) * ty, tx * ty];
+        let e = 0; for (let k = 0; k < 4; k++) e += landness[ids[k]] * ws[k];
+        const lo = ((X + 0.5) / BW) * 2 * Math.PI - Math.PI;
+        const n = nz(cla * Math.cos(lo) * 14, cla * Math.sin(lo) * 14, sla * 14) * 0.6 + nz(cla * Math.cos(lo) * 40, cla * Math.sin(lo) * 40, sla * 40) * 0.4;
+        e += n * 0.035;
+        const o = Y * BW + X; ehi[o] = e;
+        // 땅이면 땅 칸들의 색만, 물이면 물 칸들의 색만 섞는다
+        const land = e > 0;
+        let r = 0, g = 0, bl = 0, wsum = 0;
+        for (let k = 0; k < 4; k++) { const i = ids[k]; if (!!isW[i] === land) continue; const src = land ? cl : cw; r += src[i * 3] * ws[k]; g += src[i * 3 + 1] * ws[k]; bl += src[i * 3 + 2] * ws[k]; wsum += ws[k]; }
+        if (wsum > 0) { r /= wsum; g /= wsum; bl /= wsum; } else if (land) { r = 196; g = 184; bl = 140; } else { r = 64; g = 120; bl = 168; }
+        if (land) { const t = 1 + n * 0.08; r *= t; g *= t; bl *= t; }
+        col[o * 3] = r; col[o * 3 + 1] = g; col[o * 3 + 2] = bl;
+      }
+    }
+    for (let Y = 0; Y < BH; Y++) for (let X = 0; X < BW; X++) {
+      const o = Y * BW + X; let r = col[o * 3], g = col[o * 3 + 1], bl = col[o * 3 + 2];
+      const e = ehi[o];
+      if (e > 0) {
+        const nw = ehi[Math.max(0, Y - 1) * BW + (X - 1 + BW) % BW];
+        const sh = Math.max(0.75, Math.min(1.2, 1 + (e - nw) * 22));
+        r *= sh; g *= sh; bl *= sh;
+        if (e < 0.02) { r = r * 0.8 + 210 * 0.2; g = g * 0.8 + 196 * 0.2; bl = bl * 0.8 + 150 * 0.2; } // 바닷가 모래
+      } else if (e > -0.03) { r += 18; g += 22; bl += 18; } // 얕은 물가
+      d[o * 4] = r; d[o * 4 + 1] = g; d[o * 4 + 2] = bl; d[o * 4 + 3] = 255;
+    }
+    this.base.getContext('2d').putImageData(img, 0, 0);
+    this.buildRivers();
+    G.flags.terrain = false;
+  }
+
+  // 강: 물줄기를 이어 부드러운 곡선으로
+  buildRivers() {
+    const P = G.P, N = W * H;
+    const cls = i => { if (P.elev[i] <= 0) return -1; const f = P.flow[i]; return f >= P.RIV.great ? 2 : f >= P.RIV.river ? 1 : f >= P.RIV.stream ? 0 : -1; };
+    const hasUp = new Uint8Array(N);
+    for (let i = 0; i < N; i++) if (cls(i) >= 0 && !P.lake[i]) { const d = P.down[i]; if (d >= 0) hasUp[d] = 1; }
+    const paths = [new Path2D(), new Path2D(), new Path2D()];
+    const seen = new Uint8Array(N);
+    const pt = i => [i % W + 0.5, ((i / W) | 0) + 0.5];
+    for (let s = 0; s < N; s++) {
+      if (cls(s) < 0 || P.lake[s] || hasUp[s]) continue;
+      // 상류 끝에서 하류로 따라간다
+      let chain = [s], c = s;
+      while (true) {
+        const d = P.down[c]; if (d < 0) break;
+        chain.push(d);
+        if (P.elev[d] <= 0 || P.lake[d] || seen[d]) break;
+        seen[d] = 1; c = d;
+      }
+      // 같은 굵기끼리 끊어 그린다
+      let k0 = 0;
+      for (let k = 1; k <= chain.length; k++) {
+        const ck = k < chain.length ? Math.max(0, cls(chain[k - 1])) : -9;
+        const c0 = Math.max(0, cls(chain[k0]));
+        if (k === chain.length || ck !== c0) {
+          const seg = chain.slice(k0, Math.min(chain.length, k + 1)).map(pt);
+          // 경도 끝을 넘는 곳은 끊는다
+          let path = paths[c0], start = true;
+          for (let j = 0; j < seg.length; j++) {
+            const [x, y] = seg[j];
+            if (start) { path.moveTo(x, y); start = false; continue; }
+            const [px, py] = seg[j - 1];
+            if (Math.abs(x - px) > W / 2) { path.moveTo(x, y); continue; }
+            const mx = (px + x) / 2, my = (py + y) / 2;
+            path.quadraticCurveTo(px, py, mx, my);
+            if (j === seg.length - 1) path.lineTo(x, y);
+          }
+          k0 = k - 1 >= k0 ? k - 1 : k0; k0 = k - 1;
+        }
+      }
+    }
+    this.rivers = paths;
+  }
+
+  buildLayer() {
+    const S = G.S, P = G.P, ctx = this.layer.getContext('2d');
+    const img = ctx.createImageData(W, H), d = img.data;
+    const regionColor = new Array(P.regions.length).fill(null);
+    const hsl = (h, s, l) => { s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return [f(0) * 255, f(8) * 255, f(4) * 255]; };
+    const m = this.mode;
+    if (m === 'politics' || m === 'species' || m === 'faith' || m === 'moral') {
+      for (const r of P.regions) {
+        const o = S.owner[r.id]; if (o < 0) continue;
+        const n = S.nations[o];
+        if (m === 'politics') regionColor[r.id] = [...hsl(n.hue, 60, 52), 95];
+        else if (m === 'species') { const tid = G.townAtRegion[r.id]; const sp = tid != null ? S.towns[tid].sp : n.sp; regionColor[r.id] = [...hsl(speciesHue(sp), 70, 50), 130]; }
+        else if (m === 'faith') { if (n.faith == null) regionColor[r.id] = [120, 120, 120, 90]; else { const f = S.faiths[n.faith]; const im = S.imms[f.deity]; regionColor[r.id] = [...hexRgb(im.color), 140]; } }
+        else { const s = (n.moral.mercy + n.moral.honesty + n.moral.tolerance + n.moral.honor) / 4; regionColor[r.id] = s >= 0 ? [90, 170, 255, 60 + 160 * Math.min(1, s * 1.8)] : [230, 60, 50, 60 + 160 * Math.min(1, -s * 1.8)]; }
+      }
+    } else if (m === 'mystic') {
+      for (const c of S.curses) if (c.active && c.target.t === 'region') regionColor[c.target.id] = c.kind === 'bless' ? [240, 200, 80, 120] : [170, 40, 170, 140];
+    }
+    let maxRich = 1;
+    if (m === 'life') for (const p of S.pops) maxRich = Math.max(maxRich, Object.keys(p).length);
+    for (let i = 0; i < W * H; i++) {
+      const o = i * 4; let c = null;
+      if (m === 'temp') { const t = P.temp[i]; const u = Math.max(0, Math.min(1, (t + 25) / 55)); c = [255 * u, 80 + 60 * (1 - Math.abs(u - 0.5) * 2), 255 * (1 - u), 150]; }
+      else if (m === 'precip') { if (P.elev[i] > 0) { const u = Math.min(1, P.precip[i]); c = [200 * (1 - u), 120 + 80 * u, 60 + 190 * u, 160]; } }
+      else if (m === 'life') { const k = Object.keys(S.pops[P.regionOf[i]]).length; if (k) { const u = k / maxRich; c = [40 + 200 * u, 200 * u + 30, 60, 150]; } }
+      else c = regionColor[P.regionOf[i]];
+      if (c) { d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = c[3]; }
+    }
+    ctx.putImageData(img, 0, 0);
+    // 국경선
+    const bp = new Path2D();
+    if (m !== 'terrain' && m !== 'temp' && m !== 'precip' && m !== 'life') {
+      const own = i => S.owner[P.regionOf[i]];
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x, a = own(i);
+        const r = y * W + (x + 1) % W, b = own(r);
+        if (a !== b && (a >= 0 || b >= 0)) { bp.moveTo(x + 1, y); bp.lineTo(x + 1, y + 1); }
+        if (y < H - 1) { const c2 = own(i + W); if (a !== c2 && (a >= 0 || c2 >= 0)) { bp.moveTo(x, y + 1); bp.lineTo(x + 1, y + 1); } }
+      }
+    }
+    this.borders = bp;
+    G.flags.politics = false;
+  }
+
+  copies() { // 화면에 보이는 지도 복사본의 x 오프셋들
+    const v = this.view, vw = this.cv.width / v.scale;
+    const out = []; const k0 = Math.floor(v.ox / W) - 1;
+    for (let k = k0; k * W < v.ox + vw; k++) if ((k + 1) * W > v.ox) out.push(k * W);
+    return out;
+  }
+  toScreen(x, y) { // 가장 가까운 복사본 기준
+    const v = this.view; let dx = x - v.ox; dx = ((dx % W) + W) % W;
+    return [dx * v.scale, (y - v.oy) * v.scale];
+  }
+
+  draw() {
+    const S = G.S, P = G.P, ctx = this.ctx, v = this.view;
+    if (G.flags.terrain) this.buildBase();
+    if (G.flags.politics) this.buildLayer();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#0b1830'; ctx.fillRect(0, 0, this.cv.width, this.cv.height);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    const dpr = this.dpr || 1;
+    for (const off of this.copies()) {
+      ctx.setTransform(v.scale, 0, 0, v.scale, (off - v.ox) * v.scale, -v.oy * v.scale);
+      ctx.drawImage(this.base, 0, 0, W, H);
+      ctx.strokeStyle = 'rgba(64,122,190,0.9)'; ctx.lineCap = 'round';
+      const zf = Math.min(3, Math.max(1, v.scale / dpr / 3));
+      ctx.lineJoin = 'round';
+      if (v.scale / dpr > 1.6) { ctx.lineWidth = 0.7 * zf * dpr / v.scale; ctx.globalAlpha = 0.75; ctx.stroke(this.rivers[0]); ctx.globalAlpha = 1; }
+      ctx.lineWidth = 1.2 * zf * dpr / v.scale; ctx.stroke(this.rivers[1]);
+      ctx.lineWidth = 2 * zf * dpr / v.scale; ctx.stroke(this.rivers[2]);
+      if (this.mode !== 'terrain') { ctx.drawImage(this.layer, 0, 0); ctx.strokeStyle = 'rgba(20,16,12,0.55)'; ctx.lineWidth = 1 * dpr / v.scale; ctx.stroke(this.borders); }
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.drawThings();
+  }
+
+  each(x, y, fn) { // 모든 복사본 위치에 대해
+    const v = this.view;
+    for (const off of this.copies()) { const sx = (x + off - v.ox) * v.scale, sy = (y - v.oy) * v.scale; if (sx > -60 && sx < this.cv.width + 60 && sy > -40 && sy < this.cv.height + 40) fn(sx, sy); }
+  }
+
+  drawThings() {
+    const S = G.S, P = G.P, ctx = this.ctx, v = this.view, dpr = this.dpr || 1, a = this.alpha;
+    const big = v.scale / dpr * (W / 512);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    // 지명
+    if (this.labels) {
+      for (const f of P.features) {
+        const nm = featName(f.id); if (!nm) continue;
+        const show = { continent: 0, ocean: 0, sea: 2.2, island: 3.2, mountains: 2.6, desert: 2.6, jungle: 2.8, forest: 3.4, river: 3.6, lake: 3.8 }[f.type];
+        if (big < show) continue;
+        const sea = f.type === 'ocean' || f.type === 'sea' || f.type === 'river' || f.type === 'lake';
+        const sz = (f.type === 'continent' || f.type === 'ocean' ? 15 : 11) * dpr;
+        ctx.font = `${f.type === 'continent' || f.type === 'ocean' ? '600 ' : ''}${f.type === 'ocean' || f.type === 'sea' ? 'italic ' : ''}${sz}px "Noto Serif KR", serif`;
+        this.each(f.x, f.y, (sx, sy) => {
+          ctx.fillStyle = sea ? 'rgba(200,225,255,0.75)' : 'rgba(255,248,230,0.85)';
+          ctx.strokeStyle = 'rgba(10,10,20,0.6)'; ctx.lineWidth = 3 * dpr; ctx.strokeText(nm, sx, sy); ctx.fillText(nm, sx, sy);
+        });
+      }
+    }
+    // 레이어마다 필요한 것만 보인다
+    const m = this.mode, civMode = ['politics', 'species', 'faith', 'moral'].includes(m), myst = m === 'mystic';
+    // 성소
+    if (myst) for (const s of S.sites) {
+      this.each(s.x, s.y, (sx, sy) => {
+        ctx.fillStyle = s.sanctum ? '#fff6c0' : '#e8c9ff';
+        star(ctx, sx, sy, (s.sanctum ? 6 : 4) * dpr, 4);
+        if (big > 2.5 && (s.sanctum || s.mystery)) { ctx.font = `${10 * dpr}px sans-serif`; ctx.fillStyle = 'rgba(255,240,190,0.9)'; ctx.fillText(s.sanctum ? (S.imms[s.imm]?.name || '') : s.kind, sx, sy - 10 * dpr); }
+      });
+    }
+    // 정착지
+    if (civMode) for (const t of S.towns) {
+      if (t.ruined != null) {
+        if (t.rebuiltAs != null) continue;
+        const trace = S.year - t.ruined >= 250;
+        if (big > (trace ? 3.2 : 2.2)) this.each(t.x, t.y, (sx, sy) => {
+          ctx.strokeStyle = trace ? 'rgba(150,130,110,0.45)' : 'rgba(110,85,60,0.9)'; ctx.lineWidth = 1.4 * dpr;
+          ctx.beginPath(); ctx.moveTo(sx - 3 * dpr, sy - 3 * dpr); ctx.lineTo(sx + 3 * dpr, sy + 3 * dpr); ctx.moveTo(sx + 3 * dpr, sy - 3 * dpr); ctx.lineTo(sx - 3 * dpr, sy + 3 * dpr); ctx.stroke();
+          if (this.labels && big > 3.6) { ctx.font = `italic ${9 * dpr}px serif`; ctx.fillStyle = trace ? 'rgba(200,185,160,0.5)' : 'rgba(220,200,170,0.85)'; ctx.fillText(trace ? `${t.name}의 흔적` : `${t.name} 폐허`, sx, sy - 8 * dpr); }
+        });
+        continue;
+      }
+      const n = S.nations[t.nation]; const cap = n.capital === t.id;
+      const r = (1.6 + Math.min(4, Math.log10(Math.max(10, t.pop)) - 1) * 1.1) * dpr * Math.min(1.6, Math.max(0.7, big / 2.5));
+      this.each(t.x, t.y, (sx, sy) => {
+        ctx.fillStyle = `hsl(${n.hue},70%,${cap ? 70 : 60}%)`; ctx.strokeStyle = '#111'; ctx.lineWidth = 1 * dpr;
+        if (cap) { ctx.fillRect(sx - r, sy - r, 2 * r, 2 * r); ctx.strokeRect(sx - r, sy - r, 2 * r, 2 * r); }
+        else { ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.stroke(); }
+        if (this.labels && (big > 4.2 || (cap && big > 2.4 && GOVrank(n) >= 2))) {
+          ctx.font = `${cap ? '600 ' : ''}${(cap ? 11 : 10) * dpr}px sans-serif`; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 3 * dpr;
+          ctx.strokeText(t.name, sx, sy - r - 7 * dpr); ctx.fillText(t.name, sx, sy - r - 7 * dpr);
+        }
+      });
+    }
+    // 나라 이름
+    if (this.labels && big < 4.5 && big > 1.2 && (m === 'politics' || m === 'moral' || m === 'faith')) {
+      for (const n of S.nations) {
+        if (n.fallen != null || n.towns.length < 3) continue;
+        let sx = 0, sy = 0, c = 0; const cap = S.towns[n.capital];
+        for (const tid of n.towns) { const t = S.towns[tid]; sx += wrapDx(t.x - cap.x); sy += t.y; c++; }
+        const x = cap.x + sx / c, y = sy / c;
+        ctx.font = `700 ${Math.min(18, 9 + n.towns.length * 0.4) * dpr}px "Noto Serif KR", serif`;
+        this.each(x, y + 3, (px, py) => { ctx.fillStyle = `hsla(${n.hue},80%,85%,0.95)`; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineWidth = 3.5 * dpr; const nm = natName(n); ctx.strokeText(nm, px, py); ctx.fillText(nm, px, py); });
+      }
+    }
+    // 사라진 나라의 흔적: 옛 수도 자리에 이름만 남는다
+    if (this.labels && civMode && big > 2.6) for (const n of S.nations) {
+      if (n.fallen == null || n.towns.length || S.year - n.fallen > 600) continue;
+      const cap = S.towns[n.capital]; if (!cap || (cap.ruined == null && cap.nation !== n.id && S.nations[cap.nation].fallen == null && false)) continue;
+      if (!n.peak || n.peak < 3) continue;
+      this.each(cap.x, cap.y + 1.2, (sx, sy) => { ctx.font = `italic ${10 * dpr}px "Noto Serif KR", serif`; ctx.fillStyle = 'rgba(210,195,170,0.55)'; ctx.fillText(`옛 ${n.name}`, sx, sy + 10 * dpr); });
+    }
+    // 움직이는 것들
+    for (const u of S.units) {
+      if (!civMode && !(myst && (u.type === 'hero' || u.type === 'beast' || u.type === 'leaving'))) continue;
+      if (u.done) continue;
+      let x = u.px + wrapDx(u.x - u.px) * a, y = u.py + (u.y - u.py) * a;
+      const n = S.nations[u.nation];
+      this.each(x, y, (sx, sy) => {
+        if (u.type === 'migrants') {
+          ctx.fillStyle = n ? `hsl(${n.hue},60%,80%)` : '#ddd'; ctx.beginPath(); ctx.arc(sx, sy, 2.4 * dpr, 0, 7); ctx.fill();
+          if (u.path && u.pi < u.path.length) { const r = P.regions[u.path[u.path.length - 1]]; const [tx, ty] = [sx + wrapDx(r.x - x) * v.scale, sy + (r.y - y) * v.scale]; ctx.setLineDash([3 * dpr, 3 * dpr]); ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1 * dpr; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]); }
+        } else if (u.type === 'army') {
+          const s = (3 + Math.min(5, Math.log10(u.size + 1) * 1.5)) * dpr;
+          ctx.fillStyle = `hsl(${n.hue},80%,55%)`; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2 * dpr;
+          ctx.beginPath(); ctx.moveTo(sx, sy - s); ctx.lineTo(sx + s, sy + s * 0.8); ctx.lineTo(sx - s, sy + s * 0.8); ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else if (u.type === 'hero') {
+          ctx.fillStyle = '#ffd94a'; star(ctx, sx, sy, 5.5 * dpr, 5, '#000');
+          if (big > 3) { const h = S.heroes[u.hero]; ctx.font = `${10 * dpr}px sans-serif`; ctx.fillStyle = '#ffe9a0'; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3 * dpr; ctx.strokeText(h.name, sx, sy + 11 * dpr); ctx.fillText(h.name, sx, sy + 11 * dpr); }
+        } else if (u.type === 'leaving') {
+          ctx.fillStyle = u.way === 'under' ? 'rgba(170,140,110,0.9)' : u.way === 'hidden' ? 'rgba(150,210,150,0.9)' : 'rgba(235,240,255,0.9)';
+          ctx.beginPath(); ctx.arc(sx, sy, 2.6 * dpr, 0, 7); ctx.fill();
+          ctx.strokeStyle = ctx.fillStyle; ctx.globalAlpha = 0.35; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(sx, sy, 5 * dpr, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+        } else if (u.type === 'beast') {
+          ctx.fillStyle = '#ff3b3b'; diamond(ctx, sx, sy, 6 * dpr);
+        }
+      });
+    }
+    // 괴수 (머무는 중)
+    if (civMode || myst) for (const b of S.beasts) {
+      if (!b.alive || S.units.some(u => u.type === 'beast' && u.beast === b.id && !u.done)) continue;
+      this.each(b.x, b.y, (sx, sy) => { ctx.globalAlpha = b.dormant ? 0.45 : 1; ctx.fillStyle = b.dormant ? '#a55' : '#ff3b3b'; diamond(ctx, sx, sy, 5 * dpr); ctx.globalAlpha = 1; });
+    }
+    // 몬스터 무리의 부락: 작은 천막 (빨강 사악 · 회색 제 길 · 초록 선함, 금빛 고리는 주인을 섬김)
+    if (civMode || myst) for (const h of S.hordes || []) {
+      if (h.gone != null) continue;
+      const c = h.moral < -0.2 ? '#e0603a' : h.moral > 0.2 ? '#6ad07a' : '#b8b0a0';
+      for (const rid of h.camps) { const r = P.regions[rid]; this.each(r.x, r.y, (sx, sy) => { const s = (rid === h.region ? 4.5 : 3) * dpr; ctx.fillStyle = c; ctx.strokeStyle = '#000'; ctx.lineWidth = 1 * dpr; ctx.beginPath(); ctx.moveTo(sx, sy - s); ctx.lineTo(sx + s, sy + s * 0.7); ctx.lineTo(sx - s, sy + s * 0.7); ctx.closePath(); ctx.fill(); ctx.stroke(); if (h.master && rid === h.region) { ctx.strokeStyle = '#ffd34a'; ctx.beginPath(); ctx.arc(sx, sy, s * 1.7, 0, 7); ctx.stroke(); } }); }
+    }
+    // 보물 레이어: 모든 보물이 지금 있는 자리
+    if (m === 'treasure') for (const it of S.items || []) {
+      if (it.destroyed != null) continue;
+      const loc = holderLoc(it); if (!loc) continue;
+      const k = it.holder.t;
+      this.each(loc.x, loc.y, (sx, sy) => {
+        const r = (3 + it.power) * dpr;
+        ctx.fillStyle = k === 'lost' ? 'rgba(255,211,74,0.55)' : '#ffd34a'; ctx.strokeStyle = '#2a1a00'; ctx.lineWidth = 1.2 * dpr;
+        if (k === 'n') { ctx.fillRect(sx - r, sy - r, 2 * r, 2 * r); ctx.strokeRect(sx - r, sy - r, 2 * r, 2 * r); }
+        else if (k === 'h') star(ctx, sx, sy, r * 1.4, 5, '#2a1a00');
+        else { ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.stroke(); if (k === 'lost') { ctx.setLineDash([2 * dpr, 2 * dpr]); ctx.beginPath(); ctx.arc(sx, sy, r + 3 * dpr, 0, 7); ctx.stroke(); ctx.setLineDash([]); } }
+        if (this.labels && big > 1.6) { ctx.font = `${10 * dpr}px sans-serif`; ctx.fillStyle = '#ffe9a0'; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3 * dpr; ctx.strokeText(it.name, sx, sy + r + 9 * dpr); ctx.fillText(it.name, sx, sy + r + 9 * dpr); }
+      });
+    }
+    // 보물 (잃어버린 것과 성소에 잠든 것)
+    if (myst) for (const it of S.items || []) { if (it.destroyed != null || (it.holder.t !== 'lost' && it.holder.t !== 'site')) continue; const r = it.holder.t === 'lost' ? P.regions[it.holder.region] : S.sites[it.holder.id]; this.each(r.x + 0.6, r.y + 0.6, (sx, sy) => { ctx.fillStyle = '#ffd34a'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx, sy, 3.5 * dpr, 0, 7); ctx.fill(); ctx.stroke(); }); }
+    // 은자와 찾아낸 숨은 곳
+    if (myst) for (const h of S.heroes) if (h.away === 'hermit' && h.hermitRegion != null) this.each(h.x, h.y, (sx, sy) => { ctx.fillStyle = 'rgba(220,210,170,0.8)'; ctx.fillRect(sx - 2 * dpr, sy - 2 * dpr, 4 * dpr, 4 * dpr); });
+    if (myst) for (const sp of S.species) if (sp.gone && sp.gone.found && sp.gone.way !== 'depart') { const r = P.regions[sp.gone.dest]; this.each(r.x, r.y, (sx, sy) => { ctx.strokeStyle = sp.gone.way === 'under' ? '#c9a27a' : '#9fd49f'; ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.arc(sx, sy, 5 * dpr, 0, 7); ctx.stroke(); }); }
+    // 선택 표시
+    if (this.sel) this.each(this.sel.x, this.sel.y, (sx, sy) => { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(sx, sy, 10 * dpr, 0, 7); ctx.stroke(); });
+  }
+
+  // 화면 좌표 → 지도 칸
+  cellAt(px, py) {
+    const v = this.view, d = this.dpr || 1;
+    const x = (((v.ox + px * d / v.scale) % W) + W) % W, y = v.oy + py * d / v.scale;
+    return { x, y };
+  }
+  pick(px, py) {
+    const S = G.S, d = this.dpr || 1, { x, y } = this.cellAt(px, py);
+    const rad = 9 / (this.view.scale / d);
+    let best = null, bd = rad;
+    const test = (ox, oy, ref) => { const dd = Math.hypot(wrapDx(ox - x), oy - y); if (dd < bd) { bd = dd; best = ref; } };
+    for (const u of S.units) if (!u.done) test(u.x, u.y, u.type === 'hero' ? 'h:' + u.hero : u.type === 'beast' ? 'b:' + u.beast : u.type === 'army' ? 'n:' + u.nation : u.type === 'leaving' ? 's:' + u.sp : 'n:' + u.nation);
+    for (const b of S.beasts) if (b.alive) test(b.x, b.y, 'b:' + b.id);
+    for (const h of S.hordes || []) if (h.gone == null) test(h.x, h.y, 'w:' + h.id);
+    if (this.mode === 'treasure' || this.mode === 'mystic') for (const it of S.items || []) { if (it.destroyed != null) continue; const l = holderLoc(it); if (l) test(l.x, l.y, 'q:' + it.id); }
+    for (const s of S.sites) test(s.x, s.y, 'x:' + s.id);
+    for (const t of S.towns) if (t.ruined == null || (t.rebuiltAs == null && this.view.scale / d > 2.2 * (512 / W))) test(t.x, t.y, 't:' + t.id);
+    if (best) return best;
+    if (y < 0 || y >= H) return null;
+    return 'g:' + G.P.regionOf[Math.floor(y) * W + Math.floor(x)];
+  }
+  centerOn(x, y, zoom) {
+    const v = this.view;
+    if (zoom) v.scale = Math.max(v.scale, zoom * (this.dpr || 1) / (W / 512));
+    v.ox = x - this.cv.width / v.scale / 2; v.oy = y - this.cv.height / v.scale / 2; this.clampY();
+  }
+
+  bindInput() {
+    const cv = this.cv; let drag = null;
+    cv.addEventListener('wheel', e => {
+      e.preventDefault();
+      const v = this.view, d = this.dpr || 1, mx = e.offsetX * d, my = e.offsetY * d;
+      const wx = v.ox + mx / v.scale, wy = v.oy + my / v.scale;
+      const minScale = Math.max(this.cv.width / W, this.cv.height / H);
+      v.scale = Math.max(minScale, Math.min(24 * d, v.scale * Math.exp(-e.deltaY * 0.0015)));
+      v.ox = wx - mx / v.scale; v.oy = wy - my / v.scale; this.clampY();
+    }, { passive: false });
+    cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, ox: this.view.ox, oy: this.view.oy, moved: false }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => {
+      if (drag) {
+        const d = this.dpr || 1, dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+        this.view.ox = drag.ox - dx * d / this.view.scale; this.view.oy = drag.oy - dy * d / this.view.scale; this.clampY();
+      } else if (this.onHover) this.onHover(e.offsetX, e.offsetY, e);
+    });
+    cv.addEventListener('pointerup', e => { if (drag && !drag.moved && this.onClick) this.onClick(this.pick(e.offsetX, e.offsetY), this.cellAt(e.offsetX, e.offsetY)); drag = null; });
+    cv.addEventListener('pointerleave', () => { if (this.onLeave) this.onLeave(); });
+  }
+}
+
+export const speciesHue = id => (id * 67) % 360;
+function GOVrank(n) { return { band: 0, tribe: 1, league: 2 }[n.gov] ?? 3; }
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function star(ctx, x, y, r, pts, stroke) {
+  ctx.beginPath();
+  for (let i = 0; i < pts * 2; i++) { const a = i * Math.PI / pts - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+}
+function diamond(ctx, x, y, r) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke(); }
+
+// 하늘 시계: 두 태양과 세 달
+export function drawSky(cv, S) {
+  const ctx = cv.getContext('2d'), w = cv.width, h = cv.height, cx = w / 2, cy = h / 2;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(8,12,28,0.9)'; ctx.beginPath(); ctx.arc(cx, cy, w / 2 - 2, 0, 7); ctx.fill();
+  const day = S.year * 384 + S.month * 32 + 16;
+  const sep = Math.sin(2 * Math.PI * day / S.sky.binary);
+  // 해는 위쪽 고정, 쌍성이 서로 돈다
+  const sx = cx, sy = cy - w * 0.3;
+  const s0 = S.sky.suns[0], s1 = S.sky.suns[1];
+  glow(ctx, sx - sep * 9, sy, s0.size * 0.9, s0.color);
+  glow(ctx, sx + sep * 14, sy + Math.cos(2 * Math.PI * day / S.sky.binary) * 4, s1.size * 0.9, s1.color);
+  // 행성
+  ctx.fillStyle = '#3a6ea5'; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 7); ctx.fill();
+  ctx.fillStyle = '#5c8f4f'; ctx.beginPath(); ctx.arc(cx - 2, cy - 2, 4, 0, 7); ctx.fill();
+  // 달
+  S.sky.moons.forEach((m, k) => {
+    const r = 22 + k * 15;
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
+    const ang = ((m.phase0 + 2 * Math.PI * day / m.period) % (2 * Math.PI));
+    const mx = cx + Math.sin(ang) * r, my = cy - Math.cos(ang) * r;
+    ctx.fillStyle = m.color; ctx.beginPath(); ctx.arc(mx, my, m.size * 0.55 + 1.5, 0, 7); ctx.fill();
+    // 그림자 (해 반대쪽이 밝다)
+    ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.arc(mx, my, m.size * 0.55 + 1.5, -Math.PI / 2 + ang - Math.PI / 2 + Math.PI, ang + Math.PI / 2 - Math.PI / 2 + Math.PI); ctx.fill();
+  });
+}
+function glow(ctx, x, y, r, c) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.4);
+  g.addColorStop(0, c); g.addColorStop(0.4, c); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, 7); ctx.fill();
+}

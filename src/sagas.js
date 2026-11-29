@@ -1,0 +1,210 @@
+// 이야기책: 큰 전쟁, 영웅의 일생, 제국의 흥망, 종족의 떠남을 한 편의 이야기로 엮는다
+import { G, yearText } from './state.js';
+import { R, J, plain, natName, heroName, spName, placeOf, log } from './chron.js';
+import { GOV } from './data.js';
+import { josa } from './lang.js';
+import { portrait, sayAny, immSay, remembered } from './quotes.js';
+
+export const KINDS = { treasure: '보물의 내력', war: '전쟁사', hero: '영웅 서사시', empire: '흥망사', race: '떠난 이들의 노래', tragedy: '비가(悲歌)' };
+const S_ = () => G.S;
+
+function entriesFor(refs, from, to, minImp, cats, limit = 45) {
+  const S = S_(), set = new Set();
+  for (const r of refs) for (const k of (G.idx[r] || [])) set.add(k);
+  let ks = [...set].filter(k => { const e = S.chron[k]; return e.y >= from && e.y <= to && e.imp >= minImp && (!cats || cats.includes(e.cat)); }).sort((a, b) => a - b);
+  if (ks.length > limit) {
+    const hi = ks.filter(k => S.chron[k].imp >= minImp + 1);
+    ks = hi.length >= limit * 0.5 ? hi.slice(0, limit) : ks.filter((k, i) => i % Math.ceil(ks.length / limit) === 0);
+  }
+  return ks.map(k => S.chron[k]);
+}
+
+// 기록을 이야기 문단으로: 때를 잇는 말을 붙여 이어 쓴다
+function weave(entries) {
+  const paras = []; let cur = [], prevY = null;
+  for (const e of entries) {
+    let lead;
+    if (prevY == null) lead = `${yearText(e.y)},`;
+    else if (e.y === prevY) lead = rand(['같은 해,', '그해,', '그리고']);
+    else { const d = e.y - prevY; lead = d === 1 ? rand(['이듬해,', '해가 바뀌자,', '다음 해,']) : d < 10 ? rand([`${d}년 뒤,`, `두 해가 ${d}번 같은 자리로 돌아온 뒤,`, `세 달이 ${d * 12}번 차고 기운 뒤,`]) : d < 60 ? rand(d >= 22 ? [`그로부터 ${d}년이 흘러,`, `한 세대가 지나 — ${d}년 뒤,`, `${d}번의 겨울이 지나간 뒤,`] : [`그로부터 ${d}년이 흘러,`, `${d}번의 겨울이 지나간 뒤,`]) : rand([`오랜 세월 — ${d}년이 지나,`, `노래꾼의 목소리가 몇 번이나 바뀔 만큼, ${d}년이 흐른 뒤,`]); }
+    cur.push(`${lead} ${archaize(e.text)}`);
+    prevY = e.y;
+    if (cur.length >= 4) { paras.push(cur.join(' ')); cur = []; }
+  }
+  if (cur.length) paras.push(cur.join(' '));
+  return paras;
+}
+const rand = a => a[Math.floor(G.rng.next() * a.length)];
+// 신화의 말씨: 따옴표(「」) 밖의 「했다」를 이따금 「하였다」로, 「그리고」를 「그리하여」로
+function archaize(t) {
+  return t.split(/(「[^」]*」)/).map(part => part.startsWith('「') ? part : part.replace(/했다([.,])/g, (m, p) => G.rng.next() < 0.45 ? '하였다' + p : m).replace(/(^|\. )그리고 /g, (m, a) => G.rng.next() < 0.5 ? a + '그리하여 ' : m)).join('');
+}
+const EPIGRAPH = {
+  hero: w => rand([`들으라, ${w}의 두 해 아래 사는 이들아. 이제 한 사람의 노래를 부르리라.`, `불가에 앉으라. 오래된 이름 하나를 꺼내어 노래하리라.`]),
+  tragedy: () => rand(['이것은 슬픈 노래다. 노래꾼들은 이것을 부를 때 목소리를 낮춘다.', '이 이야기에는 빛나는 승리가 없다. 다만 잊혀서는 안 될 이름이 있을 뿐이다.']),
+  war: () => rand(['칼과 불의 노래를 들으라.', '피로 쓰인 해들의 이야기를 들으라.']),
+  empire: () => rand(['높이 오른 것은 끝내 내려오기 마련이니, 이것은 한 나라가 오르고 내려온 이야기다.', '왕관은 녹슬고 성벽은 무너지나, 이름은 남는다.']),
+  race: () => rand(['떠난 이들을 위하여 부르는 노래.', '이제는 볼 수 없는 이들의 노래.']),
+  treasure: () => rand(['손에서 손으로 건너간 것의 이야기.', '사람은 죽어도 보물은 남아, 다음 손을 기다린다.']),
+};
+const CODA = {
+  hero: w => `노래는 여기서 끝나지만, ${w}의 하늘에 두 해가 뜨는 한 그 이름은 잊히지 않으리라.`,
+  war: () => '그 땅의 흙 속에는 지금도 녹슨 칼날이 묻혀 있다고 한다.',
+  empire: w => `${w}의 바람은 지금도 무너진 성벽 사이를 지나며 그 나라의 이름을 부른다.`,
+};
+
+function publish(kind, title, subtitle, paras, refs, key) {
+  const S = S_();
+  S.sagas = S.sagas || [];
+  key = key || refs[0] + ':' + kind;
+  if (S.sagas.some(s => s.key === key)) return;
+  // 한 이야기 안에서 별칭은 처음 한 번만
+  const seen = new Set();
+  paras = paras.map(p => p.replace(/\{\{h:(\d+)\|([^},]+), ([^}]+)\}\}/g, (m, id, nm) => { if (seen.has(id)) return `{{h:${id}|${nm}}}`; seen.add(id); return m; }));
+  const w = S.worldName ? S.worldName.name : '이 세계';
+  if (EPIGRAPH[kind]) paras = [EPIGRAPH[kind](w), ...paras];
+  if (CODA[kind]) paras = [...paras, CODA[kind](w)];
+  const sg = { id: S.sagas.length, key, kind, title, subtitle, year: S.year, paras, refs, epigraph: !!EPIGRAPH[kind] };
+  S.sagas.push(sg);
+  log('name', 2, `이야기 한 편이 쓰였다: 『${title}』`);
+  if (G.ui && G.ui.onSaga) G.ui.onSaga(sg);
+}
+
+const moralWord = m => { const s = (m.mercy + m.honesty + m.tolerance + m.honor) / 4; return s >= 0.3 ? '선한' : s <= -0.3 ? '악한' : null; };
+const heroesIn = e => e.refs.filter(r => r.startsWith('h:')).map(r => S_().heroes[+r.slice(2)]).filter(Boolean);
+
+// 기록 한 줄 뒤에, 그 자리에 있던 인물의 말을 붙인다
+function withVoices(entries, focus, budget = 7) {
+  let used = 0;
+  return entries.map(e => {
+    if (used >= budget) return e;
+    const t = plain(e.text);
+    const hs = heroesIn(e);
+    const h = focus && hs.includes(focus) ? focus : hs[0];
+    let add = '';
+    if (!h) return e;
+    if (/쓰러뜨렸다|손에 넣었다|물리쳤다/.test(t) && h.alive !== undefined) add = ` ${J(R.h(h), '은')} 피 묻은 칼을 내리며 말했다. ${sayAny(h, 'triumph', e.y)}`;
+    else if (/길을 떠났다|만나러 떠났다|찾아 떠났다|풀 길을 찾아/.test(t)) add = ` 떠나는 날 아침, ${J(R.h(h), '은')} 이렇게 말했다고 한다. ${sayAny(h, 'quest', e.y)}`;
+    else if (/마주했다/.test(t)) { const im = e.refs.filter(r => r.startsWith('i:')).map(r => S_().imms[+r.slice(2)]).pop(); if (im) add = ` 불멸자는 한참 동안 그를 내려다보다가 입을 열었다. ${immSay(im, e.y)}`; }
+    else if (/왕좌를 빼앗았다/.test(t)) add = ` 왕관을 쓴 날, ${J(R.h(h), '은')} 신하들 앞에서 말했다. ${sayAny(h, 'war', e.y)}`;
+    else if (/전투에서 (쓰러졌다|목숨을 잃었다)/.test(t)) add = ` 숨이 끊어지기 전, ${J(R.h(h), '이')} 남긴 말은 이랬다. ${sayAny(h, 'last', e.y)}`;
+    else if (/군대를 이끈 이는/.test(t)) add = ` 싸움이 시작될 때 ${J(R.h(h), '은')} 외쳤다. ${sayAny(h, 'cry', e.y)}`;
+    if (!add) return e;
+    used++;
+    return { ...e, text: e.text + add };
+  });
+}
+
+// ── 영웅의 일생 ──
+export function onHeroEnd(h) {
+  const S = S_();
+  const great = h.fame >= 11 || (h.destiny && h.fame >= 6) || h.darkLord;
+  if (!great) return;
+  const n = S.nations[h.nation], sp = S.species[h.sp];
+  const died = h.died != null, age = (h.died ?? h.awayYear ?? S.year) - h.born;
+  const young = died && h.lifespan !== Infinity && age < h.lifespan * 0.45;
+  const failedDestiny = h.destiny && h.destiny.prop != null && S.props[h.destiny.prop].failed != null;
+  const tragic = young || failedDestiny || /처형|돌이 되었다|삼켜졌다/.test(h.cause || '');
+  const kind = tragic ? 'tragedy' : 'hero';
+  const opening = `이것은 ${R.h(h)}의 이야기다. ${J(R.h(h), '은')} ${yearText(h.born)}, ${R.n(n)}의 ${h.family} 가문에서 태어났다.${h.meaning ? ` 그 이름은 「${h.meaning}」${josa(h.meaning, '이라')}는 뜻이었다.` : ''}${h.demigod != null ? ` 그의 핏속에는 불멸자 ${R.i(S.imms[h.demigod])}의 피가 흘렀다.` : ''}${h.destiny ? ' 세 달이 한 줄로 선 해에 태어난 그를, 사람들은 예언의 아이라 불렀다.' : ''}`;
+  const prop = h.destiny && h.destiny.prop != null ? S.props[h.destiny.prop] : null;
+  const omen = prop ? ` 그가 태어나기 전, 예언은 이렇게 말하였다. 「${plain(prop.text).replace(/^「|」$/g, '')}」` : '';
+  const who = `${portrait(h)}${omen} 그는 ${h.traits.join(', ')} 사람이었다.${moralWord(h.moral) ? ` 세월이 흐를수록 그는 ${moralWord(h.moral)} 쪽으로 기울어 갔다.` : ''}`;
+  const body = weave(withVoices(entriesFor(['h:' + h.id], h.born, S.year, 1, null), h));
+  let end;
+  if (h.away) end = `${J(R.h(h), '은')} 죽지 않았다. ${{ depart: '어느 저녁, 그는 지는 해를 따라 세상 끝으로 걸어갔다', under: '그는 산 밑 동굴로 내려가 다시는 해를 보지 않았다', hermit: '그는 모든 것을 내려놓고 깊은 곳에 숨어 살았다' }[h.away]}. 떠나기 전 그가 남긴 말은 이것뿐이었다. ${sayAny(h, 'last', 'away')} ${remembered(h)}`;
+  else end = `${age}살, ${J(R.h(h), '은')} ${h.cause ? plain(h.cause) : '숨을 거두었다'}. 그의 마지막 말은 이랬다. ${sayAny(h, 'last', 'end')} ${tragic ? `${failedDestiny ? '예언은 끝내 이루어지지 못했다. ' : ''}${young ? '너무 이른 끝이었다. ' : ''}노래꾼들은 지금도 그 이름을 부를 때면 목소리를 낮춘다.` : remembered(h)}`;
+  const title = `${h.name}${h.epithet ? ', ' + h.epithet : ''}`;
+  publish(kind, title, `${KINDS[kind]} · ${yearText(h.born)} – ${yearText(h.died ?? h.awayYear ?? S.year)}`, [opening, who, ...body, end], ['h:' + h.id]);
+}
+
+// ── 전쟁사: 그 전쟁을 산 사람들의 이야기 ──
+export function warBegan(a, b, why) {
+  const S = S_(); S.warlog = S.warlog || [];
+  S.warlog.push({ id: S.warlog.length, a: a.id, b: b.id, start: S.year, end: null, battles: 0, why: why || '', capFell: false, peakA: a.towns.length, peakB: b.towns.length, rulerA: a.ruler, rulerB: b.ruler });
+}
+export function warBattle(a, b, capital) {
+  const w = openWar(a.id, b.id); if (!w) return;
+  w.battles++; if (capital) w.capFell = true;
+}
+function openWar(x, y) { const L = S_().warlog || []; for (let i = L.length - 1; i >= 0; i--) { const w = L[i]; if (w.end == null && ((w.a === x && w.b === y) || (w.a === y && w.b === x))) return w; } return null; }
+export function warEnded(a, b) {
+  const S = S_(); const w = openWar(a.id, b.id); if (!w) return;
+  w.end = S.year;
+  const A = S.nations[w.a], B = S.nations[w.b];
+  const fell = A.fallen != null || B.fallen != null;
+  const fellBig = fell && Math.min(w.peakA, w.peakB) >= 6 && w.battles >= 8;
+  const epic = Math.min(w.peakA, w.peakB) >= 8 && w.battles >= 14;
+  if (!(fellBig || epic || w.battles >= 25)) return;
+  if (!fellBig && S.lastWarSaga != null && S.year - S.lastWarSaga < 40) return;
+  S.lastWarSaga = S.year;
+  const yrs = w.end - w.start + 1;
+  const name = `${A.name}-${B.name} 전쟁`;
+  const rA = S.heroes[w.rulerA], rB = S.heroes[w.rulerB];
+  const paras = [];
+  paras.push(`${yearText(w.start)}. ${J(R.n(A), '은')} ${w.peakA}개의 도시를, ${J(R.n(B), '은')} ${w.peakB}개의 도시를 거느리고 있었다. 이것은 두 나라가 ${yrs}년 동안 피를 흘린 ${name}, 그리고 그 전쟁을 살아 낸 사람들의 이야기다.`);
+  if (rA) paras.push(`${R.n(A)}의 ${GOV[A.gov].ruler}는 ${R.h(rA)}였다. ${portrait(rA)} ${w.why ? `그는 ${w.why} ` : ''}칼을 뽑기로 했다. 전쟁을 알리던 날, 그는 신하들 앞에서 이렇게 말했다. ${sayAny(rA, 'war', 'decl')}`);
+  if (rB) paras.push(`그 소식을 들은 ${R.n(B)}의 ${GOV[B.gov].ruler} ${J(R.h(rB), '은')} ${rB.traits.join(', ')} 사람이었다. 그는 한동안 말이 없다가, 이렇게 답했다. ${sayAny(rB, 'reply', 'reply')}`);
+  const ents = entriesFor(['n:' + A.id, 'n:' + B.id], w.start, w.end, 1, ['war', 'hero', 'myth', 'magic']).filter(e => !(e.y === w.start && /전쟁을 선포|성전/.test(e.text)));
+  paras.push(...weave(withVoices(ents, null, 9)));
+  if (B.fallen != null && B.fallen >= w.start) paras.push(`전쟁은 ${R.n(B)}의 멸망으로 끝났다. ${w.battles}번의 싸움이 있었고, 그 땅은 ${R.n(A)}의 것이 되었다.`);
+  else if (A.fallen != null && A.fallen >= w.start) paras.push(`칼을 먼저 뽑은 ${J(R.n(A), '이')} 도리어 무너졌다. ${w.battles}번의 싸움 끝에 남은 것은 ${R.n(B)}뿐이었다.`);
+  else paras.push(`${w.battles}번의 싸움 끝에 두 나라는 칼을 거두었다. ${A.towns.length > w.peakA ? `${J(R.n(A), '은')} 더 많은 땅을 얻었고` : `${J(R.n(A), '은')} 얻은 것이 많지 않았고`}, ${B.towns.length < w.peakB ? `${J(R.n(B), '은')} ${w.peakB - B.towns.length}개의 도시를 잃었다.` : `${J(R.n(B), '은')} 끝내 버텨 냈다.`}`);
+  // 이 전쟁의 사람들
+  const figs = new Map();
+  for (const h of [rA, rB]) if (h) figs.set(h.id, h);
+  for (const e of ents) for (const h of heroesIn(e)) if (figs.size < 8) figs.set(h.id, h);
+  if (figs.size) {
+    const lines = [...figs.values()].map(h => {
+      let fate;
+      if (h.died != null && h.died >= w.start && h.died <= w.end) fate = `전쟁 중에 ${plain(h.cause || '죽었다')}`;
+      else if (h.died != null && h.died > w.end) fate = `전쟁에서 살아남았고, ${h.died - w.end}년 뒤 ${plain(h.cause || '숨을 거두었다')}`;
+      else if (h.away) fate = `전쟁에서 살아남았고, 훗날 ${{ depart: '세상 끝으로 떠났다', under: '땅속으로 내려갔다', hermit: '모든 것을 버리고 숨어 살았다' }[h.away]}`;
+      else fate = '전쟁에서 살아남아, 이 이야기가 쓰인 지금도 살아 있다';
+      return `${R.h(h)} — ${fate}.`;
+    });
+    paras.push('이 전쟁의 사람들. ' + lines.join(' '));
+  }
+  publish('war', name, `${KINDS.war} · ${yearText(w.start)} – ${yearText(w.end)} · ${w.battles}번의 싸움`, paras, ['n:' + A.id, 'n:' + B.id], 'war:' + w.id);
+}
+
+// ── 보물의 내력 ──
+export function onItemSaga(it) {
+  const S = S_();
+  const maker = it.maker.t === 'o' ? R.o() : it.maker.t === 'i' ? R.i(S.imms[it.maker.id]) : R.h(S.heroes[it.maker.id]);
+  const intro = `${J(R.q(it), '은')} ${yearText(it.year)}에 ${J(maker, '이')} 만든 ${it.kind}${josa(it.kind, '이')}었다. 그것은 여러 손을 거쳤다. 어떤 이는 그것으로 나라를 세웠고, 어떤 이는 그것 때문에 죽었다.`;
+  const body = weave(entriesFor(['q:' + it.id], it.year, S.year, 1, null, 40));
+  publish('treasure', `${it.name}의 내력`, `보물의 내력 · ${yearText(it.year)}부터`, [intro, ...body, '그리고 그 보물의 이야기는 아직 끝나지 않았다.'], ['q:' + it.id]);
+}
+
+// ── 제국의 흥망 ──
+export function onNationFall(n) {
+  const S = S_();
+  if ((n.peak || n.towns.length) < 12 && GOV[n.gov].rank < 4) return;
+  const founder = S.chron.find(e => e.refs.includes('n:' + n.id));
+  const intro = `${J(R.n(n), '은')} ${yearText(n.founded)}에 세워졌다. 그 이름은 그들의 말로 「${n.meaning}」${josa(n.meaning, '이라')}는 뜻이었다. 한때 ${n.peak || n.towns.length}개의 도시를 거느렸던 이 나라의 ${n.fallen - n.founded}년을 여기 적는다.`;
+  const body = weave(entriesFor(['n:' + n.id], n.founded, n.fallen, 2, null, 50));
+  const end = `${yearText(n.fallen)}, ${J(R.n(n), '은')} 역사에서 사라졌다. 그러나 그 말과 이름은 땅의 이름 속에, 그리고 이 이야기 속에 남았다.`;
+  publish('empire', `${natName(n)} 흥망사`, `${KINDS.empire} · ${yearText(n.founded)} – ${yearText(n.fallen)}`, [intro, ...body, end], ['n:' + n.id]);
+}
+
+// ── 종족의 떠남 ──
+export function onRaceGone(sp) {
+  const S = S_();
+  const g = sp.gone;
+  const intro = `${J(R.s(sp), '은')} ${yearText(sp.sapient)}에 처음 생각하고 말하기 시작했다. ${sp.form ? sp.form + '. ' : ''}${sp.ageless ? '그들은 늙지 않았다. ' : ''}이것은 그들이 세상에 머문 ${g.year - sp.sapient}년의 이야기다.`;
+  const body = weave(entriesFor(['s:' + sp.id], sp.sapient, S.year, 2, null, 40));
+  const end = { depart: `그리고 그들은 떠났다. 죽음도 멸망도 아니었다. 다만 이 세상의 길이 그들에게 너무 길었을 뿐이다.`, under: `그리고 그들은 땅속으로 내려가 문을 닫았다. 땅 위의 이들은 이제 그들을 전설로만 안다.`, hidden: `그리고 그들은 숨었다. 「${g.name}」로 가는 길을 아는 이는 아무도 없다.` }[g.way];
+  publish('race', `${spName(sp)}의 노래`, `${KINDS.race} · ${yearText(sp.sapient)} – ${yearText(g.year)}`, [intro, ...body, end], ['s:' + sp.id]);
+}
+
+// ── 이야기 한 편을 HTML 책으로 ──
+export function sagaHTML(list) {
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const S = S_();
+  const body = list.map(s => `<article><h2>${esc(s.title)}</h2><p class="sub">${esc(s.subtitle)}</p>${s.paras.map((p, i) => `<p${i === 0 && s.epigraph ? ' class="epigraph"' : ''}>${esc(plain(p))}</p>`).join('')}</article>`).join('<hr>');
+  const world = S.worldName ? S.worldName.name : '이름 없는 행성';
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(world)}의 이야기책</title>
+<style>body{margin:0;background:#f4efe3;color:#2b2418;font-family:'Noto Serif KR',serif;line-height:1.9}main{max-width:720px;margin:0 auto;padding:40px 20px}h1{text-align:center;font-size:28px}h2{font-size:23px;margin:40px 0 4px}.sub{color:#8a7a60;margin-top:0}p{font-size:17px;text-indent:1em}p.epigraph{font-style:italic;text-align:center;text-indent:0;color:#7a6a50}hr{border:0;border-top:1px solid #d6c8a8;margin:48px 0}@media(prefers-color-scheme:dark){body{background:#1b1914;color:#e9e1cf}.sub{color:#a89a80}hr{border-color:#4a4232}}</style></head>
+<body><main><h1>${esc(world)}의 이야기책</h1>${body}</main></body></html>`;
+}

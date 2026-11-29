@@ -1,0 +1,221 @@
+// 시작과 시간의 고리
+import { G, dateText, VERSION, yearText } from './state.js';
+import { newWorld, loadWorld, step } from './sim.js';
+import { MapView, LAYERS, drawSky, speciesHue } from './render.js';
+import { initUI, renderChron, renderCodex, inspect, skyText, linkify, ui, sagaArrived, renderSagas, openGuide } from './ui.js';
+import { worldName, featLabel, natName, placeOf, plain } from './chron.js';
+import { BIOMES } from './planet.js';
+import { saveWorld, loadSlot, exportFile, importFile } from './save.js';
+import { currentAge } from './ages.js';
+import { techTier, eraName, TECH } from './data.js';
+import { milPower } from './civ.js';
+
+const $ = id => document.getElementById(id);
+const map = new MapView($('map'));
+initUI(map);
+window.addEventListener('portraitAssetsReady', () => {
+  if (!G.S) return;
+  if (document.getElementById('tab-codex').classList.contains('on')) renderCodex();
+  if (ui.current && document.getElementById('tab-inspect').classList.contains('on')) inspect(ui.current, false);
+});
+
+// 속도: 태초(걸음/초) · 지성(달/초)
+const SPEEDS = [
+  { a: 1, m: 3, label: '1초=3달' },
+  { a: 2, m: 12, label: '1초=1년' },
+  { a: 4, m: 36, label: '1초=3년' },
+  { a: 8, m: 120, label: '1초=10년' },
+  { a: 16, m: 360, label: '1초=30년' },
+];
+const st = { panel: (() => { try { return localStorage.getItem('nw_panel') !== '0'; } catch { return true; } })(), playing: false, speed: 1, acc: 0, last: performance.now(), lastSave: Date.now(), toastQ: [], lastToast: 0 };
+
+$('speeds').innerHTML = SPEEDS.map((s, i) => `<button data-sp="${i}">${'▶'.repeat(Math.min(3, i + 1))}${i > 2 ? '+' : ''}</button>`).join('');
+$('speeds').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.speed = +b.dataset.sp; st.playing = true; syncControls(); });
+$('play').onclick = () => { st.playing = !st.playing; syncControls(); };
+window.addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); st.playing = !st.playing; syncControls(); } });
+function syncControls() {
+  $('play').textContent = st.playing ? '⏸' : '▶';
+  const mortal = G.S && G.S.era === 'mortal';
+  document.querySelectorAll('#speeds button').forEach((b, i) => { b.classList.toggle('on', i === st.speed); b.title = mortal ? SPEEDS[i].label : `1초에 ${SPEEDS[i].a}걸음`; });
+}
+
+$('layers').innerHTML = Object.entries(LAYERS).map(([k, v]) => `<button data-l="${k}" class="${k === map.mode ? 'on' : ''}">${v}</button>`).join('') + `<button data-l="labels" class="on">이름표</button><button data-l="panel" class="${st.panel ? 'on' : ''}" title="과학기술과 종족별 군사력 판을 켜고 끕니다">문명 현황</button>`;
+$('layers').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.l === 'labels') { map.labels = !map.labels; b.classList.toggle('on', map.labels); return; }
+  if (b.dataset.l === 'panel') { st.panel = !st.panel; b.classList.toggle('on', st.panel); try { localStorage.setItem('nw_panel', st.panel ? '1' : '0'); } catch { } updatePanel(); return; }
+  map.mode = b.dataset.l; G.flags.politics = true; updateKey();
+  $('layers').querySelectorAll('button[data-l]').forEach(x => { if (x.dataset.l !== 'labels' && x.dataset.l !== 'panel') x.classList.toggle('on', x === b); });
+});
+
+map.onClick = (ref) => { if (ref) inspect(ref, false); };
+map.onHover = (px, py) => {
+  if (!G.S) return;
+  const ref = map.pick(px, py), tip = $('tip');
+  if (!ref) { tip.style.display = 'none'; return; }
+  const [t, id] = ref.split(':'); const S = G.S;
+  let txt = '';
+  if (t === 'g') { const r = G.P.regions[id]; if (!r) return; const own = S.owner[id]; txt = `${plain(placeOf(+id))}<br><span class="muted">${BIOMES[r.biome].name} · ${r.temp.toFixed(0)}℃${own >= 0 ? ' · ' + natName(S.nations[own]) : ''}</span>`; }
+  else if (t === 't') { const tw = S.towns[id]; txt = `<b>${tw.name}</b> · ${natName(S.nations[tw.nation])}<br><span class="muted">인구 ${Math.round(tw.pop).toLocaleString()}</span>`; }
+  else if (t === 'h') { const h = S.heroes[id]; txt = `★ <b>${h.name}</b>${h.epithet ? ', ' + h.epithet : ''}<br><span class="muted">${h.quest ? ({ learn: '마법을 찾아', hunt: '괴수를 쫓아', explore: '탐험 중', pilgrim: '불멸자를 찾아', lift: '저주를 풀러', return: '돌아가는 길', hermit: '은자를 찾아' }[h.quest.kind] || '') : ''}</span>`; }
+  else if (t === 'b') { const b = S.beasts[id]; txt = `◆ <b>${b.name}</b>${b.dormant ? ' (잠듦)' : ''}`; }
+  else if (t === 'w') { const h = S.hordes[id]; txt = `▲ <b>${h.name} ${h.kind}</b><br><span class="muted">${Math.round(h.size)} · 부락 ${h.camps.length}곳${h.master ? ' · 주인을 섬김' : ''}</span>`; }
+  else if (t === 'x') { const s = S.sites[id]; txt = `✦ <b>${s.name}</b> · ${s.kind}`; }
+  else if (t === 'n') { txt = natName(S.nations[id]); }
+  else if (t === 'q') { const it = S.items[id]; txt = `◆ <b>${it.name}</b> · ${it.kind}<br><span class="muted">${{ n: '나라의 보물고', h: '영웅의 손', site: '성소에 잠듦', lost: '잃어버림' }[it.holder.t] || ''}</span>`; }
+  tip.innerHTML = txt; tip.style.display = 'block';
+  const W2 = $('mapwrap').clientWidth;
+  tip.style.left = Math.min(W2 - 290, px + 14) + 'px'; tip.style.top = (py + 14) + 'px';
+};
+map.onLeave = () => { $('tip').style.display = 'none'; };
+
+function toast(html) { const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = html; $('toasts').appendChild(d); setTimeout(() => d.remove(), 7000); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); }
+G.toast = toast;
+window.addEventListener('nw-load-world', e => { const S = e.detail; if (S.v !== VERSION) return toast('예전 버전에서 만든 세계라 열 수 없습니다.'); loadWorld(S); begin(); toast('AI가 움직인 세계를 열었습니다.'); });
+
+function hookLogs() {
+  if (G.ui.hooked) return; G.ui.hooked = true;
+  const base = G.ui.onLog;
+  G.ui.onLog = (e, k) => {
+    base(e, k);
+    if (e.imp >= 3 && ['god', 'myth', 'civ', 'hero', 'life'].includes(e.cat)) st.toastQ.push(e);
+  };
+  G.ui.onSaga = sg => { sagaArrived(); toast(`📖 새 이야기가 쓰였습니다: 『${sg.title}』 — 「이야기책」에서 읽을 수 있습니다.`); };
+  G.ui.onAge = a => { if (G.S.ages.length > 1) toast(`⏳ ${a.name}${'이'} 열렸습니다.`.replace('대이', '대가')); };
+  G.ui.onMortal = () => { st.speed = 1; syncControls(); toast('첫 지성이 태어났습니다. 이제부터 시간은 느리게 흐릅니다.'); };
+}
+
+function updateHeader() {
+  const S = G.S;
+  $('worldName').textContent = S.worldName ? `${S.worldName.name}` : '이름 없는 행성';
+  $('worldName').title = S.worldName ? `뜻: ${S.worldName.meaning}` : '';
+  $('era').textContent = S.era === 'mortal' ? (currentAge()?.name || '지성의 시대') : { dawn: '태초', descent: '강림의 시대' }[S.era];
+  $('era').title = S.era === 'mortal' ? '지성의 시대 · 백과의 「시대」 탭에서 지나온 시대들을 볼 수 있습니다' : '';
+  $('date').textContent = dateText(S) + (S.era === 'mortal' ? ` · 기술: ${eraName(Math.max(-1, ...S.nations.filter(n => n.fallen == null).map(techTier)))} · 나라 ${S.nations.filter(n => n.fallen == null).length} · 영웅 ${S.heroes.filter(h => h.alive && h.role !== 'ruler').length}` : ` · 생물 ${S.species.filter(s => s.extinct == null).length}종`);
+  $('skytext').innerHTML = skyText();
+  drawSky($('sky'), S);
+}
+
+// 레이어 범례: 색이 무엇을 뜻하는지
+const ICONS = {
+  civ: '■ 수도 · ● 도시 · ▲ 군대 · ● 이주민 · ★ 영웅 · ◆ 괴수 · △ 몬스터 부락(빨강 사악·회색 제 길·초록 선함, 금빛 고리는 주인을 섬김) · ◎ 떠나는 이들',
+  mystic: '● 금빛: 잠들거나 잃어버린 보물 · ✦ 성소와 신비로운 장소(이름이 함께 보임) · ✧ 불멸자의 은거처 · ◆ 괴수(흐린 것은 잠듦) · △ 몬스터 부락 · ▪ 은자 · ○ 찾아낸 숨은 곳',
+};
+function updateKey() {
+  const S = G.S, el = $('layerKey'); if (!S) return;
+  const m = map.mode, sw = c => `<span class="sw" style="background:${c}"></span>`;
+  let h = '';
+  if (m === 'terrain') h = '<b>지형</b> — 땅의 생김새와 생물군계(숲·사막·초원·얼음…)만 보여 줍니다. 파란 선은 강입니다.';
+  else if (m === 'politics') h = '<b>정치</b> — 칠해진 색 하나가 나라 하나입니다. 같은 색이 그 나라의 땅이고, 검은 선은 국경입니다. 색이 없는 땅은 아무도 다스리지 않는 곳입니다.';
+  else if (m === 'species') {
+    const sps = S.species.filter(s => s.sentient && !s.gone && S.towns.some(t => t.ruined == null && t.sp === s.id));
+    h = '<b>종족</b> — 그 땅에 사는 지성 종족의 색입니다.<br>' + sps.map(s => `${sw(`hsl(${speciesHue(s.id)},70%,50%)`)}${s.endonym}족`).join('<br>');
+  } else if (m === 'faith') {
+    const ds = [...new Set(S.nations.filter(n => n.fallen == null && n.faith != null).map(n => S.faiths[n.faith].deity))];
+    h = '<b>신앙</b> — 그 나라 사람들이 섬기는 불멸자의 색입니다. 회색은 섬기는 신이 없는 곳입니다.<br>' + ds.map(d => `${sw(S.imms[d].color)}${S.imms[d].name} (${S.imms[d].title || ''})`).join('<br>');
+  } else if (m === 'moral') h = '<b>선악</b> — 나라의 성향입니다. 파랑은 선(자비·정직·관용·명예), 빨강은 악. 색이 짙을수록 그 성향이 강합니다.<div class="grad" style="background:linear-gradient(90deg,#e63c32,#444,#5aaaff)"></div><div class="ends"><span>사악함</span><span>중립</span><span>성스러움</span></div>';
+  else if (m === 'temp') h = '<b>기온</b> — 한 해 평균 기온입니다.<div class="grad" style="background:linear-gradient(90deg,rgb(0,80,255),rgb(128,140,128),rgb(255,80,0))"></div><div class="ends"><span>-25℃</span><span>2℃</span><span>30℃</span></div>';
+  else if (m === 'precip') h = '<b>강수</b> — 땅에 내리는 비와 눈의 양입니다.<div class="grad" style="background:linear-gradient(90deg,rgb(200,120,60),rgb(100,160,155),rgb(0,200,250))"></div><div class="ends"><span>메마름</span><span>습함</span></div>';
+  else if (m === 'life') h = '<b>생물</b> — 그 지역에 사는 생물의 가짓수(종 다양성)입니다. 밝을수록 여러 생물이 함께 삽니다.<div class="grad" style="background:linear-gradient(90deg,rgb(40,30,60),rgb(240,230,60))"></div><div class="ends"><span>적음</span><span>많음</span></div>';
+  else if (m === 'treasure') {
+    const its = (S.items || []).filter(it => it.destroyed == null), c = k => its.filter(it => it.holder.t === k).length;
+    h = `<b>보물</b> — 세상에 남은 보물 ${its.length}개가 지금 있는 자리입니다. 크기가 클수록 힘이 센 보물입니다.<br>■ 나라의 보물고(수도) ${c('n')} · ★ 영웅이 지닌 것 ${c('h')} · ● 성소에 잠든 것 ${c('site')} · ◌ 잃어버려 묻힌 것 ${c('lost')}<br><span class="muted">누르면 그 보물의 내력을 볼 수 있습니다.</span>`;
+  }
+  else if (m === 'mystic') h = '<b>신비</b> — 불멸자와 마법의 흔적입니다. 보라색 땅은 저주가 걸린 곳, 금빛 땅은 축복을 받은 곳입니다.';
+  el.innerHTML = h;
+  const civ = ['politics', 'species', 'faith', 'moral'].includes(m);
+  $('legend').textContent = civ ? ICONS.civ : m === 'mystic' ? ICONS.mystic : '';
+  $('legend').style.display = $('legend').textContent ? '' : 'none';
+}
+
+// 문명 현황: 세계의 기술과 종족별 군사력
+function updatePanel() {
+  const S = G.S, el = $('civPanel');
+  if (!S || !st.panel || S.era !== 'mortal') { el.innerHTML = ''; return; }
+  const ns = S.nations.filter(n => n.fallen == null);
+  if (!ns.length) { el.innerHTML = ''; return; }
+  const lead = ns.slice().sort((a, b) => techTier(b) - techTier(a) || b.tech.length - a.tech.length)[0];
+  const lost = Object.keys(S.lostTech || {});
+  const races = S.species.filter(s => s.sentient && !s.gone).map(sp => {
+    const ts = S.towns.filter(t => t.ruined == null && t.sp === sp.id); if (!ts.length) return null;
+    const pop = ts.reduce((a, t) => a + t.pop, 0);
+    const mine = ns.filter(n => n.towns.some(id => S.towns[id].sp === sp.id));
+    let mil = 0, w = 0, tier = -1;
+    for (const n of mine) { const k = n.towns.filter(id => S.towns[id].sp === sp.id).length; mil += milPower(n) * k; w += k; tier = Math.max(tier, techTier(n)); }
+    mil = w ? mil / w : 1;
+    const soldiers = Math.round(pop * 0.08);
+    return { sp, pop, soldiers, mil, power: soldiers * mil, tier };
+  }).filter(Boolean).sort((a, b) => b.power - a.power);
+  const max = Math.max(1, ...races.map(r => r.power));
+  const fmt = v => v >= 1e6 ? (v / 1e6).toFixed(1) + '백만' : v >= 1e4 ? Math.round(v / 1e4) + '만' : Math.round(v).toLocaleString();
+  const topN = ns.slice().sort((a, b) => techTier(b) - techTier(a) || b.tech.length - a.tech.length).slice(0, 5);
+  const recent = [];
+  for (let k = S.chron.length - 1; k >= 0 && recent.length < 3; k--) { const e = S.chron[k]; if (S.year - e.y > 80) break; if (/처음으로 「|다시 찾아냈다|잊힌 기술이 되었다|암흑기/.test(e.text)) recent.push(e); }
+  el.innerHTML = `<h4>과학기술</h4>
+    <div>세계에서 가장 앞선 문명: <span class="era">${eraName(techTier(lead))}</span> — ${lead.name}</div>
+    ${topN.map(n => `<div class="muted">· ${n.name} <span class="era">${eraName(techTier(n))}</span> 기술 ${n.tech.length}개 · 교역 상대 ${n.partners || 0}${n.techRun > 60 ? ' · 궤도에 오름' : ''}</div>`).join('')}
+    ${recent.length ? `<div style="margin-top:4px">${recent.map(e => `<div class="muted">${yearText(e.y)}: ${plain(e.text).slice(0, 60)}</div>`).join('')}</div>` : ''}
+    ${lost.length ? `<div class="muted">잊힌 기술 ${lost.length}: ${lost.slice(0, 4).map(k => TECH[k].name).join(', ')}${lost.length > 4 ? '…' : ''}</div>` : ''}
+    <h4 style="margin-top:7px">종족별 군사력 <span class="muted">(병력 × 군사 기술)</span></h4>
+    ${races.map(r => `<div class="race"><span style="color:hsl(${speciesHue(r.sp.id)},70%,65%)">■</span> ${r.sp.endonym}족 <span class="era">${eraName(r.tier)}</span><br><span class="muted">병력 ${fmt(r.soldiers)} · 군사 기술 ×${r.mil.toFixed(1)}</span><div class="bar"><i style="left:0;width:${r.power / max * 100}%;background:hsl(${speciesHue(r.sp.id)},70%,55%)"></i></div></div>`).join('')}`;
+}
+
+let frameN = 0;
+function frame(now) {
+  const dt = Math.min(0.25, (now - st.last) / 1000); st.last = now;
+  if (G.S && st.playing) {
+    const rate = G.S.era === 'mortal' ? SPEEDS[st.speed].m : SPEEDS[st.speed].a;
+    st.acc += dt * rate;
+    const t0 = performance.now();
+    while (st.acc >= 1) {
+      const wasMortal = G.S.era === 'mortal';
+      step(); st.acc -= 1;
+      if (!wasMortal && G.S.era === 'mortal') { st.acc = 0; break; }
+      if (performance.now() - t0 > 40) { st.acc = Math.min(st.acc, 1); break; }
+    }
+    map.alpha = G.S.era === 'mortal' ? Math.min(1, st.acc) : 1;
+  } else map.alpha = 1;
+  if (G.S) {
+    map.draw();
+    if (frameN % 120 === 0) updateKey();
+    if (frameN % 60 === 30) updatePanel();
+    if (frameN++ % 15 === 0) { updateHeader(); renderChron(); if (document.getElementById('tab-codex').classList.contains('on') && frameN % 60 === 1) renderCodex(); }
+    if (st.toastQ.length && now - st.lastToast > 1800) { const e = st.toastQ.shift(); st.lastToast = now; toast(linkify(e.text)); if (st.toastQ.length > 4) st.toastQ.splice(0, st.toastQ.length - 4); }
+    if (Date.now() - st.lastSave > 90000) { st.lastSave = Date.now(); saveWorld('auto').catch(() => {}); }
+  }
+  requestAnimationFrame(frame);
+}
+
+function begin() {
+  $('startDlg').hidden = true;
+  hookLogs();
+  map.fitted = false; map.fit();
+  G.flags.terrain = G.flags.politics = true;
+  st.playing = true; st.speed = 1; syncControls();
+  updateHeader(); renderChron(true); updateKey(); ui.seenSagas = new Set((G.S.sagas || []).map(s => s.id)); renderSagas();
+  window.__sim = { G, step, inspect };
+}
+
+function create(seed) {
+  $('loadMsg').textContent = '행성을 빚는 중…';
+  setTimeout(() => { newWorld(seed); begin(); }, 30);
+}
+
+$('btnGuide').onclick = () => openGuide();
+$('btnCreate').onclick = () => create($('seedIn').value.trim() || randSeed());
+$('btnContinue').onclick = async () => { const S = await loadSlot('auto'); if (S) { $('loadMsg').textContent = '불러오는 중…'; setTimeout(() => { loadWorld(S); begin(); }, 30); } };
+$('btnNew').onclick = () => { st.playing = false; syncControls(); $('seedIn').value = randSeed(); $('startDlg').hidden = false; checkContinue(); };
+$('btnSave').onclick = async () => { try { const n = await saveWorld('auto'); toast(`저장했습니다 (${(n / 1048576).toFixed(1)}MB)`); } catch (e) { toast('저장하지 못했습니다: ' + e.message); } };
+$('btnExport').onclick = () => exportFile();
+$('btnImport').onclick = async () => { const S = await importFile(); if (S && S.seed != null && S.v !== VERSION) toast('예전 버전에서 만든 세계라 열 수 없습니다.'); else if (S && S.seed != null) { loadWorld(S); begin(); toast('세계를 불러왔습니다.'); } else if (S !== null) toast('파일을 읽지 못했습니다.'); };
+window.addEventListener('resize', () => map.fit());
+window.addEventListener('beforeunload', () => { if (G.S) saveWorld('auto').catch(() => {}); });
+
+function randSeed() { const a = ['새벽', '바람', '별', '물결', '불꽃', '뿌리', '노래', '거울', '안개', '서리']; return a[Math.floor(Math.random() * a.length)] + '-' + Math.floor(Math.random() * 9000 + 1000); }
+async function checkContinue() {
+  try { const S = await loadSlot('auto'); if (S && S.v === VERSION) { $('btnContinue').hidden = false; $('btnContinue').textContent = `이어서 보기 (${S.seed}, ${S.mortalStart != null ? '지성력 ' + (S.year - S.mortalStart + 1) + '년' : '태초'})`; } } catch { }
+}
+$('seedIn').value = randSeed();
+checkContinue();
+map.fit();
+requestAnimationFrame(frame);

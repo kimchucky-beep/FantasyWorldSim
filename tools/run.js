@@ -1,0 +1,16 @@
+import { G } from '../src/state.js';
+import { newWorld, step } from '../src/sim.js';
+import { plain, CATS } from '../src/chron.js';
+import { yearText } from '../src/state.js';
+const seed = process.argv[2] || 'test'; const years = +process.argv[3] || 200; const minImp = +process.argv[4] || 2;
+const t0 = Date.now();
+newWorld(seed);
+let guard = 0;
+while (G.S.era !== 'mortal' && guard++ < 400) step();
+console.log('ancient done', G.S.tick, 'ticks', Date.now() - t0, 'ms');
+const t1 = Date.now();
+for (let i = 0; i < years * 12; i++) step();
+console.log('mortal', years, 'yrs', Date.now() - t1, 'ms');
+for (const e of G.S.chron) if (e.imp >= minImp) console.log(`[${yearText(e.y)}][${CATS[e.cat]}] ${plain(e.text)}`);
+const S = G.S;
+console.log('species', S.species.length, 'alive', S.species.filter(s => s.extinct == null).length, 'nations', S.nations.filter(n => n.fallen == null).length, '/', S.nations.length, 'towns', S.towns.filter(t => t.ruined == null).length, 'heroes', S.heroes.filter(h => h.alive).length, 'chron', S.chron.length);
