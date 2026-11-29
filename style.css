@@ -157,3 +157,6 @@ a.ref:hover { color: #fff3c8; }
 .pl-log { font-size: 12px; margin: 2px 0; line-height: 1.5; }
 .pl-intro .row, #advPlayer .row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .pl-intro select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font: inherit; max-width: 100%; }
+
+#musicVol { width: 70px; vertical-align: middle; accent-color: var(--gold); }
+#btnMusic.on { color: var(--gold); border-color: #6a5a30; }

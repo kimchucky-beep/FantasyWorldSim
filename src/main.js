@@ -4,6 +4,7 @@ import { newWorld, loadWorld, step } from './sim.js';
 import { MapView, LAYERS, drawSky, speciesHue } from './render.js';
 import { initUI, renderChron, renderCodex, inspect, skyText, linkify, ui, sagaArrived, renderSagas, openGuide, showTab, renderAdventure } from './ui.js';
 import { choosePlayer, playerAct, renderPlayer, playerWait } from './character.js';
+import { toggleMusic, setMood, moodFor, musicOn, moodName, setVolume } from './music.js';
 import { worldName, featLabel, natName, placeOf, plain } from './chron.js';
 import { BIOMES } from './planet.js';
 import { saveWorld, loadSlot, exportFile, importFile } from './save.js';
@@ -190,6 +191,7 @@ function frame(now) {
     }
     map.draw();
     if (frameN % 120 === 0) updateKey();
+    if (frameN % 90 === 45 && musicOn()) { setMood(moodFor(G.S)); syncMusic(); }
     if (frameN % 60 === 30) updatePanel();
     if (frameN++ % 15 === 0) { updateHeader(); renderChron(); if (document.getElementById('tab-codex').classList.contains('on') && frameN % 60 === 1) renderCodex(); }
     if (st.toastQ.length && now - st.lastToast > 1800) { const e = st.toastQ.shift(); st.lastToast = now; toast(linkify(e.text)); if (st.toastQ.length > 4) st.toastQ.splice(0, st.toastQ.length - 4); }
@@ -214,6 +216,11 @@ function create(seed) {
 }
 
 $('btnGuide').onclick = () => openGuide();
+// 배경음악: 누르면 켜고 끈다(브라우저는 누르기 전에는 소리를 낼 수 없다). 소리 크기는 기억한다
+function syncMusic() { $('btnMusic').textContent = musicOn() ? `♪ ${moodName()}` : '♪ 음악'; $('btnMusic').classList.toggle('on', musicOn()); }
+try { const v = localStorage.getItem('nw_vol'); if (v != null) { $('musicVol').value = v; setVolume(v / 100); } else setVolume(0.5); } catch { setVolume(0.5); }
+$('btnMusic').onclick = () => { toggleMusic(moodFor(G.S)); syncMusic(); };
+$('musicVol').oninput = e => { setVolume(e.target.value / 100); try { localStorage.setItem('nw_vol', e.target.value); } catch { } };
 // 모험가 모드
 G.hooks.choosePlayer = choosePlayer; G.hooks.playerAct = playerAct; G.hooks.renderPlayer = renderPlayer;
 G.hooks.showTab = showTab; G.hooks.renderAdventure = renderAdventure;
