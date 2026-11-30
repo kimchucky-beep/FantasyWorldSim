@@ -20,7 +20,7 @@ export async function openStorySettings() {
   if (!dlg) { dlg = document.createElement('div'); dlg.id = 'llmDlg'; dlg.className = 'dlg'; document.body.appendChild(dlg); dlg.addEventListener('click', e => { if (e.target === dlg) dlg.hidden = true; }); }
   dlg.hidden = false;
   dlg.innerHTML = '<div class="dlgbox llmbox"><p class="muted">연결 상태를 살피는 중…</p></div>';
-  const S = await refreshStatus();
+  const S = await refreshStatus(true);
   if (!S) { dlg.innerHTML = `<div class="dlgbox llmbox"><h1>이야기꾼</h1><p>게임 서버에 닿지 못했습니다. 이야기꾼은 <code>python tools/serve.py 8150</code>으로 연 게임에서만 쓸 수 있습니다.</p><div class="row"><button id="llmClose">닫기</button></div></div>`; dlg.querySelector('#llmClose').onclick = () => dlg.hidden = true; return; }
   render(dlg, S);
 }

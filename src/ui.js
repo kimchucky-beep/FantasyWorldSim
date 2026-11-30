@@ -214,7 +214,9 @@ function worldMeta() {
   const S = G.S; if (!S) return null;
   return { seed: S.seed, world: S.worldName ? S.worldName.name : '이름 없는 행성', year: yearText(S.year), mortalYear: S.mortalStart != null && S.year >= S.mortalStart ? S.year - S.mortalStart + 1 : null, era: S.era, nations: S.nations.filter(n => n.fallen == null).length, heroes: S.heroes.filter(h => h.alive).length, at: Date.now() };
 }
-setInterval(() => { const m = worldMeta(); if (m) fetch('api/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) }).catch(() => {}); }, 15000);
+// 게임 서버가 있을 때만 15초마다 알린다. 서버 없이 열렸으면(GitHub Pages 등) 한 번 실패한 뒤 멈춘다.
+let noServer = false;
+setInterval(() => { const m = worldMeta(); if (m && !noServer) fetch('api/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) }).then(r => { if (r.status === 404 || r.status === 405 || r.status === 501) noServer = true; }).catch(() => { noServer = true; }); }, 15000);
 async function sendToAI() {
   try {
     const S = G.S; S.rngState = G.rng.s;

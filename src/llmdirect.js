@@ -37,14 +37,15 @@ async function ollamaTags(url) {
   } catch { return null; }
 }
 
-export async function directStatus() {
+// probeOllama: 설정 창을 열었을 때나 Ollama를 고른 때만 찾아본다(그 밖에는 콘솔에 연결 거부가 쌓이지 않게).
+export async function directStatus(probeOllama = false) {
   const c = load(), out = {};
   for (const [p, info] of Object.entries(PROVIDERS)) {
     const s = { name: info.name, kind: info.kind, models: [...(info.models || [])], defaultModel: info.model || '', ready: true, why: '' };
     if (info.kind === 'cli') { s.ready = false; s.why = info.why; }
     else if (info.kind === 'api') { s.ready = !!c.keys[p]; s.why = s.ready ? '' : 'API 키를 넣으세요 (이 브라우저에만 저장됩니다)'; s.keySource = c.keys[p] ? '이 브라우저' : ''; }
     else if (p === 'ollama') {
-      const tags = await ollamaTags(c.ollamaUrl);
+      const tags = (probeOllama || c.provider === 'ollama') ? await ollamaTags(c.ollamaUrl) : null;
       if (tags == null) { s.ready = false; s.why = `Ollama에 닿지 못했습니다. 켜져 있는지, 그리고 OLLAMA_ORIGINS에 이 페이지 주소를 허락했는지 확인하세요 (${c.ollamaUrl})`; }
       else { s.models = tags; s.defaultModel = tags[0] || ''; s.why = tags.length ? '' : '받아 둔 모델이 없습니다 (예: ollama pull qwen2.5:14b)'; }
     }
@@ -66,7 +67,7 @@ export async function directConfig(body) {
     if (v === '-') delete c.keys[p]; else if (v) c.keys[p] = String(v).trim();
   }
   save(c);
-  return directStatus();
+  return directStatus(true);
 }
 
 async function postJSON(url, body, headers, timeoutMs = 180000) {

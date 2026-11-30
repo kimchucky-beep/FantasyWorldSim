@@ -21,9 +21,10 @@ async function server(path, body) {
   const j = await r.json(); if (!j || typeof j !== 'object') throw new Error('json');
   return j;
 }
-export async function refreshStatus() {
-  try { st.status = await server('status'); st.direct = false; }
-  catch { try { st.status = await directStatus(); st.direct = true; } catch { st.status = null; } }
+export async function refreshStatus(probe = false) {
+  // 서버가 없다고 한 번 확인되면 다시 두드리지 않는다
+  if (!st.direct) { try { st.status = await server('status'); st.direct = false; G.hooks.storyStatus && G.hooks.storyStatus(); return st.status; } catch { st.direct = true; } }
+  try { st.status = await directStatus(probe); } catch { st.status = null; }
   G.hooks.storyStatus && G.hooks.storyStatus();
   return st.status;
 }
