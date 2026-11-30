@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BESTIARY } from '../src/monsters.js';
-import { KINDS } from '../src/hordes.js';
+import { KINDS, RISE } from '../src/hordes.js';
 import { DOMAINS, ROLES } from '../src/data.js';
 import { ARCH } from '../src/races.js';
 import { ITEM_KINDS, BOONS } from '../src/treasure.js';
@@ -33,6 +33,11 @@ for (const h of KINDS) add('hordes', h.n, `${h.desc} 한 마리가 아니라 서
 for (const d of DOMAINS) add('immortals', d.name, `${d.titles.join(', ')}. ${d.concepts.join(', ')}의 영역. 얼굴을 또렷이 드러내지 않는 신적인 형상.`, {}, d.key);
 add('creator', '세상을 지은 이', '형체를 짐작할 수 없는 빛과 원. 여러 겹의 빛나는 동심원 한가운데 세계를 낳는 빛.', {}, 'creator');
 for (const [key, a] of Object.entries(ARCH)) add('heroes', a.name, `${a.lands}에 사는 지적 종족의 실루엣 위주 흉상. ${a.skill}. ${a.looks}.`, {}, key);
+for (const [kind, rise] of Object.entries(RISE)) {
+  const source = KINDS.find(k => k.n === kind);
+  if (!source) throw new Error(`몬스터 겨레 설명 없음: ${kind}`);
+  add('heroes', rise.race, `${source.desc} ${rise.way}. 괴수가 아닌 이 겨레의 사람을 가슴 위 흉상으로.`, { habitat: source.h, alignment: source.al });
+}
 for (const item of ITEM_KINDS) add('items', item.kind, `${item.kind} 형태의 고대 판타지 보물. ${item.boons.map(k => BOONS[k]?.say).filter(Boolean).slice(0, 3).join(' ')}`);
 for (const [name, info] of Object.entries(MYST_INFO)) add('mysteries', name, info.desc);
 for (const [name, desc] of Object.entries(SHRINE_DESC)) add('shrines', name, desc);

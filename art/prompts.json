@@ -553,6 +553,46 @@
   },
   {
     "group": "beasts",
+    "key": "ub9acuce58",
+    "name": "리치",
+    "desc": "죽음을 피하려 제 영혼을 상자에 가둔 옛 마법사. 살은 오래전에 썩었지만 눈구멍의 푸른 불은 꺼지지 않는다. 그 상자를 부수지 않는 한 몇 번이고 되살아난다.",
+    "habitat": "ruin",
+    "file": "art/beasts/ub9acuce58.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uace0ub974uace4",
+    "name": "고르곤",
+    "desc": "머리칼 대신 살아 있는 뱀이 꿈틀대는 여인. 그 눈을 마주한 이는 그 자리에서 돌이 된다. 그 굴 앞에는 놀란 얼굴의 석상이 늘어서 있다.",
+    "habitat": "ruin",
+    "file": "art/beasts/uace0ub974uace4.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ucf08ud53c",
+    "name": "켈피",
+    "desc": "물가에 나타나는 아름다운 검은 말. 올라탄 이는 내리지 못하고, 말은 그대로 물속 깊이 들어간다. 갈기에서 늘 물이 떨어진다.",
+    "habitat": "swamp",
+    "file": "art/beasts/ucf08ud53c.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "ubc34uc2dc",
+    "name": "밴시",
+    "desc": "머리를 풀어헤친 창백한 여인의 넋. 그 곡소리가 들린 집에서는 머지않아 누군가 죽는다.",
+    "habitat": "ruin",
+    "file": "art/beasts/ubc34uc2dc.webp"
+  },
+  {
+    "group": "beasts",
+    "key": "uc6ecub514uace0",
+    "name": "웬디고",
+    "desc": "굶주림이 사람의 몸을 비틀어 만든 것. 사슴뿔이 돋은 해골 같은 얼굴로 눈보라 속을 헤매며, 먹을수록 더 배고파진다.",
+    "habitat": "cold",
+    "file": "art/beasts/uc6ecub514uace0.webp"
+  },
+  {
+    "group": "beasts",
     "key": "uc774ub07c-uac70uc778",
     "name": "이끼 거인",
     "desc": "수백 년 동안 앉아 있어 몸 위로 숲이 자랐다. 일어서면 숲이 같이 일어선다.",
@@ -1210,10 +1250,202 @@
   },
   {
     "group": "heroes",
+    "key": "gnome",
+    "name": "재주의 일족",
+    "desc": "언덕 속 굴과 숲 가장자리에 사는 지적 종족의 실루엣 위주 흉상. 태엽 장치, 환영 마법, 보석 세공. 작고 재빠르며 무엇이든 뜯어보고 다시 맞춰 보아야 직성이 풀린다. 싸움보다 꾀로 이긴다.",
+    "file": "art/heroes/gnome.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "shade",
+    "name": "그늘의 일족",
+    "desc": "빛이 닿지 않는 깊은 굴과 지하의 도시에 사는 지적 종족의 실루엣 위주 흉상. 어둠의 마법, 독, 거미 길들이기. 아름답고 오래 살지만, 서로를 믿지 않는다. 지상의 숲의 일족을 오래된 원수로 여긴다.",
+    "file": "art/heroes/shade.webp"
+  },
+  {
+    "group": "heroes",
     "key": "grave",
     "name": "무덤의 일족",
     "desc": "춥고 그늘진 땅에 사는 지적 종족의 실루엣 위주 흉상. 죽음의 마법, 기다리기. 말이 적고 웃지 않는다. 다른 종족들은 그들을 두려워한다.",
     "file": "art/heroes/grave.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "uace0ube14ub9b0",
+    "name": "고블린",
+    "desc": "무릎까지 오는 키에 귀가 뾰족한 초록 피부의 무리. 혼자서는 겁이 많지만, 떼를 지으면 무엇이든 훔치고 불태운다. 가장 꾀 많은 이를 왕으로 세운 동굴 왕국. 괴수가 아닌 이 겨레의 사람을 가슴 위 흉상으로.",
+    "habitat": [
+      "forest",
+      "mountain",
+      "cave",
+      "land"
+    ],
+    "alignment": -0.5,
+    "file": "art/heroes/uace0ube14ub9b0.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "ud649uace0ube14ub9b0",
+    "name": "홉고블린",
+    "desc": "고블린보다 크고 규율이 엄하다. 줄을 맞춰 행군하고, 쇠를 다룰 줄 안다. 서열과 규율로 다스리는 군대의 나라. 괴수가 아닌 이 겨레의 사람을 가슴 위 흉상으로.",
+    "habitat": [
+      "mountain",
+      "land"
+    ],
+    "alignment": -0.4,
+    "file": "art/heroes/ud649uace0ube14ub9b0.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "ucf54ubcfcud2b8",
+    "name": "코볼트",
+    "desc": "비늘 덮인 개 머리의 작은 족속. 굴을 파고 함정을 놓는 솜씨가 뛰어나며, 용을 섬기기를 좋아한다. 굴을 파고 용을 섬기는 광산 부족. 괴수가 아닌 이 겨레의 사람을 가슴 위 흉상으로.",
+    "habitat": [
+      "cave",
+      "mountain"
+    ],
+    "alignment": -0.2,
+    "file": "art/heroes/ucf54ubcfcud2b8.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "ub3c4ub9c8ubc40-uc778uac04",
+    "name": "도마뱀 인간",
+    "desc": "늪에 사는 비늘 족속. 차갑고 셈이 밝아, 자기 늪을 건드리지 않는 한 누구와도 다투지 않는다. 늪 한가운데 옛 신전을 둔 사제들의 나라. 괴수가 아닌 이 겨레의 사람을 가슴 위 흉상으로.",
+    "habitat": [
+      "swamp",
+      "land"
+    ],
+    "alignment": 0,
+    "file": "art/heroes/ub3c4ub9c8ubc40-uc778uac04.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "ubc40-uc778uac04",
+    "name": "뱀 인간",
+    "desc": "뱀의 꼬리와 사람의 팔. 옛 주문을 기억하고, 무너진 신전에 모여 잊힌 신을 섬긴다. 무너진 신전에서 잊힌 신을 섬기는 사제 왕의 나라. 괴수가 아닌 이 겨레의 사람을 가슴 위 흉상으로.",
+    "habitat": [
+      "desert",
+      "swamp",
+      "land"
+    ],
+    "alignment": -0.3,
+    "file": "art/heroes/ubc40-uc778uac04.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "ucf04ud0c0uc6b0ub85cuc2a4",
+    "name": "켄타우로스",
+    "desc": "허리 위는 사람, 아래는 말. 넓은 들을 달리며 별을 읽고 활을 쏜다. 자유를 해치는 자를 가장 미워한다. 별을 읽으며 초원을 달리는 유목 부족. 괴수가 아닌 이 겨레의 사람을 가슴 위 흉상으로.",
+    "habitat": [
+      "land"
+    ],
+    "alignment": 0.4,
+    "file": "art/heroes/ucf04ud0c0uc6b0ub85cuc2a4.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "ubbf8ub178ud0c0uc6b0ub85cuc2a4",
+    "name": "미노타우로스",
+    "desc": "황소 머리의 전사들. 미로처럼 얽힌 협곡을 제 땅으로 삼고, 들어온 자를 놓아주지 않는다. 미궁을 심장으로 삼은 전사들의 도시. 괴수가 아닌 이 겨레의 사람을 가슴 위 흉상으로.",
+    "habitat": [
+      "mountain",
+      "land"
+    ],
+    "alignment": -0.4,
+    "file": "art/heroes/ubbf8ub178ud0c0uc6b0ub85cuc2a4.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "uc678ub208-uac70uc778",
+    "name": "외눈 거인",
+    "desc": "이마에 눈이 하나뿐인 거인들. 대장간 불을 꺼뜨리지 않으며, 양을 치고 바위를 던진다. 대장간 불을 지키는 거인 씨족의 나라. 괴수가 아닌 이 겨레의 사람을 가슴 위 흉상으로.",
+    "habitat": [
+      "mountain"
+    ],
+    "alignment": -0.2,
+    "file": "art/heroes/uc678ub208-uac70uc778.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "uc11cub9ac-uac70uc778",
+    "name": "서리 거인",
+    "desc": "얼음 수염을 늘어뜨린 거인 씨족. 긴 겨울이 오면 산에서 내려와 남쪽 땅을 노린다. 얼음 궁정에 모인 거인 씨족의 나라. 괴수가 아닌 이 겨레의 사람을 가슴 위 흉상으로.",
+    "habitat": [
+      "cold",
+      "mountain"
+    ],
+    "alignment": -0.4,
+    "file": "art/heroes/uc11cub9ac-uac70uc778.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "ud558ud53c",
+    "name": "하피",
+    "desc": "여자의 얼굴에 맹금의 발톱. 벼랑 둥지에서 내려와 먹을 것을 채어 가고, 남은 것은 더럽힌다. 벼랑 둥지마다 깃발을 꽂은 둥지 부족. 괴수가 아닌 이 겨레의 사람을 가슴 위 흉상으로.",
+    "habitat": [
+      "mountain",
+      "sky"
+    ],
+    "alignment": -0.5,
+    "file": "art/heroes/ud558ud53c.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "uc0acud2f0ub85cuc2a4",
+    "name": "사티로스",
+    "desc": "염소의 다리와 뿔. 피리와 술과 춤을 사랑해, 그들이 머무는 숲에서는 밤새 노랫소리가 난다. 노래와 축제로 다스리는 숲의 부족. 괴수가 아닌 이 겨레의 사람을 가슴 위 흉상으로.",
+    "habitat": [
+      "forest"
+    ],
+    "alignment": 0.1,
+    "file": "art/heroes/uc0acud2f0ub85cuc2a4.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "uc232-uc694uc815",
+    "name": "숲 요정",
+    "desc": "손바닥만 한 빛나는 날개의 족속. 길 잃은 이를 숲 밖으로 이끌기도, 나무를 해친 이를 영영 헤매게 하기도 한다. 숲마다 작은 궁정을 둔 요정들의 연맹. 괴수가 아닌 이 겨레의 사람을 가슴 위 흉상으로.",
+    "habitat": [
+      "forest"
+    ],
+    "alignment": 0.6,
+    "file": "art/heroes/uc232-uc694uc815.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "ub291ub300-uc778uac04",
+    "name": "늑대 인간",
+    "desc": "낮에는 사람과 다를 바 없지만, 세 달 중 가장 큰 달이 차면 짐승이 된다. 물린 이는 그들의 무리가 된다. 가장 큰 달을 섬기는 무리 부족. 괴수가 아닌 이 겨레의 사람을 가슴 위 흉상으로.",
+    "habitat": [
+      "forest",
+      "cold"
+    ],
+    "alignment": -0.5,
+    "file": "art/heroes/ub291ub300-uc778uac04.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "uac70ubbf8-uc871",
+    "name": "거미 족",
+    "desc": "사람의 윗몸에 거미의 다리. 동굴마다 실을 쳐 왕국을 엮고, 잡힌 이는 고치 속에서 오래 잠든다. 여왕이 실을 쳐 다스리는 지하 왕국. 괴수가 아닌 이 겨레의 사람을 가슴 위 흉상으로.",
+    "habitat": [
+      "cave",
+      "forest"
+    ],
+    "alignment": -0.6,
+    "file": "art/heroes/uac70ubbf8-uc871.webp"
+  },
+  {
+    "group": "heroes",
+    "key": "uc778uc5b4",
+    "name": "인어",
+    "desc": "물고기 꼬리에 사람의 몸. 산호 사이에 부락을 짓고, 난파한 이들을 이따금 바닷가로 밀어 보낸다. 산호 궁전을 둔 바닷가의 왕국. 괴수가 아닌 이 겨레의 사람을 가슴 위 흉상으로.",
+    "habitat": [
+      "sea"
+    ],
+    "alignment": 0.3,
+    "file": "art/heroes/uc778uc5b4.webp"
   },
   {
     "group": "items",
