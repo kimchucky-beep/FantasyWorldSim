@@ -44,6 +44,8 @@ export function playerWait(stepFn, done) {
   const S = G.S, from = S.chron.length, until = S.year + (h.unit ? 30 : 1);
   const tick = () => {
     for (let i = 0; i < 24; i++) {
+      // 기다리는 사이 다른 세계로 바뀌었으면 멈춘다(새 세계를 대신 흘려 보내지 않게)
+      if (G.S !== S) { done && done(); return; }
       stepFn();
       const mine = S.chron.slice(from).some(e => e.refs.includes('h:' + h.id) && e.imp >= 2);
       const u = h.unit ? S.units.find(x => x.id === h.unit && !x.done) : null, busy = u && u.quest?.kind !== 'return';

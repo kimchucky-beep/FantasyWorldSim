@@ -1,6 +1,7 @@
 // 시작과 시간의 고리
 import { G, dateText, VERSION, yearText } from './state.js';
 import { newWorld, loadWorld, step } from './sim.js';
+import { checkWorld } from './worldcheck.js';
 import { MapView, LAYERS, drawSky, speciesHue } from './render.js';
 import { initUI, renderChron, renderCodex, inspect, skyText, linkify, ui, sagaArrived, renderSagas, openGuide, showTab, renderAdventure } from './ui.js';
 import { choosePlayer, playerAct, renderPlayer, playerWait } from './character.js';
@@ -66,15 +67,17 @@ map.onHover = (px, py) => {
   const ref = map.pick(px, py), tip = $('tip');
   if (!ref) { tip.style.display = 'none'; return; }
   const [t, id] = ref.split(':'); const S = G.S;
+  // 이름은 가져온 세계에서 올 수 있으므로 HTML로 넣기 전에 이스케이프한다
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let txt = '';
-  if (t === 'g') { const r = G.P.regions[id]; if (!r) return; const own = S.owner[id]; txt = `${plain(placeOf(+id))}<br><span class="muted">${BIOMES[r.biome].name} · ${r.temp.toFixed(0)}℃${own >= 0 ? ' · ' + natName(S.nations[own]) : ''}</span>`; }
-  else if (t === 't') { const tw = S.towns[id]; txt = `<b>${tw.name}</b>${tw.meaning ? ` <span class="muted">「${tw.meaning}」</span>` : ''} · ${natName(S.nations[tw.nation])}<br><span class="muted">인구 ${Math.round(tw.pop).toLocaleString()}</span>`; }
-  else if (t === 'h') { const h = S.heroes[id]; txt = `★ <b>${h.name}</b>${h.epithet ? ', ' + h.epithet : ''}<br><span class="muted">${h.quest ? ({ learn: '마법을 찾아', hunt: '괴수를 쫓아', explore: '탐험 중', pilgrim: '불멸자를 찾아', lift: '저주를 풀러', return: '돌아가는 길', hermit: '은자를 찾아' }[h.quest.kind] || '') : ''}</span>`; }
-  else if (t === 'b') { const b = S.beasts[id]; txt = `◆ <b>${b.name}</b>${b.dormant ? ' (잠듦)' : ''}`; }
-  else if (t === 'w') { const h = S.hordes[id]; txt = `▲ <b>${h.name} ${h.kind}</b><br><span class="muted">${Math.round(h.size)} · 부락 ${h.camps.length}곳${h.master ? ' · 주인을 섬김' : ''}</span>`; }
-  else if (t === 'x') { const s = S.sites[id]; txt = `✦ <b>${s.name}</b> · ${s.kind}`; }
-  else if (t === 'n') { const nn = S.nations[id]; txt = `${nn.name}${nn.meaning ? ` <span class="muted">「${nn.meaning}」</span>` : ''}`; }
-  else if (t === 'q') { const it = S.items[id]; txt = `◆ <b>${it.name}</b> · ${it.kind}<br><span class="muted">${{ n: '나라의 보물고', h: '영웅의 손', site: '성소에 잠듦', lost: '잃어버림' }[it.holder.t] || ''}</span>`; }
+  if (t === 'g') { const r = G.P.regions[id]; if (!r) return; const own = S.owner[id]; txt = `${e(plain(placeOf(+id)))}<br><span class="muted">${e(BIOMES[r.biome].name)} · ${e(r.temp.toFixed(0))}℃${own >= 0 ? ' · ' + e(natName(S.nations[own])) : ''}</span>`; }
+  else if (t === 't') { const tw = S.towns[id]; txt = `<b>${e(tw.name)}</b>${tw.meaning ? ` <span class="muted">「${e(tw.meaning)}」</span>` : ''} · ${e(natName(S.nations[tw.nation]))}<br><span class="muted">인구 ${e(Math.round(tw.pop).toLocaleString())}</span>`; }
+  else if (t === 'h') { const h = S.heroes[id]; txt = `★ <b>${e(h.name)}</b>${h.epithet ? ', ' + e(h.epithet) : ''}<br><span class="muted">${h.quest ? ({ learn: '마법을 찾아', hunt: '괴수를 쫓아', explore: '탐험 중', pilgrim: '불멸자를 찾아', lift: '저주를 풀러', return: '돌아가는 길', hermit: '은자를 찾아' }[h.quest.kind] || '') : ''}</span>`; }
+  else if (t === 'b') { const b = S.beasts[id]; txt = `◆ <b>${e(b.name)}</b>${b.dormant ? ' (잠듦)' : ''}`; }
+  else if (t === 'w') { const h = S.hordes[id]; txt = `▲ <b>${e(h.name)} ${e(h.kind)}</b><br><span class="muted">${e(Math.round(h.size))} · 부락 ${e(h.camps.length)}곳${h.master ? ' · 주인을 섬김' : ''}</span>`; }
+  else if (t === 'x') { const s = S.sites[id]; txt = `✦ <b>${e(s.name)}</b> · ${e(s.kind)}`; }
+  else if (t === 'n') { const nn = S.nations[id]; txt = `${e(nn.name)}${nn.meaning ? ` <span class="muted">「${e(nn.meaning)}」</span>` : ''}`; }
+  else if (t === 'q') { const it = S.items[id]; txt = `◆ <b>${e(it.name)}</b> · ${e(it.kind)}<br><span class="muted">${{ n: '나라의 보물고', h: '영웅의 손', site: '성소에 잠듦', lost: '잃어버림' }[it.holder.t] || ''}</span>`; }
   tip.innerHTML = txt; tip.style.display = 'block';
   const W2 = $('mapwrap').clientWidth;
   tip.style.left = Math.min(W2 - 290, px + 14) + 'px'; tip.style.top = (py + 14) + 'px';
@@ -83,7 +86,18 @@ map.onLeave = () => { $('tip').style.display = 'none'; };
 
 function toast(html) { const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = html; $('toasts').appendChild(d); setTimeout(() => d.remove(), 7000); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); }
 G.toast = toast;
-window.addEventListener('nw-load-world', e => { const S = e.detail; if (S.v !== VERSION) return toast('예전 버전에서 만든 세계라 열 수 없습니다.'); loadWorld(S); begin(); toast('AI가 움직인 세계를 열었습니다.'); });
+window.addEventListener('nw-load-world', e => { if (openWorld(e.detail)) toast('AI가 움직인 세계를 열었습니다.'); });
+// 바깥에서 온 세계를 연다: 먼저 살피고(checkWorld), 불러오다 실패하면 보던 세계로 되돌린다. 열었으면 true.
+function openWorld(S) {
+  const prev = G.S, prevRng = G.rng ? G.rng.s : null;
+  try { checkWorld(S); loadWorld(S); }
+  catch (err) {
+    if (prev) { if (G.S !== prev || G.rng?.s !== prevRng) { prev.rngState = prevRng; loadWorld(prev); } } else G.S = null;
+    toast('세계를 열 수 없습니다: ' + escHtml(err.message)); return false;
+  }
+  begin(); return true;
+}
+const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function hookLogs() {
   if (G.ui.hooked) return; G.ui.hooked = true;
@@ -256,11 +270,11 @@ $('btnNames').onclick = () => {
   toast(G.nameMode === 'meaning' ? '나라·도시·땅 이름을 <b>뜻</b>으로 보여 줍니다. 예: 「붉은 새 부족」' : '나라·도시·땅 이름을 본디 <b>소리</b>로 보여 줍니다.');
 };
 $('btnCreate').onclick = () => create($('seedIn').value.trim() || randSeed());
-$('btnContinue').onclick = async () => { const S = await loadSlot('auto'); if (S) { $('loadMsg').textContent = '불러오는 중…'; setTimeout(() => { loadWorld(S); begin(); }, 30); } };
+$('btnContinue').onclick = async () => { const S = await loadSlot('auto'); if (S) { $('loadMsg').textContent = '불러오는 중…'; setTimeout(() => { if (!openWorld(S)) $('loadMsg').textContent = ''; }, 30); } };
 $('btnNew').onclick = () => { st.playing = false; syncControls(); $('seedIn').value = randSeed(); $('startDlg').hidden = false; checkContinue(); };
 $('btnSave').onclick = async () => { try { const n = await saveWorld('auto'); toast(`저장했습니다 (${(n / 1048576).toFixed(1)}MB)`); } catch (e) { toast('저장하지 못했습니다: ' + e.message); } };
 $('btnExport').onclick = () => exportFile();
-$('btnImport').onclick = async () => { const S = await importFile(); if (S && S.seed != null && S.v !== VERSION) toast('예전 버전에서 만든 세계라 열 수 없습니다.'); else if (S && S.seed != null) { loadWorld(S); begin(); toast('세계를 불러왔습니다.'); } else if (S !== null) toast('파일을 읽지 못했습니다.'); };
+$('btnImport').onclick = async () => { const S = await importFile(); if (S === null) return; if (S === undefined) return toast('파일을 읽지 못했습니다.'); if (openWorld(S)) toast('세계를 불러왔습니다.'); };
 window.addEventListener('resize', () => map.fit());
 window.addEventListener('beforeunload', () => { if (G.S) saveWorld('auto').catch(() => {}); });
 

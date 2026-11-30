@@ -1,5 +1,5 @@
 # 캐시 없이 보내는 간단한 서버: python tools/serve.py 8150
-import sys, http.server, functools, os, json, tempfile
+import sys, http.server, functools, os, json, tempfile, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import llm
 class H(http.server.SimpleHTTPRequestHandler):
@@ -59,7 +59,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             self.send_error(413); return
         d = os.path.join(root, 'worlds'); os.makedirs(d, exist_ok=True)
         # 큰 세계도 메모리에 한꺼번에 올리지 않고 나눠 쓴다.
-        # 선언한 길이만큼 다 받고, 처음과 끝이 JSON 객체 모양일 때만 current.json을 바꾼다(끊긴 업로드가 정상 파일을 덮지 않게).
+        # 선언한 길이만큼 다 받고, 올바른 JSON 객체일 때만 current.json을 바꾼다(끊기거나 깨진 업로드가 정상 파일을 덮지 않게).
         # 임시 파일은 요청마다 따로 만들어, 동시에 두 번 보내도 서로 섞이지 않는다.
         fd, tmp = tempfile.mkstemp(prefix='current.', suffix='.json.tmp', dir=d)
         ok = False
@@ -71,9 +71,7 @@ class H(http.server.SimpleHTTPRequestHandler):
                     if not chunk: break
                     f.write(chunk); left -= len(chunk)
                 if left == 0:
-                    f.seek(0); head = f.read(64).lstrip()
-                    f.seek(max(0, n - 64)); tail = f.read().rstrip()
-                    ok = head.startswith(b'{') and tail.endswith(b'}')
+                    f.seek(0); ok = world_json_ok(f, n)
             if ok: os.replace(tmp, os.path.join(d, 'current.json'))
         finally:
             if not ok and os.path.exists(tmp): os.remove(tmp)
@@ -81,6 +79,41 @@ class H(http.server.SimpleHTTPRequestHandler):
             return self.send_error(400, 'incomplete or invalid world upload')
         self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers()
         self.wfile.write(b'{"ok":true}')
+# 올린 세계가 올바른 JSON 객체인지 본다.
+# 256MB까지는 실제로 해석해 본다. 그보다 크면 메모리를 아끼려고 나눠 읽으며
+# 따옴표·이스케이프·괄호 짝과 맨 바깥이 객체 하나인지를 살핀다(값 하나하나의 문법까지는 보지 않는다).
+FULL_PARSE_LIMIT = 256 * 1024 * 1024
+TOKEN = re.compile(rb'["\\{}\[\]]')
+def world_json_ok(f, n):
+    if n <= FULL_PARSE_LIMIT:
+        try: return isinstance(json.loads(f.read().decode('utf-8')), dict)
+        except (ValueError, UnicodeDecodeError): return False
+    in_str = False; skip = -1; stack = []; closed = False; pos = 0; first = True
+    while True:
+        chunk = f.read(8 * 1024 * 1024)
+        if not chunk: break
+        if first:
+            if not chunk.lstrip().startswith(b'{'): return False
+            first = False
+        if closed:
+            if chunk.strip(): return False
+            pos += len(chunk); continue
+        for m in TOKEN.finditer(chunk):
+            i = pos + m.start(); c = m.group()
+            if i <= skip: continue
+            if in_str:
+                if c == b'\\': skip = i + 1
+                elif c == b'"': in_str = False
+                continue
+            if c == b'"': in_str = True
+            elif c in (b'{', b'['): stack.append(c)
+            elif not stack or stack.pop() != (b'{' if c == b'}' else b'['): return False
+            elif not stack:
+                closed = True
+                if chunk[m.end():].strip(): return False
+                break
+        pos += len(chunk)
+    return closed and not in_str
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 8150
 http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(H, directory=root)).serve_forever()

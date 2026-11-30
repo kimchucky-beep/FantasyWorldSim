@@ -36,7 +36,7 @@ export function exportFile() {
 export function importFile() {
   return new Promise((res) => {
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
-    i.onchange = async () => { const f = i.files[0]; if (!f) return res(null); try { res(JSON.parse(await f.text())); } catch { res(null); } };
+    i.onchange = async () => { const f = i.files[0]; if (!f) return res(null); try { res(JSON.parse(await f.text())); } catch { res(undefined); } }; // null: 고르지 않음, undefined: 읽지 못함
     i.click();
   });
 }

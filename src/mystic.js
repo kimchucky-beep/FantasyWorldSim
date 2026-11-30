@@ -49,7 +49,8 @@ export function heroBlessDuel(h) { let d = 0; for (const c of G.S.curses) if (c.
 
 export function nationCurseMods(n) {
   const key = G.S.year + ':' + G.S.curses.length + ':' + G.S.curses.filter(c => !c.active).length;
-  if (G.cmKey !== key) { G.cmKey = key; G.cmCache = new Map(); }
+  // 세계가 바뀌면 해·저주 수·나라 번호가 같아도 캐시를 버린다
+  if (G.cmKey !== key || G.cmS !== G.S) { G.cmKey = key; G.cmS = G.S; G.cmCache = new Map(); }
   const hit = G.cmCache.get(n.id); if (hit && hit.towns === n.towns.length) return hit.v;
   const v = nationCurseModsRaw(n); G.cmCache.set(n.id, { towns: n.towns.length, v }); return v;
 }

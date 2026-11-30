@@ -30,8 +30,9 @@ function spread(angles) {
 
 const alignCache = new Map();
 // 그해에 세 달이 한 줄로 서는 날(없으면 -1)
+// 캐시 열쇠에 달 궤도를 넣는다: 해만 쓰면 같은 해의 다른 세계가 앞 세계의 답을 받는다.
 export function alignmentDay(sky, year) {
-  const key = year;
+  const key = year + '|' + sky.moons.map(m => m.period + ',' + m.phase0).join('|');
   if (alignCache.has(key)) return alignCache.get(key);
   let res = -1;
   for (let d = 0; d < YEAR_DAYS; d++) {
