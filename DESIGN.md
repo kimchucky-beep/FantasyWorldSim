@@ -291,5 +291,6 @@ src/main.js     시작
 - 브라우저 → 게임 서버 `/api/llm/status|config|generate|test` → `tools/llm.py` → 연결 방식. 방식: 끄기 · Claude Code(`claude -p`, 구독) · Codex(`codex exec`, 구독, 읽기 전용·임시 폴더) · Claude API(Anthropic SDK, 기본 `claude-opus-5-5`) · OpenAI API · Gemini API · Ollama(로컬).
 - 설정·API 키는 `llm.local.json`(깃 제외, 서버가 GET으로 내보내지 않음)이나 환경 변수. 키는 브라우저로 돌아오지 않는다. 한 시간 한도(기본 20번)는 서버가 센다. 묘사는 호출이 잦아 기본으로 꺼 둔다.
 - 맡는 일 4가지(각각 스위치): 이야기책 각색(`sagas.publish` → `S.llm.sagas[id]`), 모험가 대화(만남·사냥·도착·「주민과 이야기하기」 → `S.llm.talk`), 큰 사건 선포문(`epochs.begin` → `S.llm.notes[연대기 번호]`), 새로 생긴 것의 묘사(힘센 괴수·보물·지성 종족·빚은 무리 → `S.llm.desc[ref]`).
+- 게임 서버가 없으면(GitHub Pages 등) `llmdirect.js`가 같은 모양의 상태·설정·결과를 브라우저에서 직접 만든다. Claude·OpenAI·Gemini API와 Ollama만 되고, 키와 설정·한도 기록은 localStorage에 둔다. Anthropic은 `anthropic-dangerous-direct-browser-access` 머리말로 부른다.
 - 결정성: 이야기꾼은 `G.rng`를 쓰지 않고 시뮬레이션 상태를 바꾸지 않는다. 글은 `S.llm`에만 쌓여 세계와 함께 저장되고, 한 번 쓴 글은 다시 부르지 않는다. 연결이 없으면 아무것도 하지 않고 코드 문장 그대로.
 - 대기열은 최대 25개, 넘치면 덜 중요한 것부터 버린다. 한도에 닿으면 1분 뒤 다시 시도.

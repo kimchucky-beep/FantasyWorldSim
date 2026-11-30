@@ -143,7 +143,15 @@ const httpAt = argv.indexOf('--http');
 if (httpAt >= 0) {
   const port = +argv[httpAt + 1] || 8765;
   const tokAt = argv.indexOf('--token'), token = tokAt >= 0 ? argv[tokAt + 1] : process.env.NEWWORLD_MCP_TOKEN || null;
-  const host = argv.includes('--public') ? '0.0.0.0' : '127.0.0.1';
+  const isPublic = argv.includes('--public'), host = isPublic ? '0.0.0.0' : '127.0.0.1';
+  // 토큰은 빈 값·다른 옵션 이름이면 안 된다. 모든 네트워크에 여는 --public은 토큰 없이는 시작하지 않는다.
+  const quit = msg => { process.stderr.write(msg + '\n'); process.exit(1); };
+  if (tokAt >= 0 && (!token || token.startsWith('--'))) quit('--token 뒤에 비밀말을 적어 주세요.');
+  if (isPublic && !token) quit('--public으로 열 때는 --token 비밀말(또는 NEWWORLD_MCP_TOKEN)이 꼭 있어야 합니다. 시작하지 않습니다.');
+  if (isPublic && token.length < 16) quit('--public의 토큰은 16자 이상이어야 합니다.');
+  if (!token) process.stderr.write('경고: 토큰 없이 이 컴퓨터(127.0.0.1)에서만 엽니다. 터널로 바깥에 열 때는 --token을 붙이세요.\n');
+  const { timingSafeEqual } = await import('crypto');
+  const same = (a, b) => { if (typeof a !== 'string') return false; const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
   const http = await import('http');
   http.createServer((req, res) => {
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, authorization, mcp-session-id, mcp-protocol-version', 'Access-Control-Allow-Methods': 'POST, GET, DELETE, OPTIONS', 'Access-Control-Expose-Headers': 'mcp-session-id' };
@@ -152,7 +160,7 @@ if (httpAt >= 0) {
     if (path0 !== '/mcp' && path0 !== '/') { res.writeHead(404, cors); return res.end(); }
     if (token) {
       const q = new URL(req.url, 'http://x').searchParams.get('token');
-      if (req.headers.authorization !== 'Bearer ' + token && q !== token) { res.writeHead(401, { ...cors, 'Content-Type': 'application/json' }); return res.end('{"error":"unauthorized"}'); }
+      if (!same(req.headers.authorization, 'Bearer ' + token) && !same(q, token)) { res.writeHead(401, { ...cors, 'Content-Type': 'application/json' }); return res.end('{"error":"unauthorized"}'); }
     }
     if (req.method === 'GET') { res.writeHead(405, { ...cors, Allow: 'POST' }); return res.end(); }
     if (req.method === 'DELETE') { res.writeHead(204, cors); return res.end(); }

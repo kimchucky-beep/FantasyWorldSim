@@ -8,7 +8,7 @@ const KIND = { off: '', cli: '구독으로 연결 (API 키 필요 없음)', api:
 
 export function storyButtonText() {
   const s = storyState(), c = s.status?.config;
-  if (!s.status) return '✒ 이야기꾼: 서버 없음';
+  if (!s.status) return '✒ 이야기꾼';
   if (!c || c.provider === 'off') return '✒ 이야기꾼';
   if (s.busy || s.queue.length) return `✒ 쓰는 중… (${s.queue.length + (s.busy ? 1 : 0)})`;
   if (s.error) return '✒ 이야기꾼: 오류';
@@ -35,17 +35,20 @@ function render(dlg, S) {
   dlg.innerHTML = `<div class="dlgbox llmbox">
     <h1>✒ 이야기꾼</h1>
     <p class="muted">게임이 LLM에게 글을 부탁합니다. 역사(시뮬레이션)는 그대로 두고 <b>글만</b> 씁니다. 쓴 글은 세계와 함께 저장되어 다시 부르지 않습니다. 끄면 코드가 만든 문장으로 돌아갑니다.</p>
+    ${S.direct ? `<p class="llm-direct">🌐 <b>브라우저 직접 연결</b> — 게임 서버 없이 열려 있어 이 브라우저가 LLM을 바로 부릅니다. API(Claude·OpenAI·Gemini)와 Ollama를 쓸 수 있고, 구독(Claude Code·Codex)은 <code>python tools/serve.py</code>로 열었을 때만 됩니다.</p>` : ''}
     <h3>연결 방식</h3>
     ${opt(['off', P.off])}
-    <div class="llm-g">${KIND.cli}</div>${group('cli').map(opt).join('')}
+    <div class="llm-g">${KIND.cli}${S.direct ? ' — 게임 서버로 열었을 때만' : ''}</div>${group('cli').map(opt).join('')}
     <div class="llm-g">${KIND.api}</div>${group('api').map(opt).join('')}
     <div class="llm-g">${KIND.local}</div>${group('local').map(opt).join('')}
     ${cur !== 'off' ? `<h3>모델</h3>
       <div class="row"><input id="llmModel" list="llmModels" value="${esc(model || p.defaultModel || '')}" placeholder="${esc(p.defaultModel || '모델 이름')}"><datalist id="llmModels">${models.map(m => `<option value="${esc(m)}">`).join('')}</datalist></div>
-      <p class="muted small">${cur === 'claude-code' ? '비워 두면 Claude Code의 기본 모델을 씁니다. opus·sonnet·haiku로 고를 수 있습니다.' : cur === 'codex' ? '이 컴퓨터의 Codex가 쓸 수 있는 모델 가운데 고릅니다. (ChatGPT 계정에서 안 되는 모델은 오류가 납니다)' : cur === 'anthropic' ? 'claude-opus-5-5가 가장 잘 쓰고, sonnet·haiku는 더 싸고 빠릅니다.' : cur === 'ollama' ? '받아 둔 모델 가운데 고릅니다. 한국어를 잘하는 큰 모델일수록 좋습니다.' : '쓰려는 모델 이름을 정확히 넣으세요.'}</p>` : ''}
+      <p class="muted small">${cur === 'claude-code' ? '비워 두면 Claude Code의 기본 모델을 씁니다. opus·sonnet·haiku로 고를 수 있습니다.' : cur === 'codex' ? '이 컴퓨터의 Codex가 쓸 수 있는 모델 가운데 고릅니다. (ChatGPT 계정에서 안 되는 모델은 오류가 납니다)' : cur === 'anthropic' ? 'claude-opus-5-5가 가장 잘 쓰고, sonnet·haiku는 더 싸고 빠릅니다.' : cur === 'ollama' ? '받아 둔 모델 가운데 고릅니다. 한국어를 잘하는 큰 모델일수록 좋습니다.' + (S.direct ? ' 웹에서 부르려면 Ollama를 켤 때 OLLAMA_ORIGINS에 이 페이지 주소를 허락해야 합니다.' : '') : '쓰려는 모델 이름을 정확히 넣으세요.'}</p>` : ''}
     ${p.kind === 'api' ? `<h3>API 키</h3>
       <div class="row"><input id="llmKey" type="password" autocomplete="off" placeholder="${c.hasKey?.[cur] ? '저장됨 — 바꿀 때만 넣으세요' : (p.keySource === '환경 변수' ? '환경 변수의 키를 씁니다' : '여기에 붙여 넣기')}">${c.hasKey?.[cur] ? '<button id="llmKeyDel" title="저장한 키 지우기">키 지우기</button>' : ''}</div>
-      <p class="muted small">키는 이 컴퓨터의 <code>llm.local.json</code>에만 저장되고(깃에 올라가지 않음) 브라우저로 돌아오지 않습니다. 환경 변수(${cur === 'anthropic' ? 'ANTHROPIC_API_KEY' : cur === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY'})를 써도 됩니다.</p>` : ''}
+      <p class="muted small">${S.direct
+        ? '키는 <b>이 브라우저에만</b> 저장되고, 세계 저장 파일이나 다른 곳으로 가지 않습니다. 그래도 서버에 두는 것보다는 덜 안전하니, <b>여럿이 쓰는 컴퓨터에서는 다 쓴 뒤 「키 지우기」</b>를 누르세요. 쓸 금액 한도를 걸어 둔 키를 권합니다.'
+        : `키는 이 컴퓨터의 <code>llm.local.json</code>에만 저장되고(깃에 올라가지 않음) 브라우저로 돌아오지 않습니다. 환경 변수(${cur === 'anthropic' ? 'ANTHROPIC_API_KEY' : cur === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY'})를 써도 됩니다.`}</p>` : ''}
     ${cur === 'ollama' ? `<h3>Ollama 주소</h3><div class="row"><input id="llmOllama" value="${esc(c.ollamaUrl)}"></div>` : ''}
     <h3>맡길 일</h3>
     ${Object.entries(FEAT).map(([k, [n, d]]) => `<label class="llm-f"><input type="checkbox" data-feat="${k}" ${c.features[k] ? 'checked' : ''}><b>${n}</b><span class="muted"> — ${d}</span></label>`).join('')}

@@ -1,5 +1,5 @@
 # 캐시 없이 보내는 간단한 서버: python tools/serve.py 8150
-import sys, http.server, functools, os, json
+import sys, http.server, functools, os, json, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import llm
 class H(http.server.SimpleHTTPRequestHandler):
@@ -16,8 +16,20 @@ class H(http.server.SimpleHTTPRequestHandler):
         self.send_response(code); self.send_header('Content-Type', 'application/json; charset=utf-8'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_GET(self):
         if self.path.split('?')[0].rstrip('/') == '/api/llm/status': return self.send_json(llm.status())
-        if os.path.basename(self.path.split('?')[0]) == 'llm.local.json': return self.send_error(404)  # 키가 든 파일은 내보내지 않는다
         return super().do_GET()
+    # 키가 든 파일은 내보내지 않는다. GET·HEAD 모두 send_head를 거치므로 여기서 막는다.
+    # 퍼센트 인코딩(%2e)·대소문자·끝의 점/공백·대체 데이터 스트림(::$DATA)으로 돌아오는 요청도
+    # 실제로 열릴 경로(translate_path: 디코딩·정규화 뒤)를 기준으로 판단한다.
+    def is_secret(self):
+        path = self.translate_path(self.path)
+        name = os.path.basename(path).rstrip('. ').lower()
+        if name.startswith('llm.local.json'): return True
+        try: return os.path.exists(path) and os.path.samefile(path, llm.CONF)
+        except OSError: return False
+    def send_head(self):
+        if self.is_secret():
+            self.send_error(404); return None
+        return super().send_head()
     def do_POST(self):
         route = self.path.split('?')[0].rstrip('/')
         # 이야기꾼(LLM) 중계
@@ -35,6 +47,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             if n <= 0 or n > 64 * 1024:
                 self.send_error(413); return
             body = self.rfile.read(n)
+            if len(body) != n: return self.send_error(400, 'incomplete body')  # 끊긴 요청은 남기지 않는다
             d = os.path.join(root, 'worlds'); os.makedirs(d, exist_ok=True)
             name = 'status.json' if route == '/api/status' else 'current.meta.json'
             with open(os.path.join(d, name), 'wb') as f: f.write(body)
@@ -45,15 +58,27 @@ class H(http.server.SimpleHTTPRequestHandler):
         if n <= 0 or n > 2 * 1024 * 1024 * 1024:
             self.send_error(413); return
         d = os.path.join(root, 'worlds'); os.makedirs(d, exist_ok=True)
-        tmp = os.path.join(d, 'current.json.tmp')
-        # 큰 세계도 메모리에 한꺼번에 올리지 않고 나눠 쓴다
-        with open(tmp, 'wb') as f:
-            left = n
-            while left > 0:
-                chunk = self.rfile.read(min(left, 8 * 1024 * 1024))
-                if not chunk: break
-                f.write(chunk); left -= len(chunk)
-        os.replace(tmp, os.path.join(d, 'current.json'))
+        # 큰 세계도 메모리에 한꺼번에 올리지 않고 나눠 쓴다.
+        # 선언한 길이만큼 다 받고, 처음과 끝이 JSON 객체 모양일 때만 current.json을 바꾼다(끊긴 업로드가 정상 파일을 덮지 않게).
+        # 임시 파일은 요청마다 따로 만들어, 동시에 두 번 보내도 서로 섞이지 않는다.
+        fd, tmp = tempfile.mkstemp(prefix='current.', suffix='.json.tmp', dir=d)
+        ok = False
+        try:
+            with os.fdopen(fd, 'w+b') as f:
+                left = n
+                while left > 0:
+                    chunk = self.rfile.read(min(left, 8 * 1024 * 1024))
+                    if not chunk: break
+                    f.write(chunk); left -= len(chunk)
+                if left == 0:
+                    f.seek(0); head = f.read(64).lstrip()
+                    f.seek(max(0, n - 64)); tail = f.read().rstrip()
+                    ok = head.startswith(b'{') and tail.endswith(b'}')
+            if ok: os.replace(tmp, os.path.join(d, 'current.json'))
+        finally:
+            if not ok and os.path.exists(tmp): os.remove(tmp)
+        if not ok:
+            return self.send_error(400, 'incomplete or invalid world upload')
         self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers()
         self.wfile.write(b'{"ok":true}')
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

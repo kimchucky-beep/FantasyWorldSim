@@ -1,35 +1,41 @@
-// 이야기꾼: 게임이 LLM에게 글을 부탁한다 (게임 서버 tools/serve.py의 /api/llm 중계를 거친다).
+// 이야기꾼: 게임이 LLM에게 글을 부탁한다 (게임 서버 tools/serve.py의 /api/llm 중계, 서버가 없으면 llmdirect.js로 브라우저에서 직접).
 // 맡은 일 — ① 이야기책 각색 ② 모험가 모드의 대화 ③ 큰 사건의 선포문 ④ 새 괴수·보물·종족·몬스터 무리의 묘사.
 // 시뮬레이션(역사)에는 손대지 않는다. 쓴 글은 G.S.llm에 남아 세계와 함께 저장되고, 다시 부르지 않는다.
 // 연결이 없거나 꺼져 있으면 아무 일도 하지 않고, 게임은 코드가 만든 문장으로 그대로 돌아간다.
 import { G, yearText } from './state.js';
 import { plain, natName, heroName, spName, placeOf } from './chron.js';
 import { DOMAIN } from './data.js';
+import { directStatus, directConfig, directGenerate, directTest } from './llmdirect.js';
 
-const st = { status: null, queue: [], busy: false, last: '', error: '', done: 0, seen: null, chronSeen: 0 };
+const st = { direct: false, status: null, queue: [], busy: false, last: '', error: '', done: 0, seen: null, chronSeen: 0 };
 export const storyState = () => st;
 const box = () => { const S = G.S; S.llm = S.llm || {}; for (const k of ['sagas', 'notes', 'desc']) S.llm[k] = S.llm[k] || {}; S.llm.talk = S.llm.talk || []; return S.llm; };
 const on = f => st.status && st.status.config.provider !== 'off' && st.status.config.features[f];
 const world = () => (G.S.worldName ? G.S.worldName.name : '이름 없는 행성');
 
 // ── 서버와 말하기 ──
+// 게임 서버(tools/serve.py)로 열렸으면 서버를 거치고, 서버가 없으면(GitHub Pages 등) 브라우저가 직접 부른다.
+async function server(path, body) {
+  const r = await fetch('api/llm/' + path, body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(r.status);
+  const j = await r.json(); if (!j || typeof j !== 'object') throw new Error('json');
+  return j;
+}
 export async function refreshStatus() {
-  try { const r = await fetch('api/llm/status', { cache: 'no-store' }); st.status = r.ok ? await r.json() : null; }
-  catch { st.status = null; }
+  try { st.status = await server('status'); st.direct = false; }
+  catch { try { st.status = await directStatus(); st.direct = true; } catch { st.status = null; } }
   G.hooks.storyStatus && G.hooks.storyStatus();
   return st.status;
 }
 export async function saveConfig(cfg) {
-  const r = await fetch('api/llm/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) });
-  st.status = await r.json(); G.hooks.storyStatus && G.hooks.storyStatus(); return st.status;
+  st.status = st.direct ? await directConfig(cfg) : await server('config', cfg);
+  G.hooks.storyStatus && G.hooks.storyStatus(); return st.status;
 }
 export async function testConnection() {
-  const r = await fetch('api/llm/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-  return r.json();
+  return st.direct ? directTest() : server('test', {});
 }
 async function ask(system, prompt, maxTokens = 3000) {
-  const r = await fetch('api/llm/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ system, prompt, maxTokens }) });
-  return r.json();
+  return st.direct ? directGenerate({ system, prompt, maxTokens }) : server('generate', { system, prompt, maxTokens });
 }
 
 // ── 이야기꾼의 목소리 (모든 부탁에 공통) ──
@@ -43,7 +49,7 @@ const SYSTEM = () => `너는 판타지 세계 「${world()}」의 이야기꾼�
 function enqueue(job) {
   if (st.queue.some(j => j.key === job.key) || box().done?.[job.key]) return;
   if (st.queue.length >= 25) { const i = st.queue.findIndex(j => j.low); if (i >= 0) st.queue.splice(i, 1); else return; }
-  st.queue.push(job); pump();
+  job.world = G.S; st.queue.push(job); pump();
 }
 async function pump() {
   if (st.busy || !st.queue.length) return;
@@ -51,10 +57,12 @@ async function pump() {
   const job = st.queue.shift();
   try {
     const r = await ask(SYSTEM(), job.prompt, job.max || 3000);
-    if (r && r.text) { job.save(r.text); st.done++; st.error = ''; st.last = job.label; (box().done || (box().done = {}))[job.key] = 1; G.hooks.storyWritten && G.hooks.storyWritten(job); }
+    // 기다리는 사이 다른 세계로 바뀌었으면(새 세계·불러오기) 옛 세계의 글은 버린다. 새 세계의 llm에 섞이지 않게.
+    if (job.world !== G.S) { /* 버림 */ }
+    else if (r && r.text) { job.save(r.text); st.done++; st.error = ''; st.last = job.label; (box().done || (box().done = {}))[job.key] = 1; G.hooks.storyWritten && G.hooks.storyWritten(job); }
     else if (r && r.error === 'budget') { st.error = r.message; st.queue.unshift(job); st.busy = false; G.hooks.storyStatus && G.hooks.storyStatus(); setTimeout(pump, 60000); return; }
     else if (r && r.error !== 'off') st.error = r.message || r.error || '알 수 없는 오류';
-  } catch (e) { st.error = '게임 서버에 닿지 못했습니다 (tools/serve.py로 열었는지 확인)'; }
+  } catch (e) { st.error = st.direct ? 'LLM에 닿지 못했습니다' : '게임 서버에 닿지 못했습니다 (tools/serve.py로 열었는지 확인)'; }
   st.busy = false; G.hooks.storyStatus && G.hooks.storyStatus();
   setTimeout(pump, 400);
 }
