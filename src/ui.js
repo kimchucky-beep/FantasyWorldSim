@@ -223,7 +223,7 @@ async function sendToAI() {
     fetch('api/meta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(worldMeta()) }).catch(() => {});
     const r = await fetch('api/world', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(S) });
     if (!r.ok) throw new Error(r.status);
-    G.toast && G.toast('세계를 AI 쪽으로 보냈습니다. 연결된 AI에게 「뉴월드 세계를 불러와 이야기를 각색해 줘」라고 말해 보세요.');
+    G.toast && G.toast('세계를 AI 쪽으로 보냈습니다. 연결된 AI에게 「판월드 세계를 불러와 이야기를 각색해 줘」라고 말해 보세요.');
   } catch (e) { G.toast && G.toast('보내지 못했습니다. tools/serve.py 서버로 열었는지 확인하세요. (' + e.message + ')'); }
 }
 export function openSaga(id) {

@@ -1,8 +1,8 @@
-# FantasyWorldSim — 뉴월드, 창조주의 연대기
+# 판월드 (Fan World) — 창조주의 연대기
 
 두 태양과 세 달을 가진 행성이 태어나고, 불멸자들이 내려와 생명을 빚고, 지성 종족이 스스로 역사를 쓰는 것을 지켜보는 판타지 세계 시뮬레이터입니다. 같은 씨앗(seed)이면 같은 역사가 나옵니다.
 
-*A deterministic fantasy world simulator (in Korean): a planet with two suns and three moons, immortals who shape life and then withdraw, races, nations, wars, faiths, heroes, monsters, treasures and mysteries — plus an MCP server so AI models can read the world, retell its history as myth, or rule a nation or hero.*
+*Fan World — a deterministic fantasy world simulator (in Korean): a planet with two suns and three moons, immortals who shape life and then withdraw, races, nations, wars, faiths, heroes, monsters, treasures and mysteries — plus an MCP server so AI models can read the world, retell its history as myth, or rule a nation or hero.*
 
 ## 무엇이 일어나나
 

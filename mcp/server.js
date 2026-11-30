@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 뉴월드 MCP 서버: AI가 이 세계의 신비·불멸자·나라·생물·몬스터와 그 이야기를 읽고, 신화처럼 각색해 이야기책에 남기게 한다.
+// 판월드 MCP 서버: AI가 이 세계의 신비·불멸자·나라·생물·몬스터와 그 이야기를 읽고, 신화처럼 각색해 이야기책에 남기게 한다.
 // 바깥 패키지 없이 표준 입출력 위의 JSON-RPC(MCP stdio)로 말한다. 실행: node mcp/server.js
 import readline from 'readline';
 import * as W from './world.js';
@@ -51,7 +51,7 @@ function prompt(name, args = {}) {
   const guide = W.GUIDE.map(g => '- ' + g).join('\n');
   if (name === 'retell_myth') {
     const len = { 짧게: '원고지 10장 안팎', 길게: '원고지 60장 이상, 여러 장(章)으로', 보통: '원고지 25장 안팎' }[args.length] || '원고지 25장 안팎';
-    return `뉴월드 세계의 ${args.ref}를 주인공으로 한 ${STYLE[args.style] || STYLE.myth}를 한국어로 써 주세요.
+    return `판월드 세계의 ${args.ref}를 주인공으로 한 ${STYLE[args.style] || STYLE.myth}를 한국어로 써 주세요.
 
 1. story_material(ref="${args.ref}")로 재료를 받고, 필요하면 cast의 인물을 entity_get으로 더 살펴보세요.
 2. 장면을 골라 극적으로 구성하세요. 연대기를 나열하지 말고, 몇 개의 결정적 장면과 그 사이의 흐름으로 쓰세요.
@@ -61,19 +61,19 @@ function prompt(name, args = {}) {
 지침:
 ${guide}`;
   }
-  if (name === 'rule_nation') return `뉴월드 세계의 나라 ${args.ref}를 맡아 ${args.years || 100}년 동안 다스려 주세요.
+  if (name === 'rule_nation') return `판월드 세계의 나라 ${args.ref}를 맡아 ${args.years || 100}년 동안 다스려 주세요.
 1. entity_get(ref="${args.ref}")로 나라의 형편(성향·이웃·전쟁·동맹·기억)을 살피고 control_take로 다스리기 시작하세요.
 2. 나라의 성향과 기억(원한·은혜)에 어울리는 결정을 내리세요. nation_command로 방침·외교·전쟁을, 이 나라의 영웅들에게는 hero_command로 길을 정해 주세요.
 3. world_advance로 5~10년씩 흘리며, 돌아온 사건을 보고 다음 결정을 하세요. 결과는 세계의 규칙이 정합니다. 질 수도 있습니다.
 4. 끝나면 이 나라의 연대기를 한 편의 이야기로 써서 retelling_save로 남기고, world_save로 세계를 저장하세요.`;
-  if (name === 'world_mythology') return `뉴월드 세계의 신화집을 만들어 주세요.
+  if (name === 'world_mythology') return `판월드 세계의 신화집을 만들어 주세요.
 1. world_overview로 세계를 보고, entity_list로 불멸자·종족·나라·시대를 훑으세요.
 2. 「세상을 지은 이」의 창세에서 시작해, 불멸자들의 강림과 은거, 종족들의 깨어남, 시대마다 큰 사건을 장(章)으로 나눈 목차를 만드세요.
 3. 첫 장 「창세」를 실마릴리온의 첫머리처럼 장엄하게 쓰고 retelling_save로 저장하세요(kind="myth").
 
 지침:
 ${guide}`;
-  if (name === 'pantheon') return `뉴월드의 신들(불멸자와 권속)의 이야기를 써 주세요.
+  if (name === 'pantheon') return `판월드의 신들(불멸자와 권속)의 이야기를 써 주세요.
 1. entity_list(kind="immortal")와 entity_list(kind="servant"), 각자의 entity_get으로 영역·성정·관계(맹우·숙적·주종)·상처·사랑·타락을 살피세요.
 2. 계보와 관계를 먼저 정리하고, 가장 극적인 관계 서넛을 신화 장면으로 쓰세요.
 3. retelling_save로 저장하세요(kind="myth").
@@ -119,7 +119,7 @@ function handle(m, send = out) {
   try {
     switch (method) {
       case 'initialize': return ok({ protocolVersion: params.protocolVersion || PROTOCOL, capabilities: { tools: {}, prompts: {} }, serverInfo: { name: 'newworld', version: '1.0.0' },
-        instructions: '뉴월드 판타지 세계 시뮬레이터의 기록을 읽는 서버입니다. 사용자가 브라우저에서 「AI에게 보내기」를 누르면 서버가 알아서 새 세계를 다시 읽습니다. 어느 세계인지·몇 년인지는 world_status로 확인하고, 해는 도구가 주는 「지성력 N년」만 쓰세요. 먼저 world_overview로 세계를 보고, story_material로 재료를 받아 신화처럼 각색한 뒤 retelling_save로 남기세요. 기록된 사실은 지키고, 대사와 묘사는 성격에 맞게 지어내도 됩니다.' });
+        instructions: '판월드 판타지 세계 시뮬레이터의 기록을 읽는 서버입니다. 사용자가 브라우저에서 「AI에게 보내기」를 누르면 서버가 알아서 새 세계를 다시 읽습니다. 어느 세계인지·몇 년인지는 world_status로 확인하고, 해는 도구가 주는 「지성력 N년」만 쓰세요. 먼저 world_overview로 세계를 보고, story_material로 재료를 받아 신화처럼 각색한 뒤 retelling_save로 남기세요. 기록된 사실은 지키고, 대사와 묘사는 성격에 맞게 지어내도 됩니다.' });
       case 'ping': return ok({});
       case 'tools/list': return ok({ tools: TOOLS });
       case 'tools/call': {
@@ -176,7 +176,7 @@ if (httpAt >= 0) {
       res.writeHead(200, { ...cors, 'Content-Type': 'application/json', ...(sid ? { 'Mcp-Session-Id': req.headers['mcp-session-id'] || sid } : {}) });
       res.end(JSON.stringify(Array.isArray(m) ? replies : replies[0]));
     });
-  }).listen(port, host, () => process.stderr.write(`뉴월드 MCP (HTTP) — http://${host === '0.0.0.0' ? 'localhost' : host}:${port}/mcp${token ? ' (토큰 필요)' : ''}
+  }).listen(port, host, () => process.stderr.write(`판월드 MCP (HTTP) — http://${host === '0.0.0.0' ? 'localhost' : host}:${port}/mcp${token ? ' (토큰 필요)' : ''}
 `));
 } else {
   const rl = readline.createInterface({ input: process.stdin });
