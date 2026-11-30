@@ -344,7 +344,7 @@ export function civYear(rng) {
       const K = capacity(t, n);
       const lv = S.species[t.sp].leaving;
       if (lv && !t.remain) { if (t.founded > lv.start) t.remain = true; else { t.pop *= 0.97; pop += t.pop; continue; } }
-      const g = 0.05 * (S.species[t.sp].ageless ? 0.3 : 1) * mods.growth * techMult(n, 'growth') * nationItemMods(n).growth * pol(n, 'growth') * epochMod('growth', t.region) * nationSiteMods(n).growth * archOf(S.species[t.sp]).growth * (1 + 0.1 * Math.min(3, spellPow(n, 'heal')));
+      const g = 0.05 * (S.species[t.sp].ageless ? 0.3 : 1) * mods.growth * techMult(n, 'growth') * nationItemMods(n).growth * pol(n, 'growth') * epochMod('growth', t.region) * nationSiteMods(n).growth * archOf(S.species[t.sp]).growth * (1 + 0.1 * Math.min(3, spellPow(n, 'heal'))) * (S.species[t.sp].feral ? 0.5 : 1);
       t.pop += t.pop * g * (1 - t.pop / K);
       if (t.pop < 20 && t.id !== n.capital && S.year - t.founded > 30) { t.ruinWhy = '사람들이 하나둘 떠나, 끝내 아무도 남지 않았다'; ruinTown(t, `${J(R.t(t), '은')} 사람들이 모두 떠나 버려졌다.`); continue; }
       if (t.pop < 8) { t.pop = 8; }
@@ -899,7 +899,7 @@ function techYear(n, rng) {
   // 평화와 안정이 이어지면 궤도에 오른다
   if (!n.wars.length && n.stability > 0.5) n.techRun = (n.techRun || 0) + 1; else n.techRun = Math.max(0, (n.techRun || 0) - 3);
   const momentum = 1 + Math.min(1, (n.techRun || 0) / 150);
-  const base = Math.pow(Math.max(1, n.pop), 0.4) / 18 * (S.species[n.sp].ageless ? 1.7 : 1) * techMult(n, 'research') * nationItemMods(n).research * pol(n, 'research') * archOf(S.species[n.sp]).craft * nationSiteMods(n).wisdom * (0.5 + n.stability * 0.7);
+  const base = Math.pow(Math.max(1, n.pop), 0.4) / 18 * (S.species[n.sp].ageless ? 1.7 : 1) * techMult(n, 'research') * nationItemMods(n).research * pol(n, 'research') * archOf(S.species[n.sp]).craft * (S.species[n.sp].feral ? 0.38 : 1) * nationSiteMods(n).wisdom * (0.5 + n.stability * 0.7);
   n.research += base * trade * momentum;
   // 모래성: 흔들리고, 고립되고, 싸우는 나라는 쌓은 것을 잃는다
   let risk = 0;

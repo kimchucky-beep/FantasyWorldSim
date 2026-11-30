@@ -60,6 +60,20 @@ export const ARCH = {
     looks: '수가 적고 느리지만, 한 번 움직이면 아무도 막지 못한다',
     customs: ['한 골짜기에 한 가족만 산다', '맹세를 바위에 새기고 그 바위 앞에서만 말한다', '천 년이 지나도 받은 모욕을 잊지 않는다'],
   },
+  gnome: {
+    name: '재주의 일족', growth: 1.0, aggr: -0.5, magic: 1.4, craft: 1.7, mil: 0.75, def: 1.25, tol: 0.2, greed: 0.9, wander: 0.8, sea: 0,
+    moral: { mercy: 0.25, honesty: 0.1, tolerance: 0.25, honor: 0.05 }, leave: { depart: 0.8, under: 2, hidden: 2 },
+    lands: '언덕 속 굴과 숲 가장자리', skill: '태엽 장치, 환영 마법, 보석 세공', values: ['호기심', '발명', '좋은 농담'],
+    looks: '작고 재빠르며 무엇이든 뜯어보고 다시 맞춰 보아야 직성이 풀린다. 싸움보다 꾀로 이긴다',
+    customs: ['아이가 처음 만든 장난감을 평생 간직한다', '이름을 여섯 개쯤 지니고, 친한 사이일수록 긴 이름을 부른다', '죽은 이가 남긴 발명품을 고쳐 쓰는 것을 가장 큰 추모로 여긴다'],
+  },
+  shade: {
+    name: '그늘의 일족', growth: 0.7, aggr: 0.35, magic: 1.7, craft: 1.25, mil: 1.15, def: 1.35, tol: -0.4, greed: 1.2, wander: 0.6, sea: 0,
+    moral: { mercy: -0.35, honesty: -0.3, tolerance: -0.35, honor: -0.05 }, leave: { depart: 1, under: 3.5, hidden: 1.4 },
+    lands: '빛이 닿지 않는 깊은 굴과 지하의 도시', skill: '어둠의 마법, 독, 거미 길들이기', values: ['권세', '비밀', '가문의 서열'],
+    looks: '아름답고 오래 살지만, 서로를 믿지 않는다. 지상의 숲의 일족을 오래된 원수로 여긴다',
+    customs: ['어머니의 가문이 모든 것을 정한다', '햇빛을 본 날을 불길한 날로 여겨 그날은 아무 일도 하지 않는다', '배신은 죄가 아니라, 들킨 것이 죄라고 가르친다'],
+  },
   grave: {
     name: '무덤의 일족', growth: 0.6, aggr: 0.25, magic: 1.5, craft: 1.0, mil: 1.1, def: 1.2, tol: -0.3, greed: 0.8, wander: 0.5, sea: 0,
     moral: { mercy: -0.25, honesty: 0.1, tolerance: -0.3, honor: 0.05 }, leave: { depart: 1, under: 2.5, hidden: 1.5 },
@@ -70,19 +84,30 @@ export const ARCH = {
 };
 
 // 기질끼리의 오래된 감정
-const FEUD = { 'sylvan-horde': -45, 'sylvan-delver': -20, 'delver-horde': -35, 'delver-giant': -25, 'hearth-horde': -30, 'grave-sylvan': -30, 'grave-hearth': -20, 'grave-kin': -15, 'tide-horde': -15, 'sky-horde': -20, 'sylvan-hearth': 20, 'delver-hearth': 10, 'kin-hearth': 15, 'sky-sylvan': 15, 'tide-kin': 10 };
+const FEUD = { 'sylvan-shade': -60, 'shade-hearth': -20, 'shade-delver': -25, 'shade-gnome': -25, 'shade-grave': 10, 'shade-horde': 5, 'gnome-delver': 25, 'gnome-hearth': 20, 'gnome-horde': -30, 'gnome-kin': 10, 'gnome-sylvan': 10, 'sylvan-horde': -45, 'sylvan-delver': -20, 'delver-horde': -35, 'delver-giant': -25, 'hearth-horde': -30, 'grave-sylvan': -30, 'grave-hearth': -20, 'grave-kin': -15, 'tide-horde': -15, 'sky-horde': -20, 'sylvan-hearth': 20, 'delver-hearth': 10, 'kin-hearth': 15, 'sky-sylvan': 15, 'tide-kin': 10 };
 export function archFeud(a, b) { if (!a || !b) return -5; if (a === b) return 20; return FEUD[a + '-' + b] ?? FEUD[b + '-' + a] ?? -5; }
 
-const DOM_ARCH = { wild: 'sylvan', light: 'sylvan', song: 'sylvan', star: 'sylvan', dream: 'tide', sea: 'tide', earth: 'delver', fire: 'delver', time: 'giant', frost: 'giant', war: 'horde', beast: 'horde', dark: 'grave', death: 'grave', sky: 'sky', life: 'kin', wisdom: 'kin', fate: 'kin' };
+const DOM_ARCH = { wild: 'sylvan', light: 'sylvan', song: 'sylvan', star: 'sylvan', dream: 'tide', sea: 'tide', earth: 'delver', fire: 'delver', time: 'giant', frost: 'giant', war: 'horde', beast: 'horde', dark: 'shade', death: 'grave', sky: 'sky', life: 'kin', wisdom: 'gnome', fate: 'kin' };
 export function pickArch(sp, rng) {
   const S = G.S;
   const im = sp.origin.by != null ? S.imms[sp.origin.by] : sp.origin.awakenedBy != null ? S.imms[sp.origin.awakenedBy] : null;
   if (sp.size >= 0.75) return 'giant';
+  let a = null;
   if (im) {
-    const a = DOM_ARCH[im.domain] || 'kin';
-    if (sp.size <= 0.3 && rng.chance(0.4) && a !== 'horde') return 'hearth';
-    return a;
+    a = DOM_ARCH[im.domain] || 'kin';
+    if (sp.size <= 0.3 && (a === 'delver' || a === 'kin') && rng.chance(0.4)) a = 'gnome';
+    else if (sp.size <= 0.3 && rng.chance(0.4) && a !== 'horde' && a !== 'shade') a = 'hearth';
   }
+  // 대표 종족이 아직 없고, 고른 기질이 이미 있으면 빠진 대표 종족을 먼저 채운다
+  const have = new Set(S.species.filter(s => s.sentient && s !== sp && s.arch).map(s => s.arch));
+  const pick = a || naturalArch(sp, rng);
+  const miss = CORE.filter(k => !have.has(k));
+  if (have.has(pick) && miss.length && rng.chance(0.75)) return miss[0];
+  return pick;
+}
+// 판타지에 반드시 있어야 할 대표 종족 (먼저 나올 차례대로)
+const CORE = ['kin', 'sylvan', 'delver', 'horde', 'hearth', 'gnome', 'shade', 'tide', 'giant'];
+function naturalArch(sp, rng) {
   if (sp.habitat === 'amph') return 'tide';
   if (sp.fly) return 'sky';
   if (sp.diet === 'hunter') return 'horde';
@@ -92,8 +117,10 @@ export function pickArch(sp, rng) {
 export const archOf = sp => ARCH[sp && sp.arch] || ARCH.kin;
 
 // ── 판타지 원형: 기질마다 한눈에 알아볼 생김새, 그리고 빚은 이(불멸자의 영역)에서 오는 이 세계만의 특징 하나 ──
-export const LIKE = { sylvan: '엘프', delver: '드워프', horde: '오크', tide: '인어', sky: '날개 달린 종족', kin: '인간', hearth: '하플링', giant: '거인', grave: '망자의 일족' };
+export const LIKE = { gnome: '노움', shade: '다크엘프', sylvan: '엘프', delver: '드워프', horde: '오크', tide: '인어', sky: '날개 달린 종족', kin: '인간', hearth: '하플링', giant: '거인', grave: '망자의 일족' };
 const LOOKS = {
+  gnome: ['하플링보다도 작고, 큰 코와 반짝이는 눈, 늘 그을음 묻은 손가락을 지닌 이들', '뾰족한 모자와 긴 수염을 즐기고, 웃을 때 눈가가 온통 주름지는 작은 이들', '작은 몸에 쉴 새 없이 움직이는 손, 주머니마다 공구와 보석 조각을 넣고 다니는 이들'],
+  shade: ['흑요석이나 잿빛 피부에 은빛 머리칼, 뾰족한 귀를 지닌 어둠 속의 요정들', '붉거나 보랏빛으로 빛나는 눈과 칼날처럼 가는 몸을 지녀, 그림자 속에서 소리 없이 움직이는 이들', '숲의 일족을 닮았으나 피부가 밤처럼 어둡고, 햇빛 아래에서는 눈을 뜨지 못하는 이들'],
   sylvan: ['키가 크고 가늘며 귀 끝이 뾰족하고, 몇백 년을 살아도 얼굴에 주름이 지지 않는 이들', '달빛 같은 피부와 긴 머리칼, 사슴처럼 가벼운 걸음을 지닌 이들', '뾰족한 귀와 맑은 눈을 지녔고, 숲에서는 그림자처럼 보이지 않는 이들'],
   delver: ['키가 작고 어깨가 떡 벌어졌으며, 땋은 수염을 자랑으로 여기는 이들', '바위처럼 단단한 몸에 굵은 손가락, 어둠 속에서도 쇠의 결을 보는 눈을 지닌 이들', '작지만 무쇠처럼 무겁고, 목소리가 굴처럼 낮게 울리는 이들'],
   horde: ['잿빛이나 푸른빛 피부에 아래 엄니가 솟은 억센 이들', '사람보다 한 뼘 크고 근육이 불거졌으며, 흉터를 훈장처럼 여기는 이들', '거친 털과 튀어나온 턱, 짐승 같은 후각을 지닌 이들'],
@@ -119,7 +146,7 @@ export function archForm(sp, domain, rng) {
   const beast = sp.origin && (sp.origin.awakenedBy != null || sp.origin.type === 'natural') && sp.body && sp.body !== '지성체' ? `${sp.body}에서 깨어나 그 짐승의 흔적을 지녔다` : null;
   return [base, beast, twist].filter(Boolean).join('. ');
 }
-export const likeOf = sp => LIKE[sp && sp.arch] || null;
+export const likeOf = sp => (sp && sp.monsterRace ? null : LIKE[sp && sp.arch]) || null;
 // 「엘프를 닮은 」처럼 조사까지 붙인 앞말
 export const likePrefix = sp => { const l = likeOf(sp); if (!l) return ''; const c = l.charCodeAt(l.length - 1) - 0xAC00; return l + (c >= 0 && c % 28 ? '을' : '를') + ' 닮은 '; };
 
@@ -136,6 +163,8 @@ export function landAffinity(sp, r) {
     case 'hearth': return r.fert > 0.55 && r.elev < 0.25 ? 1.35 : 0.85;
     case 'giant': return r.temp < 5 || r.elev > 0.3 ? 1.3 : 0.75;
     case 'grave': return r.temp < 3 ? 1.3 : 0.9;
+    case 'gnome': return r.elev > 0.18 && r.elev < 0.35 ? 1.35 : [BI.forest].includes(r.biome) ? 1.15 : 0.85;
+    case 'shade': return r.elev > 0.3 ? 1.4 : [BI.forest, BI.jungle, BI.taiga].includes(r.biome) ? 1.1 : 0.8;
     default: return 1;
   }
 }

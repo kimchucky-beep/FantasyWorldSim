@@ -31,7 +31,7 @@ let uid = 0;
 const BG = (a, b) => ({ a, b, id: ++uid });
 
 // ── 영웅 ──
-const SKIN = { sylvan: ['#e8d6b0', '#d9c9a0', '#c9d6b0'], delver: ['#c9946e', '#b5805c', '#d6a27a'], horde: ['#8a9a6e', '#7d8a5e', '#9aa078'], tide: ['#9ab8c4', '#8aa8b8', '#a8c8cc'], sky: ['#f0e0d0', '#e8d8c8'], kin: ['#f0cfae', '#d9a77e', '#a8714d', '#7a4e33', '#f4d9c0'], hearth: ['#eec2a0', '#e0b090'], giant: ['#9aa6b4', '#8c98a8'], grave: ['#b8b8b0', '#a8a8a4'] };
+const SKIN = { shade: ['#4a4658', '#3d3a4a', '#5a5068'], gnome: ['#f0c8a8', '#e4b894', '#d8a888'], sylvan: ['#e8d6b0', '#d9c9a0', '#c9d6b0'], delver: ['#c9946e', '#b5805c', '#d6a27a'], horde: ['#8a9a6e', '#7d8a5e', '#9aa078'], tide: ['#9ab8c4', '#8aa8b8', '#a8c8cc'], sky: ['#f0e0d0', '#e8d8c8'], kin: ['#f0cfae', '#d9a77e', '#a8714d', '#7a4e33', '#f4d9c0'], hearth: ['#eec2a0', '#e0b090'], giant: ['#9aa6b4', '#8c98a8'], grave: ['#b8b8b0', '#a8a8a4'] };
 const CLOTH = { ruler: '#7a2f4a', general: '#6a7078', mage: '#2f3f7a', sage: '#7a6040', priest: '#d8d0c0', seer: '#5a3a7a', adventurer: '#5a6a3a', hunter: '#3a5a3a' };
 export function heroPortrait(h) {
   const S = G.S, r = rnd('h' + h.id), sp = S.species[h.sp], n = S.nations[h.nation];
@@ -58,7 +58,8 @@ export function heroPortrait(h) {
   if (dark) artOverlay += `<rect width="120" height="120" fill="#2a0617" opacity="0.26"/>`;
   if (h.alive === false && !h.away) artOverlay += `<rect width="120" height="120" fill="#444" opacity="0.5" style="mix-blend-mode:saturation"/>${dim(0.34)}`;
   else if (h.away) artOverlay += `<path d="M0 90 Q45 59 120 90 V120 H0Z" fill="#b6c7d2" opacity="0.36"/>`;
-  const heroArt = artPortrait('heroes', arch, artOverlay);
+  // 몬스터에서 일어선 겨레는 제 종족 그림을 먼저 찾고, 없으면 기질 그림으로 돌아간다
+  const heroArt = (sp?.monsterRace ? artPortrait('heroes', artSlug(sp.monsterRace), artOverlay) : null) || artPortrait('heroes', arch, artOverlay);
   if (heroArt) return heroArt;
   let o = '';
   if (ageless || demi) o += `<circle cx="60" cy="50" r="34" fill="none" stroke="${demi ? '#ffd86b' : '#cfe8ff'}" stroke-width="2" opacity="0.7"/>`;
@@ -67,9 +68,9 @@ export function heroPortrait(h) {
   o += `<path d="M18 120 Q22 82 60 78 Q98 82 102 120Z" fill="${cloth}"/>`;
   if (h.role === 'ruler' || h.role === 'general') o += `<path d="M40 86 L60 100 L80 86" stroke="#d8b860" stroke-width="2.5" fill="none"/>`;
   o += `<rect x="52" y="66" width="16" height="16" rx="4" fill="${skin}"/>`;
-  if (arch === 'sylvan' || /요정/.test(form)) o += `<path d="M36 46 L26 34 L40 42Z M84 46 L94 34 L80 42Z" fill="${skin}"/>`;
+  if (arch === 'sylvan' || arch === 'shade' || /요정/.test(form)) o += `<path d="M36 46 L26 34 L40 42Z M84 46 L94 34 L80 42Z" fill="${skin}"/>`;
   if (/짐승/.test(form)) o += `<path d="M38 30 L34 12 L48 24Z M82 30 L86 12 L72 24Z" fill="${hair}"/>`;
-  o += `<ellipse cx="60" cy="50" rx="${arch === 'giant' ? 24 : arch === 'hearth' ? 19 : 21}" ry="${arch === 'delver' ? 22 : 25}" fill="${skin}"/>`;
+  o += `<ellipse cx="60" cy="50" rx="${arch === 'giant' ? 24 : arch === 'hearth' || arch === 'gnome' ? 19 : 21}" ry="${arch === 'delver' ? 22 : 25}" fill="${skin}"/>`;
   if (/뿔/.test(form) || arch === 'horde' && r() < 0.5) o += `<path d="M42 32 Q34 14 44 8 Q42 20 48 30Z M78 32 Q86 14 76 8 Q78 20 72 30Z" fill="#d8d0c0"/>`;
   if (arch === 'tide') o += `<path d="M42 58 l-4 2 M42 62 l-4 2 M78 58 l4 2 M78 62 l4 2" stroke="#4a6a7a" stroke-width="1.5"/>`;
   // 머리칼

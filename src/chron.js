@@ -12,6 +12,7 @@ export const J = (s, t) => s + josa(plain(s), t);
 
 export function spName(sp) {
   if (!sp) return '?';
+  if (sp.monsterRace) return sp.monsterRace;
   if (sp.sentient && sp.endonym) return sp.endonym + '족';
   if (sp.names.length) return sp.names[0].name;
   return sp.label;

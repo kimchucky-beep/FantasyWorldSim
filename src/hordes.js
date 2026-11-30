@@ -7,7 +7,10 @@ import { log, R, J, placeOf, locR } from './chron.js';
 import { makeWord, josa } from './lang.js';
 import { BI } from './planet.js';
 import { GOV } from './data.js';
-import { bfs, milPower, atWar } from './civ.js';
+import { bfs, milPower, atWar, foundNation, foundTown, computeTerritory } from './civ.js';
+import { makeSpecies } from './life.js';
+import { makeLanguage, nameFrom } from './lang.js';
+import { customsOf } from './races.js';
 import { nationItemMods } from './treasure.js';
 import { epochMod } from './epochs.js';
 
@@ -53,6 +56,54 @@ export const KINDS = [
 ];
 const KIND = Object.fromEntries(KINDS.map(k => [k.n, k]));
 export const hordeKind = h => KIND[h.kind];
+
+// 나라를 세울 수 있는 몬스터 종족: 세력이 커지면 하나로 뭉쳐 정식 나라가 된다
+// race: 종족 이름, arch: 기질, size: 몸 크기, gov: 처음 나라 꼴, style: 말소리
+export const RISE = {
+  '고블린': { race: '고블린', arch: 'horde', size: 0.2, gov: 'tribe', style: 'harsh', way: '가장 꾀 많은 이를 왕으로 세운 동굴 왕국' },
+  '홉고블린': { race: '홉고블린', arch: 'horde', size: 0.45, gov: 'kingdom', style: 'harsh', way: '서열과 규율로 다스리는 군대의 나라' },
+  '코볼트': { race: '코볼트', arch: 'delver', size: 0.2, gov: 'tribe', style: 'stone', way: '굴을 파고 용을 섬기는 광산 부족' },
+  '도마뱀 인간': { race: '도마뱀 인간', arch: 'tide', size: 0.4, gov: 'theocracy', style: 'tide', way: '늪 한가운데 옛 신전을 둔 사제들의 나라' },
+  '뱀 인간': { race: '뱀 인간', arch: 'shade', size: 0.4, gov: 'theocracy', style: 'harsh', way: '무너진 신전에서 잊힌 신을 섬기는 사제 왕의 나라' },
+  '켄타우로스': { race: '켄타우로스', arch: 'sylvan', size: 0.6, gov: 'tribe', style: 'fair', way: '별을 읽으며 초원을 달리는 유목 부족' },
+  '미노타우로스 무리': { race: '미노타우로스', arch: 'horde', size: 0.6, gov: 'tribe', style: 'stone', way: '미궁을 심장으로 삼은 전사들의 도시' },
+  '외눈 거인 씨족': { race: '외눈 거인', arch: 'giant', size: 0.8, gov: 'tribe', style: 'stone', way: '대장간 불을 지키는 거인 씨족의 나라' },
+  '서리 거인 씨족': { race: '서리 거인', arch: 'giant', size: 0.85, gov: 'tribe', style: 'stone', way: '얼음 궁정에 모인 거인 씨족의 나라' },
+  '하피': { race: '하피', arch: 'sky', size: 0.3, gov: 'tribe', style: 'harsh', way: '벼랑 둥지마다 깃발을 꽂은 둥지 부족' },
+  '사티로스': { race: '사티로스', arch: 'hearth', size: 0.35, gov: 'tribe', style: 'fair', way: '노래와 축제로 다스리는 숲의 부족' },
+  '숲 요정 무리': { race: '숲 요정', arch: 'sylvan', size: 0.1, gov: 'league', style: 'fair', way: '숲마다 작은 궁정을 둔 요정들의 연맹' },
+  '늑대 인간': { race: '늑대 인간', arch: 'horde', size: 0.45, gov: 'tribe', style: 'harsh', way: '가장 큰 달을 섬기는 무리 부족' },
+  '거미 족': { race: '거미 족', arch: 'shade', size: 0.5, gov: 'kingdom', style: 'harsh', way: '여왕이 실을 쳐 다스리는 지하 왕국' },
+  '인어 무리': { race: '인어', arch: 'tide', size: 0.4, gov: 'kingdom', style: 'tide', way: '산호 궁전을 둔 바닷가의 왕국' },
+};
+
+// 무리가 하나로 뭉쳐 나라를 세운다
+function riseNation(h, rng) {
+  const S = G.S, P = G.P, k = KIND[h.kind], X = RISE[h.kind];
+  const camps = h.camps.filter(c => P.regions[c].land && G.townAtRegion[c] == null && S.owner[c] < 0);
+  if (!camps.length) return false;
+  let sp = S.species.find(s => s.monsterKind === h.kind && s.extinct == null);
+  const fresh = !sp;
+  if (fresh) {
+    const r = P.regions[camps[0]], mid = Math.max(-8, Math.min(26, r.temp));
+    sp = makeSpecies({ habitat: X.arch === 'tide' ? 'amph' : 'land', diet: 'omni', size: X.size, fly: X.arch === 'sky', tmin: mid - 20, tmax: mid + 20, pmin: 0.05, pmax: 1.4, intel: 0.85, magic: 0.3, origin: { type: 'monster', horde: h.id, ...(h.maker != null ? { by: h.maker } : {}) }, home: camps[0], notable: true, form: k.desc.split('.')[0], body: X.race }, rng);
+    sp.monsterKind = h.kind; sp.monsterRace = X.race; sp.arch = X.arch; sp.feral = true;
+    const L = makeLanguage(rng, { style: X.style }); L.id = S.langs.length; S.langs.push(L);
+    sp.lang = L.id; sp.sentient = true; sp.sapient = S.year;
+    const en = nameFrom(L, rng, ['사람']); sp.endonym = en.name; L.name = en.name + '말';
+    sp.names.unshift({ lang: L.id, name: en.name + '족', meaning: '사람', by: 's:' + sp.id, year: S.year, self: true });
+    customsOf(sp, rng);
+  }
+  S.pops.forEach(p => { delete p[sp.id]; });
+  const m = h.moral, gov = X.gov;
+  const n = foundNation(sp, camps[0], { gov, pop: Math.round(50 + h.size * 0.5), moral: { mercy: m, honesty: m * 0.6, tolerance: m * 0.5, honor: 0.15 }, silent: true });
+  for (const c of camps.slice(1, 2)) foundTown(n, c, Math.round(20 + h.size * 0.15), sp.id);
+  n.fromHorde = h.id;
+  h.gone = S.year; h.goneWhy = 'nation'; h.nation = n.id; deed(h, `${n.name}을(를) 세웠다`);
+  computeTerritory();
+  log('civ', 3, `${J(tokW(h), '이')} 족장 ${h.chief} 아래 하나로 뭉쳐 ${J(R.n(n), '을')} 세웠다. 이제 그들은 떠도는 무리가 아니라 ${X.way}${/[가-힣]$/.test(X.way) && (X.way.charCodeAt(X.way.length - 1) - 0xAC00) % 28 ? '이' : ''}다.${fresh ? ` 다른 종족들은 처음으로 ${X.race}${josa(X.race, '을')} 하나의 겨레로 여기게 되었다.` : ''}`, locR(camps[0]));
+  return true;
+}
 const ALIVE = () => (G.S.hordes || []).filter(h => h.gone == null);
 
 function habOf(r) {
@@ -165,6 +216,16 @@ export function hordesYear(rng) {
   }
 
   for (const h of live) yearOf(h, rng);
+  // 6. 큰 세력은 하나로 뭉쳐 나라를 세운다 (주인 없이, 30년 넘게 버틴 세력만)
+  if (S.era === 'mortal') for (const h of ALIVE()) {
+    if (!RISE[h.kind] || h.master || h.sea || h.camps.length < 5 || h.size < 240 || S.year - h.born < 80) continue;
+    const kin = S.nations.filter(n => n.fallen == null && S.species[n.sp]?.monsterKind === h.kind).length;
+    const all = S.nations.filter(n => n.fallen == null && S.species[n.sp]?.monsterKind).length;
+    const folk = S.nations.filter(n => n.fallen == null).length;
+    if (all >= Math.max(1, folk * 0.2)) continue; // 몬스터 나라가 세상의 다섯 중 하나를 넘지 않게
+    if ((S.roseCount || 0) >= 3) continue;        // 한 세계에 몬스터 나라가 일어서는 일은 세 번까지
+    if (rng.chance(0.006 / (1 + kin * 3 + all))) { if (riseNation(h, rng)) S.roseCount = (S.roseCount || 0) + 1; }
+  }
 }
 
 function yearOf(h, rng) {

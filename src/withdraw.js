@@ -27,7 +27,7 @@ export function withdrawYear(rng) {
     let mine = 0; for (const t of ts) mine += t.pop;
     const share = world ? mine / world : 1;
     // 세월의 무게: 늙지 않는 종족일수록, 세상에서 자리가 좁아질수록 무거워진다
-    const w = (ageless ? 0.0011 : 0.00012) * (sp.arch === 'sylvan' ? 1.4 : sp.arch === 'horde' || sp.arch === 'kin' ? 0.5 : 1) + (share < 0.08 ? 0.001 : share < 0.15 ? 0.0004 : 0) + (sp.losses || 0) * 0.00002;
+    const w = (ageless ? 0.0011 : 0.00012) * (sp.arch === 'sylvan' || sp.arch === 'shade' ? 1.4 : sp.arch === 'horde' || sp.arch === 'kin' ? 0.5 : 1) + (share < 0.08 ? 0.001 : share < 0.15 ? 0.0004 : 0) + (sp.losses || 0) * 0.00002;
     sp.weary = (sp.weary || 0) + w * rng.range(0.5, 1.5);
     if (sp.weary >= 1) startLeaving(sp, ts, rng);
   }
