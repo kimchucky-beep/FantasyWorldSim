@@ -44,6 +44,7 @@ function begin(o) {
   S.epoch = e; (S.epochs || (S.epochs = [])).push({ key: e.key, name: e.name, start: e.start, until: e.until });
   if (e.regions) e.regionSet = new Set(e.regions);
   log('myth', 3, e.text, e.loc || null);
+  G.hooks.storyEpoch && G.hooks.storyEpoch(e, S.chron.length - 1);
   return e;
 }
 function endEpoch(e) { log('myth', 3, e.endText || `${e.name}${josa(e.name, '이')} 지나갔다. 세상은 상처를 안고 다시 걸음을 떼었다.`); }

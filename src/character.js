@@ -8,6 +8,7 @@ import { heldBy, boonSay } from './treasure.js';
 import { rumorsNear, SEED_KINDS } from './adventure.js';
 import { heroPortrait } from './portraits.js';
 import { likePrefix } from './races.js';
+import { storyTalk, storyState } from './storyteller.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const linkify = t => esc(t).replace(/\{\{(\w):([\w]+)\|([^}]*)\}\}/g, (m, k, id, name) => `<a class="ref" data-ref="${k}:${id}">${name}</a>`);
@@ -85,11 +86,13 @@ export function renderPlayer(el) {
     ${h.spells.length ? `<div class="muted">아는 마법 ${h.spells.length}가지</div>` : ''}
   </div></div>
   <div class="pl-sec">소문</div>${rum.map(r => `<div class="pl-rumor">${esc(r.rumor)} ${!h.unit && r.action ? `<button data-advact="${r.action}" data-advtarget="${r.target || r.ref}">가 보기</button>` : ''}</div>`).join('') || '<div class="muted">둘레에서 들리는 소문이 없다.</div>'}
-  <div class="pl-sec">최근 일</div>${log.map(e => `<div class="pl-log"><span class="muted">${yearText(e.y)}</span> ${linkify(e.text)}</div>`).join('') || '<div class="muted">아직 아무 일도 없었다.</div>'}
+  ${(() => { const T = (S.llm?.talk || []).filter(x => x.hid === h.id).slice(-2).reverse(); const can = storyState().status?.config?.provider && storyState().status.config.provider !== 'off' && storyState().status.config.features.talk; return (T.length || can) ? `<div class="pl-sec">이야기 ${can && !h.unit ? '<button id="plTalk">주민과 이야기하기</button>' : ''}</div>${T.map(x => `<div class="pl-talk"><span class="muted">${yearText(x.y)} · ${esc(x.place)}</span>${esc(x.text).split('\n').join('<br>')}</div>`).join('') || '<div class="muted">아직 나눈 이야기가 없다.</div>'}` : ''; })()}
+    <div class="pl-sec">최근 일</div>${log.map(e => `<div class="pl-log"><span class="muted">${yearText(e.y)}</span> ${linkify(e.text)}</div>`).join('') || '<div class="muted">아직 아무 일도 없었다.</div>'}
   <div class="row"><button id="plWait" ${h.unit ? 'class="primary"' : ''}>${h.unit ? '도착할 때까지 시간 흘리기' : '한 해 쉬기'}</button><button id="plFind">지도에서 보기</button><button id="plFollow" class="${G.follow ? 'primary' : ''}">${G.follow ? '따라가기 끄기' : '따라가기'}</button><button id="plQuit">모험 그만두기</button></div>`;
   el.querySelector('#plWait').onclick = () => { const b = el.querySelector('#plWait'); b.disabled = true; b.textContent = '시간이 흐르는 중…'; G.hooks.playerWait(() => { G.hooks.renderAdventure && G.hooks.renderAdventure(); }); };
   el.querySelector('#plFind').onclick = () => { G.hooks.centerOn && G.hooks.centerOn(h.x, h.y); };
   el.querySelector('#plFollow').onclick = () => { G.follow = !G.follow; if (G.follow && G.hooks.centerOn) G.hooks.centerOn(h.x, h.y); renderPlayer(el); };
+  { const tb = el.querySelector('#plTalk'); if (tb) tb.onclick = () => { if (storyTalk(h, 'town')) { tb.disabled = true; tb.textContent = '이야기꾼이 쓰는 중…'; } }; }
   el.querySelector('#plQuit').onclick = () => { G.follow = false; leavePlayer(); };
   el.onclick = e => { const a = e.target.closest('[data-advact]'); if (a) playerAct(a.dataset.advact, a.dataset.advtarget); };
 }

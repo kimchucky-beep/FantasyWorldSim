@@ -68,6 +68,7 @@ function publish(kind, title, subtitle, paras, refs, key) {
   S.sagas.push(sg);
   log('name', 2, `이야기 한 편이 쓰였다: 『${title}』`);
   if (G.ui && G.ui.onSaga) G.ui.onSaga(sg);
+  G.hooks.storySaga && G.hooks.storySaga(sg);
 }
 
 const moralWord = m => { const s = (m.mercy + m.honesty + m.tolerance + m.honor) / 4; return s >= 0.3 ? '선한' : s <= -0.3 ? '악한' : null; };

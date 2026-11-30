@@ -16,6 +16,7 @@ import { bestiaryCount } from './monsters.js';
 import { KINDS as HKINDS, hordeKind, rankOf, alignText } from './hordes.js';
 import { downloadAge } from './export.js';
 import { heroPortrait, beastPortrait, itemPortrait, sitePortrait, immPortrait, creatorPortrait, skyPortrait, hordePortrait } from './portraits.js';
+import { emblemSVG } from './emblem.js';
 import { siteInfo, siteDesc } from './mysteries.js';
 import { immCharacter } from './immlore.js';
 import { adventureSeeds, rumorsNear, SEED_KINDS } from './adventure.js';
@@ -62,6 +63,7 @@ export function initUI(map) {
     const ex = e.target.closest('[data-export]'); if (ex) { const v = ex.dataset.export; downloadAge(ui.map, v === 'all' ? null : G.S.ages[+v]); return; }
     const sg = e.target.closest('[data-saga]'); if (sg) { openSaga(+sg.dataset.saga); return; }
     const ai = e.target.closest('[data-ai]'); if (ai) { openAI(ai.dataset.ai); return; }
+    const sw = e.target.closest('[data-sagasw]'); if (sw) { const id = +sw.dataset.sagasw; (ui.sagaRaw || (ui.sagaRaw = {}))[id] = !ui.sagaRaw[id]; openSaga(id); return; }
     const pl = e.target.closest('[data-play]'); if (pl) { G.hooks.choosePlayer && G.hooks.choosePlayer(+pl.dataset.play); return; }
     const a = e.target.closest('[data-ref]'); if (!a) return;
     e.preventDefault();
@@ -226,7 +228,12 @@ export function openSaga(id) {
   const s = G.S.sagas[id]; if (!s) return;
   (ui.seenSagas || (ui.seenSagas = new Set())).add(id);
   ui.readingSaga = id;
-  document.getElementById('readerBody').innerHTML = `<h2>『${esc(s.title)}』</h2><div class="sub">${esc(s.subtitle)}</div>` + s.paras.map((p, i) => `<p${i === 0 && s.epigraph ? ' class="epigraph"' : ''}>${linkify(p)}</p>`).join('');
+  const llm = G.S.llm?.sagas?.[id], showRaw = ui.sagaRaw && ui.sagaRaw[id];
+  const sw = llm ? `<div class="sub"><button class="sagasw" data-sagasw="${id}">${showRaw ? '✒ 이야기꾼의 각색본 보기' : '원문(기록) 보기'}</button></div>` : '';
+  document.getElementById('readerBody').innerHTML = llm && !showRaw
+    ? mdBody(llm).replace(/<\/h2>/, () => `</h2><div class="sub">${esc(s.subtitle)} · ✒ 이야기꾼의 각색</div>${sw}`)
+    : `<h2>『${esc(s.title)}』</h2><div class="sub">${esc(s.subtitle)}</div>${sw}` + s.paras.map((p, i) => `<p${i === 0 && s.epigraph ? ' class="epigraph"' : ''}>${linkify(p)}</p>`).join('');
+  if (llm && !/^<h2>/.test(mdBody(llm)) && !showRaw) document.getElementById('readerBody').innerHTML = `<h2>『${esc(s.title)}』</h2><div class="sub">${esc(s.subtitle)} · ✒ 이야기꾼의 각색</div>${sw}` + mdBody(llm);
   document.getElementById('reader').hidden = false;
   document.querySelector('#reader .book').scrollTop = 0;
   renderSagas();
@@ -251,7 +258,8 @@ export function renderChron(force) {
   for (let k = C.length - 1; k >= 0 && out.length < 250; k--) {
     const e = C[k];
     if (e.imp < ui.minImp || !ui.filters.has(e.cat)) continue;
-    out.push(`<div class="ev imp${e.imp}"><div class="when"><span>${yr(e.y)}</span><span class="cat cat-${e.cat}">${CATS[e.cat]}</span>${e.x != null ? `<span class="goto" data-goto="${e.x},${e.yy}" title="지도에서 보기">⌖</span>` : ''}</div><div class="txt">${linkify(e.text)}</div></div>`);
+    const note = G.S.llm?.notes?.[k];
+    out.push(`<div class="ev imp${e.imp}"><div class="when"><span>${yr(e.y)}</span><span class="cat cat-${e.cat}">${CATS[e.cat]}</span>${e.x != null ? `<span class="goto" data-goto="${e.x},${e.yy}" title="지도에서 보기">⌖</span>` : ''}</div><div class="txt">${linkify(e.text)}</div>${note ? `<div class="llm-note"><span class="muted">✒ 이야기꾼의 기록</span>${mdBody(note.text)}</div>` : ''}</div>`);
   }
   el.innerHTML = out.join('') || '<p class="muted">아직 기록이 없습니다.</p>';
 }
@@ -259,9 +267,9 @@ export function renderChron(force) {
 // ── 백과 ─────────────────────────────
 function thumb(ref) {
   const S = G.S, [t, id] = ref.split(':');
-  try { const v = t === 'h' ? heroPortrait(S.heroes[id]) : t === 'b' ? beastPortrait(S.beasts[id]) : t === 'q' ? itemPortrait(S.items[id]) : t === 'x' ? sitePortrait(S.sites[id]) : t === 'i' ? immPortrait(S.imms[id]) : t === 'o' ? creatorPortrait() : t === 'w' ? hordePortrait(S.hordes[id]) : ''; return v ? `<span class="thumb">${v}</span>` : ''; } catch { return ''; }
+  try { const v = t === 'h' ? heroPortrait(S.heroes[id]) : t === 'b' ? beastPortrait(S.beasts[id]) : t === 'q' ? itemPortrait(S.items[id]) : t === 'x' ? sitePortrait(S.sites[id]) : t === 'i' ? immPortrait(S.imms[id]) : t === 'o' ? creatorPortrait() : t === 'w' ? hordePortrait(S.hordes[id]) : t === 'n' ? emblemSVG(S.nations[id],26) : ''; return v ? `<span class="thumb">${v}</span>` : ''; } catch { return ''; }
 }
-function row(ref, left, right, dead) { return `<div class="row-item ${dead ? 'dead' : ''}" data-ref="${ref}"><span class="rl">${['h', 'b', 'q', 'x', 'i', 'o', 'w'].includes(ref[0]) ? thumb(ref) : ''}<span>${left}</span></span><span class="r">${right || ''}</span></div>`; }
+function row(ref, left, right, dead) { return `<div class="row-item ${dead ? 'dead' : ''}" data-ref="${ref}"><span class="rl">${['h', 'b', 'q', 'x', 'i', 'o', 'w', 'n'].includes(ref[0]) ? thumb(ref) : ''}<span>${left}</span></span><span class="r">${right || ''}</span></div>`; }
 
 export function renderCodex() {
   const S = G.S, el = document.getElementById('codexList');
@@ -379,6 +387,8 @@ function moralHtml(m) {
 }
 const statBar = (v, max = 10) => `<span class="bar"><i style="left:0;width:${v / max * 100}%;background:var(--gold)"></i></span> ${v}`;
 
+// 이야기꾼이 남긴 묘사
+const llmDesc = ref => { const t = G.S?.llm?.desc?.[ref]; return t ? `<div class="llm-note"><span class="muted">✒ 이야기꾼의 묘사</span>${mdBody(t)}</div>` : ''; };
 export function inspect(ref, center) {
   const S = G.S, P = G.P;
   const [t, idS] = ref.split(':'); const id = t === 'k' ? idS : +idS;
@@ -424,7 +434,7 @@ export function inspect(ref, center) {
     }
     case 'n': {
       const n = S.nations[id], sp = S.species[n.sp], r = S.heroes[n.ruler], cap = S.towns[n.capital];
-      h = `<h2 style="color:hsl(${n.hue},70%,72%)">${esc(natName(n))}</h2><div class="sub">뜻: ${esc(n.meaning)} · ${L('s', sp.id, spName(sp))}의 나라 · ${esc(S.langs[n.lang].name || '')}</div>
+      h = `<span class="nation-emblem">${emblemSVG(n,92)}</span><h2 style="color:hsl(${n.hue},70%,72%)">${esc(natName(n))}</h2><div class="sub">뜻: ${esc(n.meaning)} · ${L('s', sp.id, spName(sp))}의 나라 · ${esc(S.langs[n.lang].name || '')}</div>
       <div class="kv"><span class="k">세움</span><span>${yr(n.founded)}${n.parent != null ? ` (${L('n', n.parent, natName(S.nations[n.parent]))}에서 갈라짐)` : ''}</span>${n.fallen != null ? `<span class="k">무너짐</span><span>${yr(n.fallen)}</span>` : ''}
       <span class="k">${GOV[n.gov].ruler}</span><span>${r ? L('h', r.id, heroName(r)) : '없음'}</span><span class="k">수도</span><span>${cap ? L('t', cap.id, cap.name) : '-'}</span>
       <span class="k">인구</span><span>${n0(n.pop)}명 · ${n.towns.length}개 정착지</span><span class="k">안정</span><span>${statBar(Math.round(n.stability * 10))}</span>
@@ -505,6 +515,7 @@ export function inspect(ref, center) {
     pic = t === 'h' ? heroPortrait(S.heroes[id]) : t === 'b' ? beastPortrait(S.beasts[id]) : t === 'q' ? itemPortrait(S.items[id]) : t === 'x' ? sitePortrait(S.sites[id]) : t === 'i' ? immPortrait(S.imms[id]) : t === 'o' ? creatorPortrait() : t === 'k' ? skyPortrait(id) : t === 'w' ? hordePortrait(S.hordes[id]) : '';
   } catch (e) { pic = ''; }
   if (pic) h = `<div class="ptwrap">${pic}</div>` + h;
+  h += llmDesc(ref);
   document.getElementById('inspect').innerHTML = `<div class="card">${h}<h3>기록</h3>${histRef ? history(histRef) : ''}</div>`;
   showTab('inspect');
   if (center && at) { ui.map.centerOn(at.x, at.y, 2.5); ui.map.sel = { x: at.x, y: at.y }; }
@@ -588,7 +599,7 @@ function nextTechHtml(n) {
 }
 
 const awayWord = w => ({ depart: '세상을 떠남', under: '땅속으로', hermit: '은둔 중', deep: '깊은 바다 밑' })[w] || w;
-const archName = s => ({ sylvan: '숲의 일족', delver: '산의 일족', horde: '전쟁의 일족', tide: '물가의 일족', sky: '하늘의 일족', kin: '들판의 일족', hearth: '작은 이들', giant: '거인족', grave: '무덤의 일족' })[s.arch] || '';
+const archName = s => ({ sylvan: '숲의 일족', delver: '산의 일족', horde: '전쟁의 일족', tide: '물가의 일족', sky: '하늘의 일족', kin: '들판의 일족', hearth: '작은 이들', giant: '거인족', grave: '무덤의 일족', gnome: '재주의 일족', shade: '그늘의 일족' })[s.arch] || '';
 const josaI = s => (((s.charCodeAt(s.length - 1) - 0xAC00) % 28) ? '을' : '를');
 function linkPlace(rid) { return placeOf(rid).replace(/\{\{(\w):(\w+)\|([^}]*)\}\}/g, (m, a, b, c) => L(a, b, c)); }
 function relWord(v) { return v > 60 ? '굳은 우정' : v > 25 ? '사이가 좋다' : v > -10 ? '무덤덤하다' : v > -40 ? '껄끄럽다' : v > -70 ? '적대' : '원수'; }
@@ -599,7 +610,7 @@ function describeShort(s) {
 }
 function originLong(s) {
   const S = G.S, o = s.origin;
-  let t = { seeded: '태초의 씨앗', natural: '스스로 생겨남', evolved: '진화', created: '불멸자가 빚음', hybrid: '혼혈', magic: '마법으로 빚음' }[o.type] || o.type;
+  let t = { seeded: '태초의 씨앗', natural: '스스로 생겨남', evolved: '진화', created: '불멸자가 빚음', hybrid: '혼혈', magic: '마법으로 빚음', monster: '무리에서 일어선 겨레' }[o.type] || o.type;
   if (o.by != null && S.imms[o.by]) t += ' — ' + L('i', o.by, S.imms[o.by].name) + (o.with != null ? ', ' + L('i', o.with, S.imms[o.with].name) : '');
   if (o.parents) t += ' — ' + o.parents.map(p => L('s', p, spName(S.species[p]))).join(' × ');
   if (s.parent != null) t += ' — 조상: ' + L('s', s.parent, spName(S.species[s.parent]));

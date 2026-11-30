@@ -5,12 +5,17 @@ import { MapView, LAYERS, drawSky, speciesHue } from './render.js';
 import { initUI, renderChron, renderCodex, inspect, skyText, linkify, ui, sagaArrived, renderSagas, openGuide, showTab, renderAdventure } from './ui.js';
 import { choosePlayer, playerAct, renderPlayer, playerWait } from './character.js';
 import { toggleMusic, setMood, moodFor, musicOn, moodName, setVolume } from './music.js';
+import { startStoryteller, storySaga, storyEpoch, storyReset } from './storyteller.js';
+import { openStorySettings, storyButtonText } from './storyui.js';
+import { rumorsNear } from './adventure.js';
+import { itemSay } from './treasure.js';
 import { worldName, featLabel, natName, placeOf, plain } from './chron.js';
 import { BIOMES } from './planet.js';
 import { saveWorld, loadSlot, exportFile, importFile } from './save.js';
 import { currentAge } from './ages.js';
 import { techTier, eraName, TECH } from './data.js';
 import { milPower } from './civ.js';
+import { ensureEmblems } from './emblem.js';
 
 const $ = id => document.getElementById(id);
 const map = new MapView($('map'));
@@ -19,6 +24,11 @@ window.addEventListener('portraitAssetsReady', () => {
   if (!G.S) return;
   if (document.getElementById('tab-codex').classList.contains('on')) renderCodex();
   if (ui.current && document.getElementById('tab-inspect').classList.contains('on')) inspect(ui.current, false);
+});
+window.addEventListener('emblemAssetsReady', () => {
+  if (!G.S) return;
+  if (document.getElementById('tab-codex').classList.contains('on')) renderCodex();
+  if (ui.current?.startsWith('n:') && document.getElementById('tab-inspect').classList.contains('on')) inspect(ui.current, false);
 });
 
 // 속도: 태초(걸음/초) · 지성(달/초)
@@ -171,7 +181,7 @@ function frame(now) {
     const t0 = performance.now();
     while (st.acc >= 1) {
       const wasMortal = G.S.era === 'mortal';
-      step(); st.acc -= 1;
+      step(); ensureEmblems(); st.acc -= 1;
       if (!wasMortal && G.S.era === 'mortal') { st.acc = 0; break; }
       if (performance.now() - t0 > 40) { st.acc = Math.min(st.acc, 1); break; }
     }
@@ -201,6 +211,8 @@ function frame(now) {
 }
 
 function begin() {
+  ensureEmblems();
+  storyReset();
   $('startDlg').hidden = true;
   hookLogs();
   map.fitted = false; map.fit();
@@ -216,6 +228,12 @@ function create(seed) {
 }
 
 $('btnGuide').onclick = () => openGuide();
+// 이야기꾼(LLM)
+G.hooks.storySaga = storySaga; G.hooks.storyEpoch = storyEpoch; G.hooks.rumorsNear = rumorsNear; G.hooks.itemSay = itemSay; G.hooks.openGuide = openGuide;
+G.hooks.storyStatus = () => { $('btnStory').textContent = storyButtonText(); };
+G.hooks.storyWritten = job => { ui.dirtyChron = true; if (job.key.startsWith('saga:')) toast(`✒ 이야기꾼이 ${job.label}을 마쳤습니다 — 「이야기책」에서 읽을 수 있습니다.`); if (ui.current && document.getElementById('tab-inspect').classList.contains('on')) inspect(ui.current, false); G.hooks.renderPlayer && G.hooks.renderPlayer(document.getElementById('advPlayer')); };
+$('btnStory').onclick = openStorySettings;
+startStoryteller();
 // 배경음악: 누르면 켜고 끈다(브라우저는 누르기 전에는 소리를 낼 수 없다). 소리 크기는 기억한다
 function syncMusic() { $('btnMusic').textContent = musicOn() ? `♪ ${moodName()}` : '♪ 음악'; $('btnMusic').classList.toggle('on', musicOn()); }
 try { const v = localStorage.getItem('nw_vol'); if (v != null) { $('musicVol').value = v; setVolume(v / 100); } else setVolume(0.5); } catch { setVolume(0.5); }
