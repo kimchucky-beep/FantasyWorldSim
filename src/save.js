@@ -1,5 +1,6 @@
 // 저장: IndexedDB (세계 하나가 수 MB까지 커질 수 있다)
 import { G } from './state.js';
+import { ensureEmblems } from './emblem.js';
 
 const DB = 'newworld', STORE = 'worlds';
 function open() {
@@ -10,6 +11,7 @@ function open() {
   });
 }
 export async function saveWorld(slot = 'auto') {
+  ensureEmblems();
   const S = G.S; S.rngState = G.rng.s; S.savedAt = Date.now();
   const db = await open();
   const json = JSON.stringify(S);
@@ -24,6 +26,7 @@ export async function loadSlot(slot = 'auto') {
   return json ? JSON.parse(json) : null;
 }
 export function exportFile() {
+  ensureEmblems();
   const S = G.S; S.rngState = G.rng.s;
   const blob = new Blob([JSON.stringify(S)], { type: 'application/json' });
   const a = document.createElement('a');

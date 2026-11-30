@@ -11,6 +11,7 @@ import { boonSay, baneOf } from './treasure.js';
 import { portrait } from './quotes.js';
 import { speciesHue } from './render.js';
 import { STYLES } from './lang.js';
+import { emblemOf, emblemSVG, prefetchEmblems, emblemCreditAuthors } from './emblem.js';
 
 const S_ = () => G.S;
 const P_ = () => G.P;
@@ -35,7 +36,7 @@ export function buildData(age) {
     const ruler = S.heroes[sn ? sn.ruler : n.ruler];
     const tech = sn ? sn.tech : n.tech;
     return {
-      id: n.id, name: n.name, title: natName(n), meaning: n.meaning, government: GOV[sn ? sn.gov : n.gov].name, species: spName(S.species[n.sp]), speciesId: n.sp,
+      id: n.id, name: n.name, title: natName(n), meaning: n.meaning, government: GOV[sn ? sn.gov : n.gov].name, species: spName(S.species[n.sp]), speciesId: n.sp, emblem: emblemOf(n),
       founded: yr(n.founded), fallen: yr(n.fallen), color: `hsl(${Math.round(n.hue)},60%,52%)`,
       capital: S.towns[sn ? sn.capital : n.capital]?.name || null, towns: (sn ? sn.towns : n.towns).map(id => S.towns[id].name), population: sn ? sn.pop : Math.round(n.pop),
       ruler: ruler ? { id: ruler.id, name: heroName(ruler), title: GOV[sn ? sn.gov : n.gov].ruler } : null,
@@ -118,7 +119,7 @@ export function settingBook(data, mapPng) {
   const Y = y => y == null ? '' : `지성력 ${y}년`;
   const sec = (title, body) => body ? `<section><h2>${title}</h2>${body}</section>` : '';
   const w = data.world, a = data.age;
-  const nations = data.nations.filter(n => n.towns.length || n.fallen == null).sort((x, y) => y.towns.length - x.towns.length).map(n => `<div class="card"><h3>${esc(n.title)} <small>${esc(n.meaning)}</small></h3><p>${esc(n.species)}의 나라 · 수도 ${esc(n.capital)} · 도시 ${n.towns.length} · 인구 ${n.population.toLocaleString()} · ${esc(n.techEra)}</p><p>군주: ${esc(n.ruler?.title)} ${esc(n.ruler?.name)} · 성향: ${esc(n.moral.label)}${n.moral.detail ? ` (${esc(n.moral.detail)})` : ''} · 신앙: ${esc(n.faith || '없음')}</p>${n.wars.length ? `<p>전쟁 중: ${n.wars.map(esc).join(', ')}</p>` : ''}${n.allies.length ? `<p>동맹: ${n.allies.map(esc).join(', ')}</p>` : ''}<p class="muted">${Y(n.founded)} 세움${n.fallen ? ` · ${Y(n.fallen)} 무너짐` : ''}</p></div>`).join('');
+  const nations = data.nations.filter(n => n.towns.length || n.fallen == null).sort((x, y) => y.towns.length - x.towns.length).map(n => `<div class="card"><span style="float:right">${emblemSVG(G.S.nations[n.id],68)}</span><h3>${esc(n.title)} <small>${esc(n.meaning)}</small></h3><p>${esc(n.species)}의 나라 · 수도 ${esc(n.capital)} · 도시 ${n.towns.length} · 인구 ${n.population.toLocaleString()} · ${esc(n.techEra)}</p><p>군주: ${esc(n.ruler?.title)} ${esc(n.ruler?.name)} · 성향: ${esc(n.moral.label)}${n.moral.detail ? ` (${esc(n.moral.detail)})` : ''} · 신앙: ${esc(n.faith || '없음')}</p>${n.wars.length ? `<p>전쟁 중: ${n.wars.map(esc).join(', ')}</p>` : ''}${n.allies.length ? `<p>동맹: ${n.allies.map(esc).join(', ')}</p>` : ''}<p class="muted">${Y(n.founded)} 세움${n.fallen ? ` · ${Y(n.fallen)} 무너짐` : ''}</p></div>`).join('');
   const heroes = data.heroes.slice(0, 60).map(h => `<div class="card"><h3>${esc(h.name)}${h.epithet ? `, ${esc(h.epithet)}` : ''}</h3><p>${esc(h.species)} · ${esc(h.nation)} · ${esc(h.role)} · ${h.traits.map(esc).join(', ')} · ${esc(h.moral.label)}</p><p>${esc(h.portrait)}</p><p class="muted">${Y(h.born)} 태어남${h.died ? ` · ${Y(h.died)} ${esc(h.fate || '')}` : h.fate ? ` · ${esc(h.fate)}` : ''}</p>${h.deeds.length ? `<ul>${h.deeds.slice(0, 8).map(d => `<li>${Y(d.year)} — ${esc(d.text)}</li>`).join('')}</ul>` : ''}</div>`).join('');
   const races = data.races.map(r => `<div class="card"><h3>${esc(r.name)} <small>${esc(r.archetype)}</small></h3><p>${esc(r.form || '')}. ${esc(r.description || '')}</p><p>${esc(r.temperament)}</p><p class="muted">풍습: ${r.customs.map(esc).join(' · ')}${r.ageless ? ' · 늙지 않음' : ''}${r.language ? ` · 말: ${esc(r.language.name)}(${esc(r.language.style)})` : ''}</p></div>`).join('');
   const imms = data.immortals.map(i => `<li><b>${esc(i.name)}</b> — ${esc(i.title || '')} (${esc(i.domain)}의 ${esc(i.tier)}${i.lord ? `, ${esc(i.lord)}의 권속` : ''}) · ${esc(i.state)}${i.wounds.length ? ` · 상처: ${i.wounds.map(esc).join(', ')}` : ''}</li>`).join('');
@@ -134,11 +135,13 @@ export function settingBook(data, mapPng) {
 ${mapPng ? `<img src="${mapPng}" alt="이 시대 끝 무렵의 지도">` : ''}
 ${sec('세상', `<p>${esc(w.name || '이름 없는 행성')}${w.meaning ? ` — 뜻: ${esc(w.meaning)}` : ''}. 세상을 지은 이 ${esc(w.creator)}.</p><p>하늘: ${w.sky.suns.map(s => esc(s.name)).join(', ')} / 달: ${w.sky.moons.map(m => esc(m.name)).join(', ')}</p><ol>${(w.rules || []).map(r => `<li>${esc(r)}</li>`).join('')}</ol>${a.ages.length > 1 ? `<p class="muted">이 기간에 걸친 시대들: ${a.ages.map(x => esc(x.name)).join(' → ')}</p>` : ''}`)}
 ${sec('나라들', nations)}${sec('종족', races)}${sec('주요 인물', heroes)}${sec('불멸자와 권속', imms ? `<ul>${imms}</ul>` : '')}${sec('신비와 성소', sites ? `<ul>${sites}</ul>` : '')}${sec('보물', items ? `<ul>${items}</ul>` : '')}${sec('괴수', beasts ? `<ul>${beasts}</ul>` : '')}${sec('축복·저주·예언', myst ? `<ul>${myst}</ul>` : '')}${sec('연표', events ? `<ul>${events}</ul>` : '')}${sec('이 시대의 이야기', sagas)}
+<p class="muted">Emblem icons made by ${esc(emblemCreditAuthors.join(', '))} · <a href="https://game-icons.net">Game-icons.net</a> · CC BY 3.0.</p>
 <p class="muted">게임 제작용 자료는 함께 내려받은 JSON 파일에 들어 있습니다.</p></main></body></html>`;
 }
 
-export function downloadAge(map, age) {
+export async function downloadAge(map, age) {
   const data = buildData(age);
+  await prefetchEmblems(data.nations.map(n => G.S.nations[n.id]));
   const png = (() => { try { return ageMapPNG(map, data); } catch { return null; } })();
   const base = `${(data.world.name || '세계')}-${data.age.name}`.replace(/[\\/:*?"<>|\s]+/g, '_');
   const save = (text, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); };

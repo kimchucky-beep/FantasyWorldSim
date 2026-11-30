@@ -1,0 +1,4814 @@
+{
+  "shape": [
+    {
+      "id": "shape-000",
+      "name": "point shield",
+      "file": "parts/shape/shape-000.svg"
+    },
+    {
+      "id": "shape-001",
+      "name": "round shield",
+      "file": "parts/shape/shape-001.svg"
+    },
+    {
+      "id": "shape-002",
+      "name": "banner",
+      "file": "parts/shape/shape-002.svg"
+    },
+    {
+      "id": "shape-003",
+      "name": "swallowtail banner",
+      "file": "parts/shape/shape-003.svg"
+    },
+    {
+      "id": "shape-004",
+      "name": "medallion",
+      "file": "parts/shape/shape-004.svg"
+    },
+    {
+      "id": "shape-005",
+      "name": "diamond",
+      "file": "parts/shape/shape-005.svg"
+    },
+    {
+      "id": "shape-006",
+      "name": "hide",
+      "file": "parts/shape/shape-006.svg"
+    },
+    {
+      "id": "shape-007",
+      "name": "wood plank",
+      "file": "parts/shape/shape-007.svg"
+    },
+    {
+      "id": "shape-008",
+      "name": "stone slab",
+      "file": "parts/shape/shape-008.svg"
+    },
+    {
+      "id": "shape-009",
+      "name": "tent pennant",
+      "file": "parts/shape/shape-009.svg"
+    },
+    {
+      "id": "shape-010",
+      "name": "scroll",
+      "file": "parts/shape/shape-010.svg"
+    },
+    {
+      "id": "shape-011",
+      "name": "star shield",
+      "file": "parts/shape/shape-011.svg"
+    },
+    {
+      "id": "shape-012",
+      "name": "hexagon",
+      "file": "parts/shape/shape-012.svg"
+    },
+    {
+      "id": "shape-013",
+      "name": "oval",
+      "file": "parts/shape/shape-013.svg"
+    }
+  ],
+  "division": [
+    {
+      "id": "division-000",
+      "name": "plain",
+      "file": "parts/division/division-000.svg"
+    },
+    {
+      "id": "division-001",
+      "name": "vertical",
+      "file": "parts/division/division-001.svg"
+    },
+    {
+      "id": "division-002",
+      "name": "horizontal",
+      "file": "parts/division/division-002.svg"
+    },
+    {
+      "id": "division-003",
+      "name": "diagonal",
+      "file": "parts/division/division-003.svg"
+    },
+    {
+      "id": "division-004",
+      "name": "reverse diagonal",
+      "file": "parts/division/division-004.svg"
+    },
+    {
+      "id": "division-005",
+      "name": "quarter cross",
+      "file": "parts/division/division-005.svg"
+    },
+    {
+      "id": "division-006",
+      "name": "saltire",
+      "file": "parts/division/division-006.svg"
+    },
+    {
+      "id": "division-007",
+      "name": "three pales",
+      "file": "parts/division/division-007.svg"
+    },
+    {
+      "id": "division-008",
+      "name": "chevron",
+      "file": "parts/division/division-008.svg"
+    },
+    {
+      "id": "division-009",
+      "name": "wave",
+      "file": "parts/division/division-009.svg"
+    },
+    {
+      "id": "division-010",
+      "name": "teeth",
+      "file": "parts/division/division-010.svg"
+    },
+    {
+      "id": "division-011",
+      "name": "checker",
+      "file": "parts/division/division-011.svg"
+    },
+    {
+      "id": "division-012",
+      "name": "diamond lattice",
+      "file": "parts/division/division-012.svg"
+    },
+    {
+      "id": "division-013",
+      "name": "roundel",
+      "file": "parts/division/division-013.svg"
+    },
+    {
+      "id": "division-014",
+      "name": "chief",
+      "file": "parts/division/division-014.svg"
+    },
+    {
+      "id": "division-015",
+      "name": "mount",
+      "file": "parts/division/division-015.svg"
+    },
+    {
+      "id": "division-016",
+      "name": "sunburst",
+      "file": "parts/division/division-016.svg"
+    },
+    {
+      "id": "division-017",
+      "name": "scales",
+      "file": "parts/division/division-017.svg"
+    },
+    {
+      "id": "division-018",
+      "name": "bend",
+      "file": "parts/division/division-018.svg"
+    },
+    {
+      "id": "division-019",
+      "name": "pale and chief",
+      "file": "parts/division/division-019.svg"
+    }
+  ],
+  "charge": [
+    {
+      "id": "charge-000",
+      "name": "wolf",
+      "file": "parts/charge/charge-000.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "wolf-head",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-001",
+      "name": "bear",
+      "file": "parts/charge/charge-001.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "bear-head",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-002",
+      "name": "deer",
+      "file": "parts/charge/charge-002.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "caro-asercion",
+        "icon": "deer",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-003",
+      "name": "boar",
+      "file": "parts/charge/charge-003.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "caro-asercion",
+        "icon": "boar",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-004",
+      "name": "horse",
+      "file": "parts/charge/charge-004.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "horse-head",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-005",
+      "name": "bull",
+      "file": "parts/charge/charge-005.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "bull",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-006",
+      "name": "ram",
+      "file": "parts/charge/charge-006.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "darkzaitzev",
+        "icon": "ram",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-007",
+      "name": "fox",
+      "file": "parts/charge/charge-007.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "caro-asercion",
+        "icon": "fox",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-008",
+      "name": "lion",
+      "file": "parts/charge/charge-008.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "lion",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-009",
+      "name": "snake",
+      "file": "parts/charge/charge-009.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "snake",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-010",
+      "name": "lizard",
+      "file": "parts/charge/charge-010.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "lizard-tongue",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-011",
+      "name": "turtle",
+      "file": "parts/charge/charge-011.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "turtle",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-012",
+      "name": "frog",
+      "file": "parts/charge/charge-012.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "frog",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-013",
+      "name": "fish",
+      "file": "parts/charge/charge-013.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "circling-fish",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-014",
+      "name": "whale",
+      "file": "parts/charge/charge-014.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "sperm-whale",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-015",
+      "name": "octopus",
+      "file": "parts/charge/charge-015.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "octopus",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-016",
+      "name": "scorpion",
+      "file": "parts/charge/charge-016.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "scorpion",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-017",
+      "name": "spider",
+      "file": "parts/charge/charge-017.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "carl-olsen",
+        "icon": "spider-alt",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-018",
+      "name": "bee",
+      "file": "parts/charge/charge-018.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "bee",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-019",
+      "name": "butterfly",
+      "file": "parts/charge/charge-019.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-020",
+      "name": "bat",
+      "file": "parts/charge/charge-020.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "bat",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-021",
+      "name": "rabbit",
+      "file": "parts/charge/charge-021.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "rabbit",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-022",
+      "name": "otter",
+      "file": "parts/charge/charge-022.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-023",
+      "name": "elephant",
+      "file": "parts/charge/charge-023.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "elephant",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-024",
+      "name": "hippo",
+      "file": "parts/charge/charge-024.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-025",
+      "name": "rhino",
+      "file": "parts/charge/charge-025.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "rhinoceros-horn",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-026",
+      "name": "lynx",
+      "file": "parts/charge/charge-026.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "lynx-head",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-027",
+      "name": "dog",
+      "file": "parts/charge/charge-027.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "jumping-dog",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-028",
+      "name": "goat",
+      "file": "parts/charge/charge-028.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "skoll",
+        "icon": "goat",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-029",
+      "name": "seal",
+      "file": "parts/charge/charge-029.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "juggling-seal",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-030",
+      "name": "crab",
+      "file": "parts/charge/charge-030.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "crab",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-031",
+      "name": "eel",
+      "file": "parts/charge/charge-031.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "eel",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-032",
+      "name": "stag",
+      "file": "parts/charge/charge-032.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "stag-head",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-033",
+      "name": "bison",
+      "file": "parts/charge/charge-033.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "bison",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-034",
+      "name": "leopard",
+      "file": "parts/charge/charge-034.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-035",
+      "name": "mole",
+      "file": "parts/charge/charge-035.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "caro-asercion",
+        "icon": "mole",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-036",
+      "name": "badger",
+      "file": "parts/charge/charge-036.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "caro-asercion",
+        "icon": "badger",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-037",
+      "name": "squirrel",
+      "file": "parts/charge/charge-037.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "squirrel",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-038",
+      "name": "antelope",
+      "file": "parts/charge/charge-038.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-039",
+      "name": "crocodile",
+      "file": "parts/charge/charge-039.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "croc-jaws",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-040",
+      "name": "hare",
+      "file": "parts/charge/charge-040.svg",
+      "category": "beast",
+      "arches": [
+        "horde",
+        "kin",
+        "giant"
+      ],
+      "domains": [
+        "beast",
+        "forest"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-041",
+      "name": "eagle",
+      "file": "parts/charge/charge-041.svg",
+      "category": "bird",
+      "arches": [
+        "sky",
+        "sylvan"
+      ],
+      "domains": [
+        "sky",
+        "song"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "eagle-emblem",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-042",
+      "name": "falcon",
+      "file": "parts/charge/charge-042.svg",
+      "category": "bird",
+      "arches": [
+        "sky",
+        "sylvan"
+      ],
+      "domains": [
+        "sky",
+        "song"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "hawk-emblem",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-043",
+      "name": "raven",
+      "file": "parts/charge/charge-043.svg",
+      "category": "bird",
+      "arches": [
+        "sky",
+        "sylvan"
+      ],
+      "domains": [
+        "sky",
+        "song"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "raven",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-044",
+      "name": "owl",
+      "file": "parts/charge/charge-044.svg",
+      "category": "bird",
+      "arches": [
+        "sky",
+        "sylvan"
+      ],
+      "domains": [
+        "sky",
+        "song"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "owl",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-045",
+      "name": "swan",
+      "file": "parts/charge/charge-045.svg",
+      "category": "bird",
+      "arches": [
+        "sky",
+        "sylvan"
+      ],
+      "domains": [
+        "sky",
+        "song"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "swan",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-046",
+      "name": "crane",
+      "file": "parts/charge/charge-046.svg",
+      "category": "bird",
+      "arches": [
+        "sky",
+        "sylvan"
+      ],
+      "domains": [
+        "sky",
+        "song"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-047",
+      "name": "peacock",
+      "file": "parts/charge/charge-047.svg",
+      "category": "bird",
+      "arches": [
+        "sky",
+        "sylvan"
+      ],
+      "domains": [
+        "sky",
+        "song"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-048",
+      "name": "phoenix",
+      "file": "parts/charge/charge-048.svg",
+      "category": "bird",
+      "arches": [
+        "sky",
+        "sylvan"
+      ],
+      "domains": [
+        "sky",
+        "song"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-049",
+      "name": "sparrow",
+      "file": "parts/charge/charge-049.svg",
+      "category": "bird",
+      "arches": [
+        "sky",
+        "sylvan"
+      ],
+      "domains": [
+        "sky",
+        "song"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "sparrow",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-050",
+      "name": "gull",
+      "file": "parts/charge/charge-050.svg",
+      "category": "bird",
+      "arches": [
+        "sky",
+        "sylvan"
+      ],
+      "domains": [
+        "sky",
+        "song"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "seagull",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-051",
+      "name": "heron",
+      "file": "parts/charge/charge-051.svg",
+      "category": "bird",
+      "arches": [
+        "sky",
+        "sylvan"
+      ],
+      "domains": [
+        "sky",
+        "song"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "caro-asercion",
+        "icon": "heron",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-052",
+      "name": "hawk",
+      "file": "parts/charge/charge-052.svg",
+      "category": "bird",
+      "arches": [
+        "sky",
+        "sylvan"
+      ],
+      "domains": [
+        "sky",
+        "song"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "eagle-head",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-053",
+      "name": "vulture",
+      "file": "parts/charge/charge-053.svg",
+      "category": "bird",
+      "arches": [
+        "sky",
+        "sylvan"
+      ],
+      "domains": [
+        "sky",
+        "song"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "vulture",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-054",
+      "name": "dove",
+      "file": "parts/charge/charge-054.svg",
+      "category": "bird",
+      "arches": [
+        "sky",
+        "sylvan"
+      ],
+      "domains": [
+        "sky",
+        "song"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "dove",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-055",
+      "name": "swallow",
+      "file": "parts/charge/charge-055.svg",
+      "category": "bird",
+      "arches": [
+        "sky",
+        "sylvan"
+      ],
+      "domains": [
+        "sky",
+        "song"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "swallow",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-056",
+      "name": "kingfisher",
+      "file": "parts/charge/charge-056.svg",
+      "category": "bird",
+      "arches": [
+        "sky",
+        "sylvan"
+      ],
+      "domains": [
+        "sky",
+        "song"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "bird-twitter",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-057",
+      "name": "dragon",
+      "file": "parts/charge/charge-057.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "faithtoken",
+        "icon": "dragon-head",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-058",
+      "name": "hydra",
+      "file": "parts/charge/charge-058.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "hydra",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-059",
+      "name": "griffin",
+      "file": "parts/charge/charge-059.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "griffin-symbol",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-060",
+      "name": "chimera",
+      "file": "parts/charge/charge-060.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "charge-061",
+      "name": "sphinx",
+      "file": "parts/charge/charge-061.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "greek-sphinx",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-062",
+      "name": "siren",
+      "file": "parts/charge/charge-062.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "mermaid",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-063",
+      "name": "kraken",
+      "file": "parts/charge/charge-063.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "kraken-tentacle",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-064",
+      "name": "centaur",
+      "file": "parts/charge/charge-064.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "centaur",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-065",
+      "name": "treant",
+      "file": "parts/charge/charge-065.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "cathelineau",
+        "icon": "tree-face",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-066",
+      "name": "basilisk",
+      "file": "parts/charge/charge-066.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "snake-tongue",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-067",
+      "name": "manticore",
+      "file": "parts/charge/charge-067.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-068",
+      "name": "wyvern",
+      "file": "parts/charge/charge-068.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "wyvern",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-069",
+      "name": "troll",
+      "file": "parts/charge/charge-069.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "skoll",
+        "icon": "troll",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-070",
+      "name": "ogre",
+      "file": "parts/charge/charge-070.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "ogre",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-071",
+      "name": "goblin",
+      "file": "parts/charge/charge-071.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "caro-asercion",
+        "icon": "goblin",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-072",
+      "name": "harpy",
+      "file": "parts/charge/charge-072.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "harpy",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-073",
+      "name": "leviathan",
+      "file": "parts/charge/charge-073.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "sea-dragon",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-074",
+      "name": "behemoth",
+      "file": "parts/charge/charge-074.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "charge-075",
+      "name": "golem",
+      "file": "parts/charge/charge-075.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "rock-golem",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-076",
+      "name": "wraith",
+      "file": "parts/charge/charge-076.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "ghost",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-077",
+      "name": "minotaur",
+      "file": "parts/charge/charge-077.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "minotaur",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-078",
+      "name": "vampire",
+      "file": "parts/charge/charge-078.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "vampire-dracula",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-079",
+      "name": "cyclops",
+      "file": "parts/charge/charge-079.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "cyclops",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-080",
+      "name": "gargoyle",
+      "file": "parts/charge/charge-080.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "gargoyle",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-081",
+      "name": "demon",
+      "file": "parts/charge/charge-081.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "devil-mask",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-082",
+      "name": "imp",
+      "file": "parts/charge/charge-082.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "imp",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-083",
+      "name": "yeti",
+      "file": "parts/charge/charge-083.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-084",
+      "name": "skeleton",
+      "file": "parts/charge/charge-084.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "skoll",
+        "icon": "skeleton",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-085",
+      "name": "serpent",
+      "file": "parts/charge/charge-085.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "sea-serpent",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-086",
+      "name": "roc",
+      "file": "parts/charge/charge-086.svg",
+      "category": "monster",
+      "arches": [
+        "horde",
+        "grave"
+      ],
+      "domains": [
+        "war",
+        "dark"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "charge-087",
+      "name": "oak",
+      "file": "parts/charge/charge-087.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "oak",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-088",
+      "name": "pine",
+      "file": "parts/charge/charge-088.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "pine-tree",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-089",
+      "name": "willow",
+      "file": "parts/charge/charge-089.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "caro-asercion",
+        "icon": "willow-tree",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-090",
+      "name": "leaf",
+      "file": "parts/charge/charge-090.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "badges",
+        "icon": "leaf",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-091",
+      "name": "acorn",
+      "file": "parts/charge/charge-091.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "acorn",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-092",
+      "name": "wheat",
+      "file": "parts/charge/charge-092.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "wheat",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-093",
+      "name": "rose",
+      "file": "parts/charge/charge-093.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "rose",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-094",
+      "name": "lotus",
+      "file": "parts/charge/charge-094.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "lotus",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-095",
+      "name": "mushroom",
+      "file": "parts/charge/charge-095.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "mushroom",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-096",
+      "name": "vine",
+      "file": "parts/charge/charge-096.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "vines",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-097",
+      "name": "seed",
+      "file": "parts/charge/charge-097.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "plant-seed",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-098",
+      "name": "roots",
+      "file": "parts/charge/charge-098.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "plant-roots",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-099",
+      "name": "cactus",
+      "file": "parts/charge/charge-099.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "cactus",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-100",
+      "name": "reed",
+      "file": "parts/charge/charge-100.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "reed",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-101",
+      "name": "fern",
+      "file": "parts/charge/charge-101.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "fern",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-102",
+      "name": "ivy",
+      "file": "parts/charge/charge-102.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "vine-leaf",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-103",
+      "name": "thistle",
+      "file": "parts/charge/charge-103.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-104",
+      "name": "lily",
+      "file": "parts/charge/charge-104.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "trefoil-lily",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-105",
+      "name": "apple",
+      "file": "parts/charge/charge-105.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "shiny-apple",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-106",
+      "name": "cedar",
+      "file": "parts/charge/charge-106.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-107",
+      "name": "berry",
+      "file": "parts/charge/charge-107.svg",
+      "category": "plant",
+      "arches": [
+        "sylvan",
+        "hearth"
+      ],
+      "domains": [
+        "forest",
+        "life"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "berry-bush",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-108",
+      "name": "two_suns",
+      "file": "parts/charge/charge-108.svg",
+      "category": "sky",
+      "arches": [
+        "sky",
+        "grave"
+      ],
+      "domains": [
+        "star",
+        "light"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-109",
+      "name": "three_moons",
+      "file": "parts/charge/charge-109.svg",
+      "category": "sky",
+      "arches": [
+        "sky",
+        "grave"
+      ],
+      "domains": [
+        "star",
+        "light"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-110",
+      "name": "sun_moon",
+      "file": "parts/charge/charge-110.svg",
+      "category": "sky",
+      "arches": [
+        "sky",
+        "grave"
+      ],
+      "domains": [
+        "star",
+        "light"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-111",
+      "name": "crescent",
+      "file": "parts/charge/charge-111.svg",
+      "category": "sky",
+      "arches": [
+        "sky",
+        "grave"
+      ],
+      "domains": [
+        "star",
+        "light"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "concentric-crescents",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-112",
+      "name": "full_moon",
+      "file": "parts/charge/charge-112.svg",
+      "category": "sky",
+      "arches": [
+        "sky",
+        "grave"
+      ],
+      "domains": [
+        "star",
+        "light"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "badges",
+        "icon": "moon",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-113",
+      "name": "five_star",
+      "file": "parts/charge/charge-113.svg",
+      "category": "sky",
+      "arches": [
+        "sky",
+        "grave"
+      ],
+      "domains": [
+        "star",
+        "light"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "star-formation",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-114",
+      "name": "constellation",
+      "file": "parts/charge/charge-114.svg",
+      "category": "sky",
+      "arches": [
+        "sky",
+        "grave"
+      ],
+      "domains": [
+        "star",
+        "light"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-115",
+      "name": "comet",
+      "file": "parts/charge/charge-115.svg",
+      "category": "sky",
+      "arches": [
+        "sky",
+        "grave"
+      ],
+      "domains": [
+        "star",
+        "light"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "comet-spark",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-116",
+      "name": "lightning",
+      "file": "parts/charge/charge-116.svg",
+      "category": "sky",
+      "arches": [
+        "sky",
+        "grave"
+      ],
+      "domains": [
+        "star",
+        "light"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "heavy-lightning",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-117",
+      "name": "cloud",
+      "file": "parts/charge/charge-117.svg",
+      "category": "sky",
+      "arches": [
+        "sky",
+        "grave"
+      ],
+      "domains": [
+        "star",
+        "light"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "badges",
+        "icon": "cloud",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-118",
+      "name": "rainbow",
+      "file": "parts/charge/charge-118.svg",
+      "category": "sky",
+      "arches": [
+        "sky",
+        "grave"
+      ],
+      "domains": [
+        "star",
+        "light"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "rainbow-star",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-119",
+      "name": "eclipse",
+      "file": "parts/charge/charge-119.svg",
+      "category": "sky",
+      "arches": [
+        "sky",
+        "grave"
+      ],
+      "domains": [
+        "star",
+        "light"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "eclipse",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-120",
+      "name": "dawn",
+      "file": "parts/charge/charge-120.svg",
+      "category": "sky",
+      "arches": [
+        "sky",
+        "grave"
+      ],
+      "domains": [
+        "star",
+        "light"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "sunrise",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-121",
+      "name": "dusk",
+      "file": "parts/charge/charge-121.svg",
+      "category": "sky",
+      "arches": [
+        "sky",
+        "grave"
+      ],
+      "domains": [
+        "star",
+        "light"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "sunset",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-122",
+      "name": "aurora",
+      "file": "parts/charge/charge-122.svg",
+      "category": "sky",
+      "arches": [
+        "sky",
+        "grave"
+      ],
+      "domains": [
+        "star",
+        "light"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-123",
+      "name": "falling_star",
+      "file": "parts/charge/charge-123.svg",
+      "category": "sky",
+      "arches": [
+        "sky",
+        "grave"
+      ],
+      "domains": [
+        "star",
+        "light"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "falling-star",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-124",
+      "name": "sword",
+      "file": "parts/charge/charge-124.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "broadsword",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-125",
+      "name": "spear",
+      "file": "parts/charge/charge-125.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "spears",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-126",
+      "name": "axe",
+      "file": "parts/charge/charge-126.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "battle-axe",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-127",
+      "name": "bow",
+      "file": "parts/charge/charge-127.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "bow-arrow",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-128",
+      "name": "arrows",
+      "file": "parts/charge/charge-128.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "striking-arrows",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-129",
+      "name": "hammer",
+      "file": "parts/charge/charge-129.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "warhammer",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-130",
+      "name": "shield",
+      "file": "parts/charge/charge-130.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "badges",
+        "icon": "shield",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-131",
+      "name": "helmet",
+      "file": "parts/charge/charge-131.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "sbed",
+        "icon": "helmet",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-132",
+      "name": "key",
+      "file": "parts/charge/charge-132.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "key",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-133",
+      "name": "scales",
+      "file": "parts/charge/charge-133.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "scales",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-134",
+      "name": "plough",
+      "file": "parts/charge/charge-134.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "plow",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-135",
+      "name": "sickle",
+      "file": "parts/charge/charge-135.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "sickle",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-136",
+      "name": "oar",
+      "file": "parts/charge/charge-136.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "paddles",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-137",
+      "name": "anchor",
+      "file": "parts/charge/charge-137.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "anchor",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-138",
+      "name": "torch",
+      "file": "parts/charge/charge-138.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "torch",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-139",
+      "name": "lantern",
+      "file": "parts/charge/charge-139.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "lantern",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-140",
+      "name": "chalice",
+      "file": "parts/charge/charge-140.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "jeweled-chalice",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-141",
+      "name": "horn",
+      "file": "parts/charge/charge-141.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "charge-142",
+      "name": "scroll",
+      "file": "parts/charge/charge-142.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "tied-scroll",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-143",
+      "name": "book",
+      "file": "parts/charge/charge-143.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "open-book",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-144",
+      "name": "hourglass",
+      "file": "parts/charge/charge-144.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "hourglass",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-145",
+      "name": "needle",
+      "file": "parts/charge/charge-145.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "sewing-needle",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-146",
+      "name": "wheel",
+      "file": "parts/charge/charge-146.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "cartwheel",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-147",
+      "name": "staff",
+      "file": "parts/charge/charge-147.svg",
+      "category": "tool",
+      "arches": [
+        "delver",
+        "hearth",
+        "kin"
+      ],
+      "domains": [
+        "wisdom",
+        "war"
+      ],
+      "temper": "sharp",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "wizard-staff",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-148",
+      "name": "tower",
+      "file": "parts/charge/charge-148.svg",
+      "category": "land",
+      "arches": [
+        "delver",
+        "giant"
+      ],
+      "domains": [
+        "earth",
+        "frost"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "watchtower",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-149",
+      "name": "gate",
+      "file": "parts/charge/charge-149.svg",
+      "category": "land",
+      "arches": [
+        "delver",
+        "giant"
+      ],
+      "domains": [
+        "earth",
+        "frost"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "gate",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-150",
+      "name": "bridge",
+      "file": "parts/charge/charge-150.svg",
+      "category": "land",
+      "arches": [
+        "delver",
+        "giant"
+      ],
+      "domains": [
+        "earth",
+        "frost"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "bridge",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-151",
+      "name": "mountain",
+      "file": "parts/charge/charge-151.svg",
+      "category": "land",
+      "arches": [
+        "delver",
+        "giant"
+      ],
+      "domains": [
+        "earth",
+        "frost"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "badges",
+        "icon": "mountain",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-152",
+      "name": "volcano",
+      "file": "parts/charge/charge-152.svg",
+      "category": "land",
+      "arches": [
+        "delver",
+        "giant"
+      ],
+      "domains": [
+        "earth",
+        "frost"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "volcano",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-153",
+      "name": "island",
+      "file": "parts/charge/charge-153.svg",
+      "category": "land",
+      "arches": [
+        "delver",
+        "giant"
+      ],
+      "domains": [
+        "earth",
+        "frost"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "island",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-154",
+      "name": "waterfall",
+      "file": "parts/charge/charge-154.svg",
+      "category": "land",
+      "arches": [
+        "delver",
+        "giant"
+      ],
+      "domains": [
+        "earth",
+        "frost"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "waterfall",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-155",
+      "name": "well",
+      "file": "parts/charge/charge-155.svg",
+      "category": "land",
+      "arches": [
+        "delver",
+        "giant"
+      ],
+      "domains": [
+        "earth",
+        "frost"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "well",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-156",
+      "name": "pillar",
+      "file": "parts/charge/charge-156.svg",
+      "category": "land",
+      "arches": [
+        "delver",
+        "giant"
+      ],
+      "domains": [
+        "earth",
+        "frost"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "djed-pillar",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-157",
+      "name": "pyramid",
+      "file": "parts/charge/charge-157.svg",
+      "category": "land",
+      "arches": [
+        "delver",
+        "giant"
+      ],
+      "domains": [
+        "earth",
+        "frost"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "great-pyramid",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-158",
+      "name": "lighthouse",
+      "file": "parts/charge/charge-158.svg",
+      "category": "land",
+      "arches": [
+        "delver",
+        "giant"
+      ],
+      "domains": [
+        "earth",
+        "frost"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "lighthouse",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-159",
+      "name": "tent",
+      "file": "parts/charge/charge-159.svg",
+      "category": "land",
+      "arches": [
+        "delver",
+        "giant"
+      ],
+      "domains": [
+        "earth",
+        "frost"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "camping-tent",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-160",
+      "name": "hand",
+      "file": "parts/charge/charge-160.svg",
+      "category": "body",
+      "arches": [
+        "grave",
+        "kin"
+      ],
+      "domains": [
+        "death",
+        "fate"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-161",
+      "name": "eye",
+      "file": "parts/charge/charge-161.svg",
+      "category": "body",
+      "arches": [
+        "grave",
+        "kin"
+      ],
+      "domains": [
+        "death",
+        "fate"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "badges",
+        "icon": "eye",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-162",
+      "name": "heart",
+      "file": "parts/charge/charge-162.svg",
+      "category": "body",
+      "arches": [
+        "grave",
+        "kin"
+      ],
+      "domains": [
+        "death",
+        "fate"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "badges",
+        "icon": "heart",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-163",
+      "name": "skull",
+      "file": "parts/charge/charge-163.svg",
+      "category": "body",
+      "arches": [
+        "grave",
+        "kin"
+      ],
+      "domains": [
+        "death",
+        "fate"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "badges",
+        "icon": "skull",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-164",
+      "name": "horn",
+      "file": "parts/charge/charge-164.svg",
+      "category": "body",
+      "arches": [
+        "grave",
+        "kin"
+      ],
+      "domains": [
+        "death",
+        "fate"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-165",
+      "name": "tooth",
+      "file": "parts/charge/charge-165.svg",
+      "category": "body",
+      "arches": [
+        "grave",
+        "kin"
+      ],
+      "domains": [
+        "death",
+        "fate"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "tooth",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-166",
+      "name": "footprint",
+      "file": "parts/charge/charge-166.svg",
+      "category": "body",
+      "arches": [
+        "grave",
+        "kin"
+      ],
+      "domains": [
+        "death",
+        "fate"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "footprint",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-167",
+      "name": "wings",
+      "file": "parts/charge/charge-167.svg",
+      "category": "body",
+      "arches": [
+        "grave",
+        "kin"
+      ],
+      "domains": [
+        "death",
+        "fate"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "angel-wings",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-168",
+      "name": "braid",
+      "file": "parts/charge/charge-168.svg",
+      "category": "body",
+      "arches": [
+        "grave",
+        "kin"
+      ],
+      "domains": [
+        "death",
+        "fate"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-169",
+      "name": "crown",
+      "file": "parts/charge/charge-169.svg",
+      "category": "body",
+      "arches": [
+        "grave",
+        "kin"
+      ],
+      "domains": [
+        "death",
+        "fate"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "badges",
+        "icon": "crown",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-170",
+      "name": "chain",
+      "file": "parts/charge/charge-170.svg",
+      "category": "body",
+      "arches": [
+        "grave",
+        "kin"
+      ],
+      "domains": [
+        "death",
+        "fate"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "crossed-chains",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-171",
+      "name": "broken_chain",
+      "file": "parts/charge/charge-171.svg",
+      "category": "body",
+      "arches": [
+        "grave",
+        "kin"
+      ],
+      "domains": [
+        "death",
+        "fate"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "skoll",
+        "icon": "breaking-chain",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-172",
+      "name": "knot",
+      "file": "parts/charge/charge-172.svg",
+      "category": "body",
+      "arches": [
+        "grave",
+        "kin"
+      ],
+      "domains": [
+        "death",
+        "fate"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "knot",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-173",
+      "name": "mask",
+      "file": "parts/charge/charge-173.svg",
+      "category": "body",
+      "arches": [
+        "grave",
+        "kin"
+      ],
+      "domains": [
+        "death",
+        "fate"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "delapouite",
+        "icon": "carnival-mask",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-174",
+      "name": "fist",
+      "file": "parts/charge/charge-174.svg",
+      "category": "body",
+      "arches": [
+        "grave",
+        "kin"
+      ],
+      "domains": [
+        "death",
+        "fate"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "fist",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-175",
+      "name": "feather",
+      "file": "parts/charge/charge-175.svg",
+      "category": "body",
+      "arches": [
+        "grave",
+        "kin"
+      ],
+      "domains": [
+        "death",
+        "fate"
+      ],
+      "temper": "round",
+      "source": {
+        "project": "Game-icons.net",
+        "author": "lorc",
+        "icon": "feather",
+        "license": "CC BY 3.0",
+        "url": "https://game-icons.net"
+      }
+    },
+    {
+      "id": "charge-176",
+      "name": "rune_00",
+      "file": "parts/charge/charge-176.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-177",
+      "name": "rune_01",
+      "file": "parts/charge/charge-177.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "charge-178",
+      "name": "rune_02",
+      "file": "parts/charge/charge-178.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-179",
+      "name": "rune_03",
+      "file": "parts/charge/charge-179.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "charge-180",
+      "name": "rune_04",
+      "file": "parts/charge/charge-180.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-181",
+      "name": "rune_05",
+      "file": "parts/charge/charge-181.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "charge-182",
+      "name": "rune_06",
+      "file": "parts/charge/charge-182.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-183",
+      "name": "rune_07",
+      "file": "parts/charge/charge-183.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "charge-184",
+      "name": "rune_08",
+      "file": "parts/charge/charge-184.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-185",
+      "name": "rune_09",
+      "file": "parts/charge/charge-185.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "charge-186",
+      "name": "rune_10",
+      "file": "parts/charge/charge-186.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-187",
+      "name": "rune_11",
+      "file": "parts/charge/charge-187.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "charge-188",
+      "name": "rune_12",
+      "file": "parts/charge/charge-188.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-189",
+      "name": "rune_13",
+      "file": "parts/charge/charge-189.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "charge-190",
+      "name": "rune_14",
+      "file": "parts/charge/charge-190.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-191",
+      "name": "rune_15",
+      "file": "parts/charge/charge-191.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "charge-192",
+      "name": "rune_16",
+      "file": "parts/charge/charge-192.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-193",
+      "name": "rune_17",
+      "file": "parts/charge/charge-193.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "charge-194",
+      "name": "rune_18",
+      "file": "parts/charge/charge-194.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-195",
+      "name": "rune_19",
+      "file": "parts/charge/charge-195.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "charge-196",
+      "name": "rune_20",
+      "file": "parts/charge/charge-196.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-197",
+      "name": "rune_21",
+      "file": "parts/charge/charge-197.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "charge-198",
+      "name": "rune_22",
+      "file": "parts/charge/charge-198.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-199",
+      "name": "rune_23",
+      "file": "parts/charge/charge-199.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "charge-200",
+      "name": "rune_24",
+      "file": "parts/charge/charge-200.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "charge-201",
+      "name": "rune_25",
+      "file": "parts/charge/charge-201.svg",
+      "category": "rune",
+      "arches": [
+        "grave",
+        "sky"
+      ],
+      "domains": [
+        "dream",
+        "time"
+      ],
+      "temper": "sharp"
+    }
+  ],
+  "mark": [
+    {
+      "id": "mark-000",
+      "name": "star",
+      "file": "parts/mark/mark-000.svg",
+      "category": "auxiliary",
+      "domains": [
+        "beast"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "mark-001",
+      "name": "crescent",
+      "file": "parts/mark/mark-001.svg",
+      "category": "auxiliary",
+      "domains": [
+        "sky"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "mark-002",
+      "name": "dot",
+      "file": "parts/mark/mark-002.svg",
+      "category": "auxiliary",
+      "domains": [
+        "war"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "mark-003",
+      "name": "ring",
+      "file": "parts/mark/mark-003.svg",
+      "category": "auxiliary",
+      "domains": [
+        "forest"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "mark-004",
+      "name": "flame",
+      "file": "parts/mark/mark-004.svg",
+      "category": "auxiliary",
+      "domains": [
+        "star"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "mark-005",
+      "name": "leaf",
+      "file": "parts/mark/mark-005.svg",
+      "category": "auxiliary",
+      "domains": [
+        "wisdom"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "mark-006",
+      "name": "bell",
+      "file": "parts/mark/mark-006.svg",
+      "category": "auxiliary",
+      "domains": [
+        "earth"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "mark-007",
+      "name": "teardrop",
+      "file": "parts/mark/mark-007.svg",
+      "category": "auxiliary",
+      "domains": [
+        "death"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "mark-008",
+      "name": "tooth",
+      "file": "parts/mark/mark-008.svg",
+      "category": "auxiliary",
+      "domains": [
+        "dream"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "mark-009",
+      "name": "wave",
+      "file": "parts/mark/mark-009.svg",
+      "category": "auxiliary",
+      "domains": [
+        "beast"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "mark-010",
+      "name": "eye",
+      "file": "parts/mark/mark-010.svg",
+      "category": "auxiliary",
+      "domains": [
+        "sky"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "mark-011",
+      "name": "heart",
+      "file": "parts/mark/mark-011.svg",
+      "category": "auxiliary",
+      "domains": [
+        "war"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "mark-012",
+      "name": "feather",
+      "file": "parts/mark/mark-012.svg",
+      "category": "auxiliary",
+      "domains": [
+        "forest"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "mark-013",
+      "name": "seed",
+      "file": "parts/mark/mark-013.svg",
+      "category": "auxiliary",
+      "domains": [
+        "star"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "mark-014",
+      "name": "horn",
+      "file": "parts/mark/mark-014.svg",
+      "category": "auxiliary",
+      "domains": [
+        "wisdom"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "mark-015",
+      "name": "ray",
+      "file": "parts/mark/mark-015.svg",
+      "category": "auxiliary",
+      "domains": [
+        "earth"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "mark-016",
+      "name": "shell",
+      "file": "parts/mark/mark-016.svg",
+      "category": "auxiliary",
+      "domains": [
+        "death"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "mark-017",
+      "name": "mountain",
+      "file": "parts/mark/mark-017.svg",
+      "category": "auxiliary",
+      "domains": [
+        "dream"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "mark-018",
+      "name": "arrow",
+      "file": "parts/mark/mark-018.svg",
+      "category": "auxiliary",
+      "domains": [
+        "beast"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "mark-019",
+      "name": "spark",
+      "file": "parts/mark/mark-019.svg",
+      "category": "auxiliary",
+      "domains": [
+        "sky"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "mark-020",
+      "name": "key",
+      "file": "parts/mark/mark-020.svg",
+      "category": "auxiliary",
+      "domains": [
+        "war"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "mark-021",
+      "name": "knot",
+      "file": "parts/mark/mark-021.svg",
+      "category": "auxiliary",
+      "domains": [
+        "forest"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "mark-022",
+      "name": "claw",
+      "file": "parts/mark/mark-022.svg",
+      "category": "auxiliary",
+      "domains": [
+        "star"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "mark-023",
+      "name": "sun",
+      "file": "parts/mark/mark-023.svg",
+      "category": "auxiliary",
+      "domains": [
+        "wisdom"
+      ],
+      "temper": "round"
+    },
+    {
+      "id": "mark-024",
+      "name": "moon",
+      "file": "parts/mark/mark-024.svg",
+      "category": "auxiliary",
+      "domains": [
+        "earth"
+      ],
+      "temper": "sharp"
+    },
+    {
+      "id": "mark-025",
+      "name": "chain",
+      "file": "parts/mark/mark-025.svg",
+      "category": "auxiliary",
+      "domains": [
+        "death"
+      ],
+      "temper": "round"
+    }
+  ],
+  "border": [
+    {
+      "id": "border-000",
+      "name": "single",
+      "file": "parts/border/border-000.svg",
+      "temper": "round"
+    },
+    {
+      "id": "border-001",
+      "name": "double",
+      "file": "parts/border/border-001.svg",
+      "temper": "round"
+    },
+    {
+      "id": "border-002",
+      "name": "teeth",
+      "file": "parts/border/border-002.svg",
+      "temper": "sharp"
+    },
+    {
+      "id": "border-003",
+      "name": "chain",
+      "file": "parts/border/border-003.svg",
+      "temper": "round"
+    },
+    {
+      "id": "border-004",
+      "name": "vine",
+      "file": "parts/border/border-004.svg",
+      "temper": "round"
+    },
+    {
+      "id": "border-005",
+      "name": "rune",
+      "file": "parts/border/border-005.svg",
+      "temper": "round"
+    },
+    {
+      "id": "border-006",
+      "name": "bone",
+      "file": "parts/border/border-006.svg",
+      "temper": "sharp"
+    },
+    {
+      "id": "border-007",
+      "name": "thorn",
+      "file": "parts/border/border-007.svg",
+      "temper": "sharp"
+    },
+    {
+      "id": "border-008",
+      "name": "wave",
+      "file": "parts/border/border-008.svg",
+      "temper": "round"
+    },
+    {
+      "id": "border-009",
+      "name": "spots",
+      "file": "parts/border/border-009.svg",
+      "temper": "round"
+    },
+    {
+      "id": "border-010",
+      "name": "feathers",
+      "file": "parts/border/border-010.svg",
+      "temper": "round"
+    },
+    {
+      "id": "border-011",
+      "name": "rope",
+      "file": "parts/border/border-011.svg",
+      "temper": "round"
+    }
+  ],
+  "crest": [
+    {
+      "id": "crest-000",
+      "name": "feather",
+      "file": "parts/crest/crest-000.svg",
+      "rank": 0
+    },
+    {
+      "id": "crest-001",
+      "name": "bone",
+      "file": "parts/crest/crest-001.svg",
+      "rank": 0
+    },
+    {
+      "id": "crest-002",
+      "name": "horns",
+      "file": "parts/crest/crest-002.svg",
+      "rank": 1
+    },
+    {
+      "id": "crest-003",
+      "name": "tied_spears",
+      "file": "parts/crest/crest-003.svg",
+      "rank": 2
+    },
+    {
+      "id": "crest-004",
+      "name": "coronet",
+      "file": "parts/crest/crest-004.svg",
+      "rank": 3
+    },
+    {
+      "id": "crest-005",
+      "name": "crown",
+      "file": "parts/crest/crest-005.svg",
+      "rank": 3
+    },
+    {
+      "id": "crest-006",
+      "name": "halo",
+      "file": "parts/crest/crest-006.svg",
+      "rank": 3
+    },
+    {
+      "id": "crest-007",
+      "name": "tower_star",
+      "file": "parts/crest/crest-007.svg",
+      "rank": 3
+    },
+    {
+      "id": "crest-008",
+      "name": "laurel",
+      "file": "parts/crest/crest-008.svg",
+      "rank": 3
+    },
+    {
+      "id": "crest-009",
+      "name": "imperial_crown",
+      "file": "parts/crest/crest-009.svg",
+      "rank": 4
+    },
+    {
+      "id": "crest-010",
+      "name": "antlers",
+      "file": "parts/crest/crest-010.svg",
+      "rank": 1
+    },
+    {
+      "id": "crest-011",
+      "name": "sunburst",
+      "file": "parts/crest/crest-011.svg",
+      "rank": 2
+    },
+    {
+      "id": "crest-012",
+      "name": "plume",
+      "file": "parts/crest/crest-012.svg",
+      "rank": 2
+    }
+  ],
+  "support": [
+    {
+      "id": "support-000",
+      "name": "plain",
+      "file": "parts/support/support-000.svg",
+      "rank": 0
+    },
+    {
+      "id": "support-001",
+      "name": "ribbon",
+      "file": "parts/support/support-001.svg",
+      "rank": 0
+    },
+    {
+      "id": "support-002",
+      "name": "crossed_swords",
+      "file": "parts/support/support-002.svg",
+      "rank": 0
+    },
+    {
+      "id": "support-003",
+      "name": "crossed_spears",
+      "file": "parts/support/support-003.svg",
+      "rank": 0
+    },
+    {
+      "id": "support-004",
+      "name": "oak_branches",
+      "file": "parts/support/support-004.svg",
+      "rank": 0
+    },
+    {
+      "id": "support-005",
+      "name": "laurel_branches",
+      "file": "parts/support/support-005.svg",
+      "rank": 4
+    },
+    {
+      "id": "support-006",
+      "name": "wolf_pair",
+      "file": "parts/support/support-006.svg",
+      "rank": 4
+    },
+    {
+      "id": "support-007",
+      "name": "lion_pair",
+      "file": "parts/support/support-007.svg",
+      "rank": 4
+    },
+    {
+      "id": "support-008",
+      "name": "dragon_pair",
+      "file": "parts/support/support-008.svg",
+      "rank": 0
+    },
+    {
+      "id": "support-009",
+      "name": "pillar_pair",
+      "file": "parts/support/support-009.svg",
+      "rank": 0
+    },
+    {
+      "id": "support-010",
+      "name": "wings",
+      "file": "parts/support/support-010.svg",
+      "rank": 0
+    }
+  ]
+}
