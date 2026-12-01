@@ -61,7 +61,21 @@ $('layers').addEventListener('click', e => {
   $('layers').querySelectorAll('button[data-l]').forEach(x => { if (x.dataset.l !== 'labels' && x.dataset.l !== 'panel') x.classList.toggle('on', x === b); });
 });
 
-map.onClick = (ref) => { if (ref) inspect(ref, false); };
+// 정치·선악·신앙·종족 지도에서 빈 땅을 누르면 그 땅의 지형 대신, 칠해진 영역이 뜻하는 것(나라·신앙·종족)을 연다
+map.onClick = (ref) => {
+  if (!ref) return;
+  const S = G.S, m = map.mode;
+  if (ref.startsWith('g:') && ['politics', 'moral', 'faith', 'species'].includes(m)) {
+    const rid = +ref.slice(2), own = S.owner[rid];
+    if (own >= 0) {
+      const n = S.nations[own];
+      if (m === 'faith' && n.faith != null) return inspect('r:' + n.faith, false);
+      if (m === 'species') { const tid = G.townAtRegion[rid]; return inspect('s:' + (tid != null ? S.towns[tid].sp : n.sp), false); }
+      return inspect('n:' + own, false);
+    }
+  }
+  inspect(ref, false);
+};
 map.onHover = (px, py) => {
   if (!G.S) return;
   const ref = map.pick(px, py), tip = $('tip');
