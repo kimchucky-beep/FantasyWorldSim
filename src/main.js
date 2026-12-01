@@ -138,10 +138,29 @@ function updateHeader() {
   drawSky($('sky'), S);
 }
 
-// 레이어 범례: 색이 무엇을 뜻하는지
+// 레이어 범례: 지도에 그리는 기호를 그대로 작게 그려 보여 준다 (render.js의 기호와 모양을 맞출 것)
+const G_ = {
+  town: '<circle cx="8" cy="8" r="4" fill="#d9c8a8" stroke="#000"/>',
+  cap: '<circle cx="8" cy="8" r="3.4" fill="#d9c8a8" stroke="#000"/><circle cx="8" cy="8" r="6" fill="none" stroke="#f2c14e" stroke-width="1.6"/>',
+  ruin: '<circle cx="8" cy="8" r="4.5" fill="none" stroke="#8a6f52" stroke-width="1.4"/><path d="M5.5 5.5L10.5 10.5M10.5 5.5L5.5 10.5" stroke="#8a6f52" stroke-width="1.4"/>',
+  army: '<path d="M5 14V2" stroke="#222" stroke-width="1.6"/><path d="M5 2L13 5L5 8Z" fill="#4a8fe0" stroke="#000"/>',
+  migr: '<circle cx="5" cy="8" r="2.4" fill="#dde"/><path d="M8 8H15" stroke="#ccc" stroke-dasharray="2 2"/>',
+  hero: '<path d="M8 1.5L9.8 6H14.5L10.7 8.8L12.1 13.5L8 10.6L3.9 13.5L5.3 8.8L1.5 6H6.2Z" fill="#ffd94a" stroke="#000" stroke-width="0.8"/>',
+  beast: '<path d="M8 2L14 8L8 14L2 8Z" fill="#ff3b3b" stroke="#000"/>',
+  tent: '<path d="M8 2L14 13H2Z" fill="#e0603a" stroke="#000"/><path d="M8 13V8" stroke="#000" stroke-width="1.4"/>',
+  leave: '<circle cx="8" cy="8" r="2.6" fill="#eef"/><circle cx="8" cy="8" r="5" fill="none" stroke="#eef" stroke-opacity="0.4" stroke-width="2"/>',
+  myst: '<path d="M8 1.5L9.4 6.6L14.5 8L9.4 9.4L8 14.5L6.6 9.4L1.5 8L6.6 6.6Z" fill="#d9a8ff" stroke="#000" stroke-width="0.7"/>',
+  shrine: '<path d="M2.5 6L8 2L13.5 6Z" fill="#f2e2a0" stroke="#000" stroke-width="0.7"/><rect x="4" y="6" width="2" height="6" fill="#f2e2a0" stroke="#000" stroke-width="0.6"/><rect x="10" y="6" width="2" height="6" fill="#f2e2a0" stroke="#000" stroke-width="0.6"/><rect x="2.5" y="12" width="11" height="2" fill="#f2e2a0" stroke="#000" stroke-width="0.6"/>',
+  sanct: '<circle cx="8" cy="8" r="5.5" fill="none" stroke="#fff6c0" stroke-width="1.6"/><circle cx="8" cy="8" r="2" fill="#fff6c0"/>',
+  gem: '<path d="M8 2L13 5V11L8 14L3 11V5Z" fill="#ffd34a" stroke="#2a1a00"/>',
+  hut: '<path d="M2.5 8L8 3L13.5 8Z" fill="#c8b48a" stroke="#000" stroke-width="0.7"/><rect x="4" y="8" width="8" height="5.5" fill="#c8b48a" stroke="#000" stroke-width="0.7"/>',
+  hidden: '<circle cx="8" cy="8" r="5.5" fill="none" stroke="#9fd49f" stroke-width="1.4" stroke-dasharray="2.5 2.5"/>',
+};
+const key = (g, t) => `<span class="lg"><svg viewBox="0 0 16 16" width="14" height="14">${G_[g]}</svg>${t}</span>`;
 const ICONS = {
-  civ: '■ 수도 · ● 도시 · ▲ 군대 · ● 이주민 · ★ 영웅 · ◆ 괴수 · △ 몬스터 부락(빨강 사악·회색 제 길·초록 선함, 금빛 고리는 주인을 섬김) · ◎ 떠나는 이들',
-  mystic: '● 금빛: 잠들거나 잃어버린 보물 · ✦ 성소와 신비로운 장소(이름이 함께 보임) · ✧ 불멸자의 은거처 · ◆ 괴수(흐린 것은 잠듦) · △ 몬스터 부락 · ▪ 은자 · ○ 찾아낸 숨은 곳',
+  civ: [key('cap', '수도'), key('town', '도시'), key('ruin', '폐허'), key('army', '군대'), key('migr', '이주민'), key('hero', '영웅'), key('beast', '괴수'), key('tent', '몬스터 부락(빨강 사악·회색 제 길·초록 선함)'), key('leave', '떠나는 이들')].join(''),
+  mystic: [key('myst', '신비'), key('shrine', '성소'), key('sanct', '은거처'), key('gem', '잠든·잃어버린 보물'), key('beast', '괴수(흐리면 잠듦)'), key('tent', '몬스터 부락'), key('hero', '영웅'), key('hut', '은자'), key('hidden', '찾아낸 숨은 곳')].join(''),
+  treasure: [key('gem', '보물(테두리 흰빛: 영웅이 지님 · 흐린 점선: 잃어버림)')].join(''),
 };
 function updateKey() {
   const S = G.S, el = $('layerKey'); if (!S) return;
@@ -166,8 +185,8 @@ function updateKey() {
   else if (m === 'mystic') h = '<b>신비</b> — 불멸자와 마법의 흔적입니다. 보라색 땅은 저주가 걸린 곳, 금빛 땅은 축복을 받은 곳입니다.';
   el.innerHTML = h;
   const civ = ['politics', 'species', 'faith', 'moral'].includes(m);
-  $('legend').textContent = civ ? ICONS.civ : m === 'mystic' ? ICONS.mystic : '';
-  $('legend').style.display = $('legend').textContent ? '' : 'none';
+  $('legend').innerHTML = civ ? ICONS.civ : m === 'mystic' ? ICONS.mystic : m === 'treasure' ? ICONS.treasure : '';
+  $('legend').style.display = $('legend').innerHTML ? '' : 'none';
 }
 
 // 문명 현황: 세계의 기술과 종족별 군사력

@@ -37,6 +37,9 @@ main { position: absolute; top: 48px; bottom: 0; left: 0; right: 0; display: fle
 #layerKey .grad { height: 10px; border-radius: 4px; margin: 4px 0 2px; }
 #layerKey .ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
 #legend { position: absolute; right: 10px; bottom: 10px; font-size: 11px; color: var(--muted); background: rgba(8,12,20,0.75); padding: 4px 8px; border-radius: 6px; }
+#legend { max-width: calc(100% - 300px); display: flex; flex-wrap: wrap; row-gap: 2px; justify-content: flex-end; }
+#legend .lg { display: inline-flex; align-items: center; gap: 3px; margin-right: 9px; white-space: nowrap; }
+#legend .lg svg { flex: none; }
 #tip { position: absolute; pointer-events: none; background: rgba(10,12,18,0.94); border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; font-size: 12px; line-height: 1.5; display: none; max-width: 280px; z-index: 5; }
 #toasts { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; z-index: 6; }
 .toast { background: rgba(30,26,16,0.95); border: 1px solid #7a6530; color: #ffeec0; padding: 8px 14px; border-radius: 8px; font-family: 'Noto Serif KR', serif; max-width: 560px; text-align: center; animation: fade 7s forwards; }

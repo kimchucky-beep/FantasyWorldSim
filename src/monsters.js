@@ -113,7 +113,9 @@ export function makeMonster(o, rng) {
   let pool = BESTIARY.filter(t => fits(t, hab) && (!o.domain || t.d.includes(o.domain)) && (!o.only || o.only.includes(t.h)));
   if (!pool.length) pool = BESTIARY.filter(t => fits(t, hab));
   if (!pool.length) pool = BESTIARY;
-  const tpl = o.title ? (ByName[o.title] || rng.pick(pool)) : rng.pick(pool);
+  // 전설급(힘 25 이상)은 드물게, 그다음(20 이상)도 조금 덜 나온다
+  const rarity = t => t.p[0] >= 25 ? 0.35 : t.p[0] >= 20 ? 0.7 : 1;
+  const tpl = o.title ? (ByName[o.title] || rng.wpick(pool, rarity)) : rng.wpick(pool, rarity);
   const v = rng.chance(o.variant ?? 0.35) ? rng.pick(VARIANTS) : null;
   const title = v ? `${v.a} ${tpl.n}` : tpl.n;
   const nm = makeWord(S.langs[o.lang ?? 0], rng, rng.int(2, 3));
@@ -132,8 +134,12 @@ export function monstersYear(rng) {
   const alive = S.beasts.filter(b => b.alive).length;
   if (alive >= 120) return;
   // 1. 사람 손이 닿지 않는 황야에서
+  // 바다는 넓고 사람이 닿지 않아, 땅을 고르듯 고르면 문명이 땅을 채울수록 바다 괴수만 남는다.
+  // 그래서 바다에서 날 몫을 따로 정하고(다섯에 하나 꼴), 살아 있는 괴수의 4분의 1을 넘으면 바다에서는 더 나지 않는다.
+  const seaAlive = S.beasts.filter(b => b.alive && b.sea).length;
   for (let k = rng.poisson(alive < 100 ? 1.3 : 0.3); k > 0; k--) {
-    const wild = P.regions.filter(r => S.owner[r.id] < 0 && (r.land || rng.chance(0.15)));
+    const wantSea = rng.chance(0.2) && seaAlive < Math.max(6, alive * 0.25);
+    const wild = P.regions.filter(r => S.owner[r.id] < 0 && (wantSea ? !r.land : r.land));
     if (wild.length) {
       const r = rng.pick(wild);
       const b = makeMonster({ region: r.id, origin: 'wild' }, rng);

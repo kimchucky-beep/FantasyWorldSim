@@ -240,8 +240,9 @@ export class MapView {
     // 성소
     if (myst) for (const s of S.sites) {
       this.each(s.x, s.y, (sx, sy) => {
-        ctx.fillStyle = s.sanctum ? '#fff6c0' : '#e8c9ff';
-        star(ctx, sx, sy, (s.sanctum ? 6 : 4) * dpr, 4);
+        if (s.sanctum) ringDot(ctx, sx, sy, 5.5 * dpr, '#fff6c0');
+        else if (s.mystery) sparkle(ctx, sx, sy, 5.5 * dpr, '#d9a8ff');
+        else temple(ctx, sx, sy, 4.5 * dpr, '#f2e2a0');
         if (big > 2.5 && (s.sanctum || s.mystery)) { ctx.font = `${10 * dpr}px sans-serif`; ctx.fillStyle = 'rgba(255,240,190,0.9)'; ctx.fillText(s.sanctum ? (S.imms[s.imm]?.name || '') : s.kind, sx, sy - 10 * dpr); }
       });
     }
@@ -252,7 +253,7 @@ export class MapView {
         const trace = S.year - t.ruined >= 250;
         if (big > (trace ? 3.2 : 2.2)) this.each(t.x, t.y, (sx, sy) => {
           ctx.strokeStyle = trace ? 'rgba(150,130,110,0.45)' : 'rgba(110,85,60,0.9)'; ctx.lineWidth = 1.4 * dpr;
-          ctx.beginPath(); ctx.moveTo(sx - 3 * dpr, sy - 3 * dpr); ctx.lineTo(sx + 3 * dpr, sy + 3 * dpr); ctx.moveTo(sx + 3 * dpr, sy - 3 * dpr); ctx.lineTo(sx - 3 * dpr, sy + 3 * dpr); ctx.stroke();
+          ctx.beginPath(); ctx.arc(sx, sy, 4.2 * dpr, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(sx - 2.6 * dpr, sy - 2.6 * dpr); ctx.lineTo(sx + 2.6 * dpr, sy + 2.6 * dpr); ctx.moveTo(sx + 2.6 * dpr, sy - 2.6 * dpr); ctx.lineTo(sx - 2.6 * dpr, sy + 2.6 * dpr); ctx.stroke();
           if (this.labels && big > 3.6) { ctx.font = `italic ${9 * dpr}px serif`; ctx.fillStyle = trace ? 'rgba(200,185,160,0.5)' : 'rgba(220,200,170,0.85)'; ctx.fillText(trace ? `${t.name}의 흔적` : `${t.name} 폐허`, sx, sy - 8 * dpr); }
         });
         continue;
@@ -261,8 +262,8 @@ export class MapView {
       const r = (1.6 + Math.min(4, Math.log10(Math.max(10, t.pop)) - 1) * 1.1) * dpr * Math.min(1.6, Math.max(0.7, big / 2.5));
       this.each(t.x, t.y, (sx, sy) => {
         ctx.fillStyle = `hsl(${n.hue},70%,${cap ? 70 : 60}%)`; ctx.strokeStyle = '#111'; ctx.lineWidth = 1 * dpr;
-        if (cap) { ctx.fillRect(sx - r, sy - r, 2 * r, 2 * r); ctx.strokeRect(sx - r, sy - r, 2 * r, 2 * r); }
-        else { ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.stroke(); }
+        ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.stroke();
+        if (cap) { ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 1.6 * dpr; ctx.beginPath(); ctx.arc(sx, sy, r + 2.6 * dpr, 0, 7); ctx.stroke(); }
         if (this.labels && (big > 4.2 || (cap && big > 2.4 && GOVrank(n) >= 2))) {
           ctx.font = `${cap ? '600 ' : ''}${(cap ? 11 : 10) * dpr}px sans-serif`; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 3 * dpr;
           const tn = townName(t); ctx.strokeText(tn, sx, sy - r - 7 * dpr); ctx.fillText(tn, sx, sy - r - 7 * dpr);
@@ -299,8 +300,7 @@ export class MapView {
           if (u.path && u.pi < u.path.length) { const r = P.regions[u.path[u.path.length - 1]]; const [tx, ty] = [sx + wrapDx(r.x - x) * v.scale, sy + (r.y - y) * v.scale]; ctx.setLineDash([3 * dpr, 3 * dpr]); ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1 * dpr; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]); }
         } else if (u.type === 'army') {
           const s = (3 + Math.min(5, Math.log10(u.size + 1) * 1.5)) * dpr;
-          ctx.fillStyle = `hsl(${n.hue},80%,55%)`; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2 * dpr;
-          ctx.beginPath(); ctx.moveTo(sx, sy - s); ctx.lineTo(sx + s, sy + s * 0.8); ctx.lineTo(sx - s, sy + s * 0.8); ctx.closePath(); ctx.fill(); ctx.stroke();
+          flag(ctx, sx, sy, s, `hsl(${n.hue},80%,55%)`);
         } else if (u.type === 'hero') {
           ctx.fillStyle = '#ffd94a'; star(ctx, sx, sy, 5.5 * dpr, 5, '#000');
           if (big > 3) { const h = S.heroes[u.hero]; ctx.font = `${10 * dpr}px sans-serif`; ctx.fillStyle = '#ffe9a0'; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3 * dpr; ctx.strokeText(h.name, sx, sy + 11 * dpr); ctx.fillText(h.name, sx, sy + 11 * dpr); }
@@ -322,7 +322,7 @@ export class MapView {
     if (civMode || myst) for (const h of S.hordes || []) {
       if (h.gone != null) continue;
       const c = h.moral < -0.2 ? '#e0603a' : h.moral > 0.2 ? '#6ad07a' : '#b8b0a0';
-      for (const rid of h.camps) { const r = P.regions[rid]; this.each(r.x, r.y, (sx, sy) => { const s = (rid === h.region ? 4.5 : 3) * dpr; ctx.fillStyle = c; ctx.strokeStyle = '#000'; ctx.lineWidth = 1 * dpr; ctx.beginPath(); ctx.moveTo(sx, sy - s); ctx.lineTo(sx + s, sy + s * 0.7); ctx.lineTo(sx - s, sy + s * 0.7); ctx.closePath(); ctx.fill(); ctx.stroke(); if (h.master && rid === h.region) { ctx.strokeStyle = '#ffd34a'; ctx.beginPath(); ctx.arc(sx, sy, s * 1.7, 0, 7); ctx.stroke(); } }); }
+      for (const rid of h.camps) { const r = P.regions[rid]; this.each(r.x, r.y, (sx, sy) => { const s = (rid === h.region ? 4.8 : 3.4) * dpr; tent(ctx, sx, sy, s, c); if (h.master && rid === h.region) { ctx.strokeStyle = '#ffd34a'; ctx.beginPath(); ctx.arc(sx, sy, s * 1.7, 0, 7); ctx.stroke(); } }); }
     }
     // 보물 레이어: 모든 보물이 지금 있는 자리
     if (m === 'treasure') for (const it of S.items || []) {
@@ -331,18 +331,16 @@ export class MapView {
       const k = it.holder.t;
       this.each(loc.x, loc.y, (sx, sy) => {
         const r = (3 + it.power) * dpr;
-        ctx.fillStyle = k === 'lost' ? 'rgba(255,211,74,0.55)' : '#ffd34a'; ctx.strokeStyle = '#2a1a00'; ctx.lineWidth = 1.2 * dpr;
-        if (k === 'n') { ctx.fillRect(sx - r, sy - r, 2 * r, 2 * r); ctx.strokeRect(sx - r, sy - r, 2 * r, 2 * r); }
-        else if (k === 'h') star(ctx, sx, sy, r * 1.4, 5, '#2a1a00');
-        else { ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.stroke(); if (k === 'lost') { ctx.setLineDash([2 * dpr, 2 * dpr]); ctx.beginPath(); ctx.arc(sx, sy, r + 3 * dpr, 0, 7); ctx.stroke(); ctx.setLineDash([]); } }
+        gem(ctx, sx, sy, r, k === 'lost' ? 'rgba(255,211,74,0.55)' : '#ffd34a', k === 'h' ? '#fff' : '#2a1a00');
+        if (k === 'lost') { ctx.strokeStyle = '#ffd34a'; ctx.lineWidth = 1 * dpr; ctx.setLineDash([2 * dpr, 2 * dpr]); ctx.beginPath(); ctx.arc(sx, sy, r + 3 * dpr, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
         if (this.labels && big > 1.6) { ctx.font = `${10 * dpr}px sans-serif`; ctx.fillStyle = '#ffe9a0'; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3 * dpr; ctx.strokeText(it.name, sx, sy + r + 9 * dpr); ctx.fillText(it.name, sx, sy + r + 9 * dpr); }
       });
     }
     // 보물 (잃어버린 것과 성소에 잠든 것)
-    if (myst) for (const it of S.items || []) { if (it.destroyed != null || (it.holder.t !== 'lost' && it.holder.t !== 'site')) continue; const r = it.holder.t === 'lost' ? P.regions[it.holder.region] : S.sites[it.holder.id]; this.each(r.x + 0.6, r.y + 0.6, (sx, sy) => { ctx.fillStyle = '#ffd34a'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx, sy, 3.5 * dpr, 0, 7); ctx.fill(); ctx.stroke(); }); }
+    if (myst) for (const it of S.items || []) { if (it.destroyed != null || (it.holder.t !== 'lost' && it.holder.t !== 'site')) continue; const r = it.holder.t === 'lost' ? P.regions[it.holder.region] : S.sites[it.holder.id]; this.each(r.x + 0.6, r.y + 0.6, (sx, sy) => { gem(ctx, sx, sy, 3.8 * dpr, '#ffd34a'); }); }
     // 은자와 찾아낸 숨은 곳
-    if (myst) for (const h of S.heroes) if (h.away === 'hermit' && h.hermitRegion != null) this.each(h.x, h.y, (sx, sy) => { ctx.fillStyle = 'rgba(220,210,170,0.8)'; ctx.fillRect(sx - 2 * dpr, sy - 2 * dpr, 4 * dpr, 4 * dpr); });
-    if (myst) for (const sp of S.species) if (sp.gone && sp.gone.found && sp.gone.way !== 'depart') { const r = P.regions[sp.gone.dest]; this.each(r.x, r.y, (sx, sy) => { ctx.strokeStyle = sp.gone.way === 'under' ? '#c9a27a' : '#9fd49f'; ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.arc(sx, sy, 5 * dpr, 0, 7); ctx.stroke(); }); }
+    if (myst) for (const h of S.heroes) if (h.away === 'hermit' && h.hermitRegion != null) this.each(h.x, h.y, (sx, sy) => { hut(ctx, sx, sy, 4 * dpr, '#c8b48a'); });
+    if (myst) for (const sp of S.species) if (sp.gone && sp.gone.found && sp.gone.way !== 'depart') { const r = P.regions[sp.gone.dest]; this.each(r.x, r.y, (sx, sy) => { ctx.strokeStyle = sp.gone.way === 'under' ? '#c9a27a' : '#9fd49f'; ctx.lineWidth = 1.5 * dpr; ctx.setLineDash([3 * dpr, 3 * dpr]); ctx.beginPath(); ctx.arc(sx, sy, 6 * dpr, 0, 7); ctx.stroke(); ctx.setLineDash([]); }); }
     // 선택 표시
     if (this.sel) this.each(this.sel.x, this.sel.y, (sx, sy) => { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(sx, sy, 10 * dpr, 0, 7); ctx.stroke(); });
   }
@@ -360,7 +358,8 @@ export class MapView {
     const test = (ox, oy, ref) => { const dd = Math.hypot(wrapDx(ox - x), oy - y); if (dd < bd) { bd = dd; best = ref; } };
     for (const u of S.units) if (!u.done) test(u.x, u.y, u.type === 'hero' ? 'h:' + u.hero : u.type === 'beast' ? 'b:' + u.beast : u.type === 'army' ? 'n:' + u.nation : u.type === 'leaving' ? 's:' + u.sp : 'n:' + u.nation);
     for (const b of S.beasts) if (b.alive) test(b.x, b.y, 'b:' + b.id);
-    for (const h of S.hordes || []) if (h.gone == null) test(h.x, h.y, 'w:' + h.id);
+    // 무리는 부락(천막)마다 그려지므로, 큰 본거지뿐 아니라 작은 부락을 눌러도 그 무리를 고른다
+    for (const h of S.hordes || []) if (h.gone == null) for (const rid of h.camps) { const r = G.P.regions[rid]; if (r) test(r.x, r.y, 'w:' + h.id); }
     if (this.mode === 'treasure' || this.mode === 'mystic') for (const it of S.items || []) { if (it.destroyed != null) continue; const l = holderLoc(it); if (l) test(l.x, l.y, 'q:' + it.id); }
     for (const s of S.sites) test(s.x, s.y, 'x:' + s.id);
     for (const t of S.towns) if (t.ruined == null || (t.rebuiltAs == null && this.view.scale / d > 2.2 * (512 / W))) test(t.x, t.y, 't:' + t.id);
@@ -404,6 +403,50 @@ function star(ctx, x, y, r, pts, stroke) {
   ctx.beginPath();
   for (let i = 0; i < pts * 2; i++) { const a = i * Math.PI / pts - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
   ctx.closePath(); ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+}
+// ── 지도 기호: 모양 하나는 분류 하나에만 쓴다. 색은 상태(나라 색·선악·잠듦)를 말한다 ──
+// 군대: 나라 색 깃발
+function flag(ctx, x, y, r, fill) {
+  ctx.strokeStyle = '#222'; ctx.lineWidth = r * 0.28; ctx.beginPath(); ctx.moveTo(x - r * 0.6, y + r); ctx.lineTo(x - r * 0.6, y - r); ctx.stroke();
+  ctx.fillStyle = fill; ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(1, r * 0.12);
+  ctx.beginPath(); ctx.moveTo(x - r * 0.6, y - r); ctx.lineTo(x + r, y - r * 0.5); ctx.lineTo(x - r * 0.6, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+// 몬스터 부락: 문이 달린 천막
+function tent(ctx, x, y, r, fill) {
+  ctx.fillStyle = fill; ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(1, r * 0.2);
+  ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y + r * 0.8); ctx.lineTo(x - r, y + r * 0.8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.lineWidth = Math.max(1, r * 0.25); ctx.beginPath(); ctx.moveTo(x, y + r * 0.8); ctx.lineTo(x, y); ctx.stroke();
+}
+// 신비: 반짝이는 네 갈래 빛
+function sparkle(ctx, x, y, r, fill) {
+  ctx.fillStyle = fill; ctx.strokeStyle = '#000'; ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? r * 0.28 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+// 성소: 지붕과 두 기둥
+function temple(ctx, x, y, r, fill) {
+  ctx.fillStyle = fill; ctx.strokeStyle = '#000'; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(x - r, y - r * 0.3); ctx.lineTo(x, y - r); ctx.lineTo(x + r, y - r * 0.3); ctx.closePath(); ctx.fill(); ctx.stroke();
+  for (const dx of [-0.65, 0.35]) { ctx.fillRect(x + dx * r, y - r * 0.3, r * 0.3, r * 1.0); ctx.strokeRect(x + dx * r, y - r * 0.3, r * 0.3, r * 1.0); }
+  ctx.fillRect(x - r, y + r * 0.7, 2 * r, r * 0.3); ctx.strokeRect(x - r, y + r * 0.7, 2 * r, r * 0.3);
+}
+// 은거처: 닿을 수 없는 고리
+function ringDot(ctx, x, y, r, col) {
+  ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = r * 0.45; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = r * 0.25; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r * 0.35, 0, 7); ctx.fill();
+}
+// 보물: 보석
+function gem(ctx, x, y, r, fill, stroke = '#2a1a00') {
+  ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = Math.max(1, r * 0.15);
+  ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 - Math.PI / 2; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+// 은자: 오두막
+function hut(ctx, x, y, r, fill) {
+  ctx.fillStyle = fill; ctx.strokeStyle = '#000'; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x, y - r); ctx.lineTo(x + r, y); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillRect(x - r * 0.7, y, r * 1.4, r * 0.9); ctx.strokeRect(x - r * 0.7, y, r * 1.4, r * 0.9);
 }
 function diamond(ctx, x, y, r) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke(); }
 
