@@ -443,7 +443,7 @@ export function inspect(ref, center) {
       <span class="k">신앙</span><span>${n.faith != null ? L('r', n.faith, S.faiths[n.faith].name) + ` (${L('i', S.faiths[n.faith].deity, S.imms[S.faiths[n.faith].deity].name)})` : '없음'}</span>
       <span class="k">전쟁 중</span><span>${n.wars.map(x => L('n', x, natName(S.nations[x]))).join(', ') || '없음'}</span>
       <span class="k">동맹</span><span>${n.allies.map(x => L('n', x, natName(S.nations[x]))).join(', ') || '없음'}</span>
-      <span class="k">기술 시대</span><span>${eraName(techTier(n))}</span>
+      <span class="k">기술 단계</span><span>${eraName(techTier(n))}</span>
       <span class="k">기술</span><span>${n.tech.map(k => `<span class="tag">${TECH[k].name}</span>`).join('') || '없음'}</span>
       ${n.fallen == null ? `<span class="k">다음 기술</span><span>${nextTechHtml(n)}</span>` : ''}
       <span class="k">마법</span><span>${n.spells.map(x => L('m', x, S.spells[x].name)).join(', ') || '없음'}</span></div>
@@ -590,7 +590,7 @@ function nextTechHtml(n) {
   if (!cands.length) return '<span class="muted">더 오를 곳이 없다 — 이 세계의 끝에 닿았다</span>';
   return cands.slice(0, 8).map(t => {
     const why = [];
-    if (t.tier > 0 && knownIn(t.tier - 1) < tierCount(t.tier - 1) - 1) why.push(`${eraName(t.tier - 1)}을 더 다져야 함`);
+    if (t.tier > 0 && knownIn(t.tier - 1) < tierCount(t.tier - 1) - 1) why.push(`${eraName(t.tier - 1)}를 더 다져야 함`);
     for (const k of t.req || []) if (!n.tech.includes(k)) why.push(TECH[k].name);
     for (const [k, v] of Object.entries(t.need || {})) {
       if (k === 'spell') { if (!c.spells.has(v)) why.push(`${EFFECTS[v]} 마법`); }

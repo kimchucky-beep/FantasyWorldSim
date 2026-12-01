@@ -115,7 +115,7 @@ export const TECHS = [
 ];
 export const TECH = Object.fromEntries(TECHS.map(t => [t.key, t]));
 export const techTier = n => Math.max(-1, ...n.tech.map(k => TECH[k] ? TECH[k].tier : -1));
-export const eraName = tier => tier < 0 ? '선사' : TECH_ERAS[Math.min(tier, TECH_ERAS.length - 1)] + '의 시대';
+export const eraName = tier => tier < 0 ? '선사' : TECH_ERAS[Math.min(tier, TECH_ERAS.length - 1)] + ' 단계';  // 역사의 시대(ages.js)와 헷갈리지 않게 '단계'라 부른다
 export const NEED_TEXT = { coast: '바닷가 도시', ore: '광석이 나는 산지', river: '큰 강', pop: '인구', towns: '도시', partners: '교역 상대', peace: '평화로 이어진 해', gov: '나라의 틀', magic: '아는 마법', spell: '특정 마법' };
 
 export const GOV = {

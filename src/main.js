@@ -115,9 +115,11 @@ function updateHeader() {
   const S = G.S;
   $('worldName').textContent = S.worldName ? `${S.worldName.name}` : '이름 없는 행성';
   $('worldName').title = S.worldName ? `뜻: ${S.worldName.meaning}` : '';
-  $('era').textContent = S.era === 'mortal' ? (currentAge()?.name || '지성의 시대') : { dawn: '태초', descent: '강림의 시대' }[S.era];
+  // 지성의 시대에는 역사의 시대 이름이 날짜 줄에 함께 나오므로, 이름 옆 표는 그 앞의 태초·강림 때만 쓴다
+  $('era').textContent = S.era === 'mortal' ? '' : { dawn: '태초', descent: '강림의 시대' }[S.era];
+  $('era').hidden = S.era === 'mortal';
   $('era').title = S.era === 'mortal' ? '지성의 시대 · 백과의 「시대」 탭에서 지나온 시대들을 볼 수 있습니다' : '';
-  $('date').textContent = dateText(S) + (S.era === 'mortal' ? ` · 기술: ${eraName(Math.max(-1, ...S.nations.filter(n => n.fallen == null).map(techTier)))} · 나라 ${S.nations.filter(n => n.fallen == null).length} · 영웅 ${S.heroes.filter(h => h.alive && h.role !== 'ruler').length}` : ` · 생물 ${S.species.filter(s => s.extinct == null).length}종`);
+  $('date').textContent = dateText(S) + (S.era === 'mortal' ? ` · ${currentAge()?.name || '지성의 시대'} · ${eraName(Math.max(-1, ...S.nations.filter(n => n.fallen == null).map(techTier)))} · 나라 ${S.nations.filter(n => n.fallen == null).length} · 영웅 ${S.heroes.filter(h => h.alive && h.role !== 'ruler').length}` : ` · 생물 ${S.species.filter(s => s.extinct == null).length}종`);
   $('skytext').innerHTML = skyText();
   drawSky($('sky'), S);
 }
