@@ -52,13 +52,14 @@ function syncControls() {
   document.querySelectorAll('#speeds button').forEach((b, i) => { b.classList.toggle('on', i === st.speed); b.title = mortal ? SPEEDS[i].label : `1초에 ${SPEEDS[i].a}걸음`; });
 }
 
-$('layers').innerHTML = Object.entries(LAYERS).map(([k, v]) => `<button data-l="${k}" class="${k === map.mode ? 'on' : ''}">${v}</button>`).join('') + `<button data-l="labels" class="on">이름표</button><button data-l="panel" class="${st.panel ? 'on' : ''}" title="과학기술과 종족별 군사력 판을 켜고 끕니다">문명 현황</button>`;
+$('layers').innerHTML = Object.entries(LAYERS).map(([k, v]) => `<button data-l="${k}" class="${k === map.mode ? 'on' : ''}">${v}</button>`).join('') + `<button data-l="labels" class="on">이름표</button><button data-l="detail" class="${map.detail ? 'on' : ''}" title="확대하면 지형을 고해상도로, 산과 골짜기를 입체로 그립니다. 컴퓨터가 느리면 끄세요">입체</button><button data-l="panel" class="${st.panel ? 'on' : ''}" title="과학기술과 종족별 군사력 판을 켜고 끕니다">문명 현황</button>`;
 $('layers').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.l === 'labels') { map.labels = !map.labels; b.classList.toggle('on', map.labels); return; }
+  if (b.dataset.l === 'detail') { map.detail = !map.detail; b.classList.toggle('on', map.detail); try { localStorage.setItem('newworld.detail', map.detail ? '1' : '0'); } catch { } return; }
   if (b.dataset.l === 'panel') { st.panel = !st.panel; b.classList.toggle('on', st.panel); try { localStorage.setItem('nw_panel', st.panel ? '1' : '0'); } catch { } updatePanel(); return; }
   map.mode = b.dataset.l; G.flags.politics = true; updateKey();
-  $('layers').querySelectorAll('button[data-l]').forEach(x => { if (x.dataset.l !== 'labels' && x.dataset.l !== 'panel') x.classList.toggle('on', x === b); });
+  $('layers').querySelectorAll('button[data-l]').forEach(x => { if (x.dataset.l !== 'labels' && x.dataset.l !== 'panel' && x.dataset.l !== 'detail') x.classList.toggle('on', x === b); });
 });
 
 // 정치·선악·신앙·종족 지도에서 빈 땅을 누르면 그 땅의 지형 대신, 칠해진 영역이 뜻하는 것(나라·신앙·종족)을 연다

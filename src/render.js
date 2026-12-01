@@ -14,6 +14,8 @@ export class MapView {
     this.layer = document.createElement('canvas'); this.layer.width = W; this.layer.height = H;
     this.mode = 'politics'; this.labels = true;
     this.view = { scale: 2, ox: 0, oy: 0 };
+    this.detail = true; try { this.detail = localStorage.getItem('newworld.detail') !== '0'; } catch { }
+    this.tiles = new Map(); this.genSpent = 0;
     this.hover = null; this.sel = null; this.alpha = 1;
     this.bindInput();
   }
@@ -85,6 +87,8 @@ export class MapView {
       d[o * 4] = r; d[o * 4 + 1] = g; d[o * 4 + 2] = bl; d[o * 4 + 3] = 255;
     }
     this.base.getContext('2d').putImageData(img, 0, 0);
+    this.cells = { landness, cl, cw, isW };
+    this.tiles = new Map(); // 지형이 바뀌면 고해상도 조각을 다시 그린다
     this.buildRivers();
     G.flags.terrain = false;
   }
@@ -192,6 +196,7 @@ export class MapView {
     const S = G.S, P = G.P, ctx = this.ctx, v = this.view;
     if (G.flags.terrain) this.buildBase();
     if (G.flags.politics) this.buildLayer();
+    this.genSpent = 0;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#0b1830'; ctx.fillRect(0, 0, this.cv.width, this.cv.height);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
@@ -199,6 +204,7 @@ export class MapView {
     for (const off of this.copies()) {
       ctx.setTransform(v.scale, 0, 0, v.scale, (off - v.ox) * v.scale, -v.oy * v.scale);
       ctx.drawImage(this.base, 0, 0, W, H);
+      if (this.detail) this.drawTiles(ctx, off);
       ctx.strokeStyle = 'rgba(64,122,190,0.9)'; ctx.lineCap = 'round';
       const zf = Math.min(3, Math.max(1, v.scale / dpr / 3));
       ctx.lineJoin = 'round';
@@ -209,6 +215,103 @@ export class MapView {
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.drawThings();
+  }
+
+  // ── 확대했을 때의 고해상도 지형 (보기용: 세계의 난수를 쓰지 않는다) ──
+  // 조각 하나는 256×256 화소. 확대 배율에 맞춰 한 칸을 4·8·16·32 화소로 그리고, 화면에 보이는 것만 만들어 둔다.
+  drawTiles(ctx, off) {
+    const v = this.view, ppc = v.scale; // 한 칸이 화면에서 차지하는 화소
+    if (ppc < 3.2 || !this.cells) return;
+    const U = ppc < 6 ? 4 : ppc < 12 ? 8 : ppc < 22 ? 16 : 32, C = 256 / U;
+    const x0 = v.ox - off, x1 = x0 + this.cv.width / v.scale, y0 = v.oy, y1 = y0 + this.cv.height / v.scale;
+    const tx0 = Math.max(0, Math.floor(x0 / C)), tx1 = Math.min(W / C - 1, Math.floor(x1 / C));
+    const ty0 = Math.max(0, Math.floor(y0 / C)), ty1 = Math.min(H / C - 1, Math.floor(y1 / C));
+    if (tx1 < tx0 || ty1 < ty0) return;
+    const cx = (x0 + x1) / 2 / C, cy = (y0 + y1) / 2 / C, want = [];
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      const key = U + ':' + tx + ':' + ty, t = this.tiles.get(key);
+      if (t) { this.tiles.delete(key); this.tiles.set(key, t); ctx.drawImage(t, tx * C, ty * C, C, C); }
+      else want.push([Math.hypot(tx + 0.5 - cx, ty + 0.5 - cy), tx, ty, key]);
+    }
+    // 한 화면에 쓰는 시간을 아껴 가운데부터 조금씩 만든다
+    want.sort((a, b) => a[0] - b[0]);
+    // 한 장면에 조각을 만드는 데 14ms까지만 쓴다(나머지는 다음 장면에). 없는 조각 자리는 바탕 그림이 대신 보인다
+    for (const [, tx, ty, key] of want) {
+      if (this.genSpent >= 14) break;
+      const s0 = performance.now();
+      const t = this.genTile(U, tx, ty); this.tiles.set(key, t); ctx.drawImage(t, tx * C, ty * C, C, C);
+      this.genSpent += performance.now() - s0;
+    }
+    while (this.tiles.size > 140) this.tiles.delete(this.tiles.keys().next().value);
+  }
+  genTile(U, tx, ty) {
+    const P = G.P, { landness, cl, cw, isW } = this.cells, nz = P.nE;
+    const S = 256, B = S + 2, C = S / U, gx0 = tx * C, gy0 = ty * C;
+    const E = new Float32Array(B * B), R = new Float32Array(B * B * 3), BIO = new Uint8Array(B * B);
+    for (let Y = 0; Y < B; Y++) {
+      const wy = gy0 + (Y - 0.5) / U, fy = Math.max(0, Math.min(H - 1.001, wy - 0.5)), y0 = Math.floor(fy), ty_ = fy - y0, y1 = Math.min(H - 1, y0 + 1);
+      const la = (0.5 - wy / H) * Math.PI, cla = Math.cos(la), sla = Math.sin(la);
+      for (let X = 0; X < B; X++) {
+        const wx = gx0 + (X - 0.5) / U, fx = wx - 0.5, xf = Math.floor(fx), tx_ = fx - xf;
+        const xa = ((xf % W) + W) % W, xb = (xa + 1) % W;
+        const ids = [y0 * W + xa, y0 * W + xb, y1 * W + xa, y1 * W + xb], ws = [(1 - tx_) * (1 - ty_), tx_ * (1 - ty_), (1 - tx_) * ty_, tx_ * ty_];
+        let e = 0; for (let k = 0; k < 4; k++) e += landness[ids[k]] * ws[k];
+        const lo = (wx / W) * 2 * Math.PI - Math.PI, px = cla * Math.cos(lo), py = cla * Math.sin(lo);
+        // 바탕 그림과 같은 굵은 결(해안선이 어긋나지 않게) + 확대해야 보이는 잔결
+        const n = nz(px * 14, py * 14, sla * 14) * 0.6 + nz(px * 40, py * 40, sla * 40) * 0.4;
+        let dn = nz(px * 120, py * 120, sla * 120) * 0.55 + nz(px * 330, py * 330, sla * 330) * 0.3;
+        if (U >= 16) dn += nz(px * 900, py * 900, sla * 900) * 0.15;
+        e += n * 0.035;
+        if (e > 0.01) e += dn * 0.022 * (0.35 + Math.min(1.2, e * 2.2)); else e += dn * 0.006;
+        // 높은 땅에는 능선을 세운다(골이 파인 결): 산이 띠가 아니라 봉우리와 골짜기로 보이게
+        if (e > 0.3) {
+          const mt = Math.min(1, (e - 0.3) / 0.25);
+          const r1 = 1 - Math.abs(nz(px * 70, py * 70, sla * 70)), r2 = 1 - Math.abs(nz(px * 190, py * 190, sla * 190));
+          e += (r1 * r1 * 0.65 + r2 * r2 * 0.35 - 0.45) * 0.12 * mt;
+        }
+        const o = Y * B + X; E[o] = e;
+        const land = e > 0;
+        let r = 0, g = 0, bl = 0, wsum = 0, bi = 0, bw = -1;
+        for (let k = 0; k < 4; k++) { const i = ids[k]; if (ws[k] > bw) { bw = ws[k]; bi = P.biome[i]; } if (!!isW[i] === land) continue; const src = land ? cl : cw; r += src[i * 3] * ws[k]; g += src[i * 3 + 1] * ws[k]; bl += src[i * 3 + 2] * ws[k]; wsum += ws[k]; }
+        if (wsum > 0) { r /= wsum; g /= wsum; bl /= wsum; } else if (land) { r = 196; g = 184; bl = 140; } else { r = 64; g = 120; bl = 168; }
+        if (land) { const t = 1 + n * 0.08 + dn * 0.07; r *= t; g *= t; bl *= t; }
+        R[o * 3] = r; R[o * 3 + 1] = g; R[o * 3 + 2] = bl; BIO[o] = bi;
+      }
+    }
+    const cv = document.createElement('canvas'); cv.width = S; cv.height = S;
+    const c2 = cv.getContext('2d'), img = c2.createImageData(S, S), d = img.data;
+    const K = 5.5 * U / 8; // 칸 하나의 거리로 기울기를 재고, 산이 도드라지게 키운다
+    const hash = (a, b) => { let h = (a * 374761393 + b * 668265263 + U * 2246822519) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    for (let Y = 0; Y < S; Y++) for (let X = 0; X < S; X++) {
+      const o = (Y + 1) * B + X + 1, e = E[o];
+      let r = R[o * 3], g = R[o * 3 + 1], bl = R[o * 3 + 2];
+      const gxp = tx * S + X, gyp = ty * S + Y, hz = hash(gxp, gyp);
+      if (e > 0) {
+        // 입체 음영: 북서쪽에서 비추는 빛
+        const dzx = (E[o + 1] - E[o - 1]) * K, dzy = (E[o + B] - E[o - B]) * K;
+        let sh = 1 - (dzx + dzy) * 4.2 * (0.5 + Math.min(1, e * 2));
+        sh = Math.max(0.5, Math.min(1.28, sh));
+        const bi = BIO[o];
+        // 숲은 나무 그늘이 점점이, 사막은 모래결, 높은 산은 바위와 눈
+        if (bi === 6 || bi === 4 || bi === 9 || bi === 12) { if (hz > 0.62) sh *= 0.8 - (hz - 0.62) * 0.4; else if (hz < 0.08) sh *= 1.08; }
+        else if (bi === 7) sh *= 1 + Math.sin((gxp * 0.9 + gyp * 0.35) / U * 6 + e * 90) * 0.04;
+        else if (bi === 5 || bi === 8 || bi === 10) { if (hz > 0.9) sh *= 0.9; }
+        if (e > 0.42) { const rock = Math.min(1, (e - 0.42) * 5); r += (128 - r) * rock * 0.5; g += (120 - g) * rock * 0.5; bl += (112 - bl) * rock * 0.5; }
+        // 눈은 가장 높은 봉우리에만, 가파른 비탈에는 덜 쌓인다
+        const slope = Math.abs(dzx) + Math.abs(dzy);
+        const snowAt = 0.68 + (hz - 0.5) * 0.02 + slope * 0.35;
+        if (e > snowAt) { const sn = Math.min(1, (e - snowAt) * 18); r += (238 - r) * sn; g += (241 - g) * sn; bl += (246 - bl) * sn; }
+        r *= sh; g *= sh; bl *= sh;
+        if (e < 0.012) { const s2 = 1 - e / 0.012; r += (214 - r) * 0.35 * s2; g += (198 - g) * 0.35 * s2; bl += (152 - bl) * 0.35 * s2; } // 모래톱
+      } else {
+        if (e > -0.012) { const f = 1 + e / 0.012; r += (190 - r) * 0.35 * f; g += (215 - g) * 0.35 * f; bl += (225 - bl) * 0.35 * f; } // 파도 거품
+        else if (e > -0.03) { r += 16; g += 20; bl += 16; }
+        if (hz > 0.985) { r += 18; g += 22; bl += 26; } // 물결 반짝임
+      }
+      const q = (Y * S + X) * 4; d[q] = r; d[q + 1] = g; d[q + 2] = bl; d[q + 3] = 255;
+    }
+    c2.putImageData(img, 0, 0);
+    return cv;
   }
 
   each(x, y, fn) { // 모든 복사본 위치에 대해
