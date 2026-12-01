@@ -52,7 +52,7 @@ function syncControls() {
   document.querySelectorAll('#speeds button').forEach((b, i) => { b.classList.toggle('on', i === st.speed); b.title = mortal ? SPEEDS[i].label : `1초에 ${SPEEDS[i].a}걸음`; });
 }
 
-$('layers').innerHTML = Object.entries(LAYERS).map(([k, v]) => `<button data-l="${k}" class="${k === map.mode ? 'on' : ''}">${v}</button>`).join('') + `<button data-l="labels" class="on">이름표</button><button data-l="detail" class="${map.detail ? 'on' : ''}" title="확대하면 지형을 고해상도로, 산과 골짜기를 입체로 그립니다. 컴퓨터가 느리면 끄세요">입체</button><button data-l="panel" class="${st.panel ? 'on' : ''}" title="과학기술과 종족별 군사력 판을 켜고 끕니다">문명 현황</button>`;
+$('layers').innerHTML = Object.entries(LAYERS).map(([k, v]) => `<button data-l="${k}" class="${k === map.mode ? 'on' : ''}">${v}</button>`).join('') + `<button data-l="labels" class="on">이름표</button><button data-l="detail" class="${map.detail ? 'on' : ''}" title="확대하면 지형을 고해상도·입체로 그리고, 산에 걸린 구름과 바다의 물고기 떼·고래를 보여 줍니다. 컴퓨터가 느리면 끄세요">입체</button><button data-l="panel" class="${st.panel ? 'on' : ''}" title="과학기술과 종족별 군사력 판을 켜고 끕니다">문명 현황</button>`;
 $('layers').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.l === 'labels') { map.labels = !map.labels; b.classList.toggle('on', map.labels); return; }
