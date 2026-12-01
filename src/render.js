@@ -4,6 +4,7 @@ import { BIOMES, W, H } from './planet.js';
 import { featName, natName, heroName, townName } from './chron.js';
 import { wrapDx } from './civ.js';
 import { holderLoc } from './treasure.js';
+import { beastImage } from './portraits.js';
 
 export const LAYERS = { terrain: '지형', politics: '정치', species: '종족', faith: '신앙', moral: '선악', temp: '기온', precip: '강수', life: '생물', mystic: '신비', treasure: '보물' };
 
@@ -424,12 +425,14 @@ export class MapView {
         if (big > 2.5 && (s.sanctum || s.mystery)) { ctx.font = `${10 * dpr}px sans-serif`; ctx.fillStyle = 'rgba(255,240,190,0.9)'; ctx.fillText(s.sanctum ? (S.imms[s.imm]?.name || '') : s.kind, sx, sy - 10 * dpr); }
       });
     }
-    // 정착지
-    if (civMode) for (const t of S.towns) {
+    // 정착지: 멀리서는 기호, 가까이 확대하면 인구에 맞는 집과 성벽 무더기 (지형 지도에서도 가까이서는 보인다)
+    const near = v.scale / dpr > 7;
+    if (civMode || (m === 'terrain' && near)) for (const t of S.towns) {
       if (t.ruined != null) {
         if (t.rebuiltAs != null) continue;
         const trace = S.year - t.ruined >= 250;
         if (big > (trace ? 3.2 : 2.2)) this.each(t.x, t.y, (sx, sy) => {
+          if (near && !trace) drawRuin(ctx, sx, sy, t, dpr, v.scale / dpr);
           ctx.strokeStyle = trace ? 'rgba(150,130,110,0.45)' : 'rgba(110,85,60,0.9)'; ctx.lineWidth = 1.4 * dpr;
           ctx.beginPath(); ctx.arc(sx, sy, 4.2 * dpr, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(sx - 2.6 * dpr, sy - 2.6 * dpr); ctx.lineTo(sx + 2.6 * dpr, sy + 2.6 * dpr); ctx.moveTo(sx + 2.6 * dpr, sy - 2.6 * dpr); ctx.lineTo(sx - 2.6 * dpr, sy + 2.6 * dpr); ctx.stroke();
           if (this.labels && big > 3.6) { ctx.font = `italic ${9 * dpr}px serif`; ctx.fillStyle = trace ? 'rgba(200,185,160,0.5)' : 'rgba(220,200,170,0.85)'; ctx.fillText(trace ? `${t.name}의 흔적` : `${t.name} 폐허`, sx, sy - 8 * dpr); }
@@ -440,11 +443,15 @@ export class MapView {
       const r = (1.6 + Math.min(4, Math.log10(Math.max(10, t.pop)) - 1) * 1.1) * dpr * Math.min(1.6, Math.max(0.7, big / 2.5));
       this.each(t.x, t.y, (sx, sy) => {
         ctx.fillStyle = `hsl(${n.hue},70%,${cap ? 70 : 60}%)`; ctx.strokeStyle = '#111'; ctx.lineWidth = 1 * dpr;
-        ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.stroke();
-        if (cap) { ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 1.6 * dpr; ctx.beginPath(); ctx.arc(sx, sy, r + 2.6 * dpr, 0, 7); ctx.stroke(); }
+        let lr = r;
+        if (near) lr = drawTown(ctx, sx, sy, t, n, cap, dpr, v.scale / dpr);
+        else {
+          ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.stroke();
+          if (cap) { ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 1.6 * dpr; ctx.beginPath(); ctx.arc(sx, sy, r + 2.6 * dpr, 0, 7); ctx.stroke(); }
+        }
         if (this.labels && (big > 4.2 || (cap && big > 2.4 && GOVrank(n) >= 2))) {
           ctx.font = `${cap ? '600 ' : ''}${(cap ? 11 : 10) * dpr}px sans-serif`; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 3 * dpr;
-          const tn = townName(t); ctx.strokeText(tn, sx, sy - r - 7 * dpr); ctx.fillText(tn, sx, sy - r - 7 * dpr);
+          const tn = townName(t); ctx.strokeText(tn, sx, sy - lr - 7 * dpr); ctx.fillText(tn, sx, sy - lr - 7 * dpr);
         }
       });
     }
@@ -487,14 +494,17 @@ export class MapView {
           ctx.beginPath(); ctx.arc(sx, sy, 2.6 * dpr, 0, 7); ctx.fill();
           ctx.strokeStyle = ctx.fillStyle; ctx.globalAlpha = 0.35; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(sx, sy, 5 * dpr, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
         } else if (u.type === 'beast') {
-          ctx.fillStyle = '#ff3b3b'; diamond(ctx, sx, sy, 6 * dpr);
+          const bb = S.beasts[u.beast]; if (!(v.scale / dpr > 7 && bb && drawBeastFace(ctx, sx, sy, bb, dpr, v.scale / dpr))) { ctx.fillStyle = '#ff3b3b'; diamond(ctx, sx, sy, 6 * dpr); }
         }
       });
     }
     // 괴수 (머무는 중)
-    if (civMode || myst) for (const b of S.beasts) {
+    if (civMode || myst || (m === 'terrain' && near)) for (const b of S.beasts) {
       if (!b.alive || S.units.some(u => u.type === 'beast' && u.beast === b.id && !u.done)) continue;
-      this.each(b.x, b.y, (sx, sy) => { ctx.globalAlpha = b.dormant ? 0.45 : 1; ctx.fillStyle = b.dormant ? '#a55' : '#ff3b3b'; diamond(ctx, sx, sy, 5 * dpr); ctx.globalAlpha = 1; });
+      // 가까이서 도시 위에 있는 괴수는 도시를 가리지 않게 오른쪽 위로 비켜 그린다
+      const onTown = near && G.townAtRegion[P.regionOf[Math.max(0, Math.min(H - 1, Math.floor(b.y))) * W + ((Math.floor(b.x) % W) + W) % W]] != null;
+      const off = onTown ? Math.max(11, Math.min(30, v.scale / dpr * 0.9)) * dpr * 1.6 : 0;
+      this.each(b.x, b.y, (sx, sy) => { if (near && drawBeastFace(ctx, sx + off, sy - off * 0.8, b, dpr, v.scale / dpr)) return; ctx.globalAlpha = b.dormant ? 0.45 : 1; ctx.fillStyle = b.dormant ? '#a55' : '#ff3b3b'; diamond(ctx, sx, sy, 5 * dpr); ctx.globalAlpha = 1; });
     }
     // 몬스터 무리의 부락: 작은 천막 (빨강 사악 · 회색 제 길 · 초록 선함, 금빛 고리는 주인을 섬김)
     if (civMode || myst) for (const h of S.hordes || []) {
@@ -582,6 +592,66 @@ function star(ctx, x, y, r, pts, stroke) {
   for (let i = 0; i < pts * 2; i++) { const a = i * Math.PI / pts - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
   ctx.closePath(); ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
 }
+// ── 가까이 확대했을 때의 도시와 괴수 (보기용: 자리는 도시 번호의 해시로 정해 늘 같은 모습) ──
+const h01 = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+// 인구에 맞는 집 무더기, 성벽, 수도에는 성채와 깃발. 그린 반지름을 돌려준다(이름표 자리)
+function drawTown(ctx, sx, sy, t, n, cap, dpr, ppc) {
+  const lp = Math.log10(Math.max(20, t.pop));
+  const R = Math.max(12, Math.min(72, ppc * (0.45 + lp * 0.26))) * dpr;
+  const count = Math.max(4, Math.min(48, Math.round((lp - 1) * 11)));
+  const hw = Math.max(3.4 * dpr, R * 0.13);
+  const roof = `hsl(${n.hue},42%,36%)`, roof2 = `hsl(${n.hue},50%,28%)`;
+  // 둘레의 그늘
+  ctx.fillStyle = 'rgba(40,30,18,0.25)'; ctx.beginPath(); ctx.ellipse(sx, sy + R * 0.12, R * 1.08, R * 0.8, 0, 0, 7); ctx.fill();
+  const houses = [];
+  for (let k = 0; k < count; k++) { const a = h01(t.id, k * 2) * Math.PI * 2, d = Math.sqrt(h01(t.id, k * 2 + 1)) * R * 0.82; houses.push([sx + Math.cos(a) * d, sy + Math.sin(a) * d * 0.75, 0.8 + h01(k, t.id) * 0.5]); }
+  houses.sort((a, b) => a[1] - b[1]);
+  for (const [x, y, z] of houses) {
+    const w = hw * z, h = w * 0.62;
+    ctx.fillStyle = '#d8c7a2'; ctx.strokeStyle = 'rgba(40,30,20,0.8)'; ctx.lineWidth = 0.6 * dpr;
+    ctx.fillRect(x - w / 2, y - h / 2, w, h); ctx.strokeRect(x - w / 2, y - h / 2, w, h);
+    ctx.fillStyle = roof; ctx.beginPath(); ctx.moveTo(x - w * 0.62, y - h / 2); ctx.lineTo(x, y - h / 2 - w * 0.5); ctx.lineTo(x + w * 0.62, y - h / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  // 성벽과 망루
+  if (t.walls || cap || t.pop > 1500) {
+    const W2 = R * 1.02, lw = Math.max(1.4 * dpr, R * 0.06);
+    ctx.strokeStyle = '#8f8676'; ctx.lineWidth = lw; ctx.beginPath(); ctx.ellipse(sx, sy, W2, W2 * 0.75, 0, 0, 7); ctx.stroke();
+    ctx.strokeStyle = 'rgba(30,25,18,0.6)'; ctx.lineWidth = 0.6 * dpr; ctx.stroke();
+    ctx.fillStyle = '#a49b89';
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, tw = lw * 1.9; const x = sx + Math.cos(a) * W2, y = sy + Math.sin(a) * W2 * 0.75; ctx.fillRect(x - tw / 2, y - tw / 2, tw, tw); ctx.strokeRect(x - tw / 2, y - tw / 2, tw, tw); }
+  }
+  // 수도: 가운데 성채와 나라 깃발
+  if (cap) {
+    const kw = hw * 1.7, kh = kw * 1.1;
+    ctx.fillStyle = '#cbbd9c'; ctx.strokeStyle = 'rgba(30,25,18,0.9)'; ctx.lineWidth = 0.8 * dpr;
+    ctx.fillRect(sx - kw / 2, sy - kh, kw, kh); ctx.strokeRect(sx - kw / 2, sy - kh, kw, kh);
+    ctx.fillStyle = roof2; ctx.beginPath(); ctx.moveTo(sx - kw * 0.6, sy - kh); ctx.lineTo(sx, sy - kh - kw * 0.7); ctx.lineTo(sx + kw * 0.6, sy - kh); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const fx = sx, fy = sy - kh - kw * 0.7;
+    ctx.strokeStyle = '#222'; ctx.lineWidth = 0.9 * dpr; ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx, fy - kw * 0.8); ctx.stroke();
+    ctx.fillStyle = `hsl(${n.hue},80%,55%)`; ctx.beginPath(); ctx.moveTo(fx, fy - kw * 0.8); ctx.lineTo(fx + kw * 0.6, fy - kw * 0.62); ctx.lineTo(fx, fy - kw * 0.45); ctx.closePath(); ctx.fill();
+  }
+  return R * 0.9 + (cap ? hw * 2 : 0);
+}
+// 폐허: 무너진 벽과 돌무더기
+function drawRuin(ctx, sx, sy, t, dpr, ppc) {
+  const R = Math.max(8, Math.min(30, ppc * 0.55)) * dpr;
+  ctx.fillStyle = 'rgba(40,32,22,0.25)'; ctx.beginPath(); ctx.ellipse(sx, sy, R, R * 0.7, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,108,92,0.85)'; ctx.lineWidth = Math.max(1.2 * dpr, R * 0.06); ctx.setLineDash([R * 0.3, R * 0.22]);
+  ctx.beginPath(); ctx.ellipse(sx, sy, R * 0.85, R * 0.62, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(140,128,110,0.9)';
+  for (let k = 0; k < 7; k++) { const a = h01(t.id, k) * 7, d = h01(k, t.id) * R * 0.6, w = R * (0.08 + h01(t.id + 7, k) * 0.1); ctx.fillRect(sx + Math.cos(a) * d - w / 2, sy + Math.sin(a) * d * 0.7 - w / 2, w, w * 0.7); }
+}
+// 괴수: 동그란 초상 (붉은 테두리, 잠든 것은 흐리고 회색 테두리). 그림이 없으면 false
+function drawBeastFace(ctx, sx, sy, b, dpr, ppc) {
+  const im = beastImage(b); if (!im) return false;
+  const r = Math.max(11, Math.min(30, ppc * 0.9)) * dpr;
+  ctx.save(); ctx.globalAlpha = b.dormant ? 0.55 : 1;
+  ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.closePath(); ctx.save(); ctx.clip(); ctx.drawImage(im, sx - r, sy - r, r * 2, r * 2); ctx.restore();
+  ctx.lineWidth = Math.max(1.6 * dpr, r * 0.1); ctx.strokeStyle = b.dormant ? '#8a8a8a' : '#e0342c'; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.stroke();
+  ctx.restore();
+  return true;
+}
+
 // ── 지도 기호: 모양 하나는 분류 하나에만 쓴다. 색은 상태(나라 색·선악·잠듦)를 말한다 ──
 // 군대: 나라 색 깃발
 function flag(ctx, x, y, r, fill) {

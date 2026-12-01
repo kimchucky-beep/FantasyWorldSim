@@ -18,6 +18,7 @@ import { hordesYear, hordesAncient, heroAssault } from './hordes.js';
 import { epochsYear } from './epochs.js';
 import { mysteryFert, siteInfo } from './mysteries.js';
 import { agesYear, startAges } from './ages.js';
+import { ensureCoreRaces } from './races.js';
 import { bondsYear } from './bonds.js';
 import { withdraw } from './gods.js';
 import { endWar, milPower, ruinTown, remember } from './civ.js';
@@ -134,6 +135,7 @@ function yearly(rng) {
   bondsYear(rng);
   monstersYear(rng);
   hordesYear(rng);
+  ensureCoreRaces(rng);
   epochsYear(rng);
   mysticYear(rng);
   agesYear(rng);

@@ -223,7 +223,6 @@ export function hordesYear(rng) {
     const all = S.nations.filter(n => n.fallen == null && S.species[n.sp]?.monsterKind).length;
     const folk = S.nations.filter(n => n.fallen == null).length;
     if (all >= Math.max(1, folk * 0.2)) continue; // 몬스터 나라가 세상의 다섯 중 하나를 넘지 않게
-    if ((S.roseCount || 0) >= 3) continue;        // 한 세계에 몬스터 나라가 일어서는 일은 세 번까지
     if (rng.chance(0.006 / (1 + kin * 3 + all))) { if (riseNation(h, rng)) S.roseCount = (S.roseCount || 0) + 1; }
   }
 }

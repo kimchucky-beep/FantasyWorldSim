@@ -601,7 +601,7 @@ function nextTechHtml(n) {
 }
 
 const awayWord = w => ({ depart: '세상을 떠남', under: '땅속으로', hermit: '은둔 중', deep: '깊은 바다 밑' })[w] || w;
-const archName = s => ({ sylvan: '숲의 일족', delver: '산의 일족', horde: '전쟁의 일족', tide: '물가의 일족', sky: '하늘의 일족', kin: '들판의 일족', hearth: '작은 이들', giant: '거인족', grave: '무덤의 일족', gnome: '재주의 일족', shade: '그늘의 일족' })[s.arch] || '';
+const archName = s => ({ sylvan: '숲의 일족', delver: '산의 일족', horde: '전쟁의 일족', tide: '물가의 일족', sky: '하늘의 일족', kin: '인간', hearth: '작은 이들', giant: '거인족', grave: '무덤의 일족', gnome: '재주의 일족', shade: '그늘의 일족' })[s.arch] || '';
 const josaI = s => (((s.charCodeAt(s.length - 1) - 0xAC00) % 28) ? '을' : '를');
 function linkPlace(rid) { return placeOf(rid).replace(/\{\{(\w):(\w+)\|([^}]*)\}\}/g, (m, a, b, c) => L(a, b, c)); }
 function relWord(v) { return v > 60 ? '굳은 우정' : v > 25 ? '사이가 좋다' : v > -10 ? '무덤덤하다' : v > -40 ? '껄끄럽다' : v > -70 ? '적대' : '원수'; }

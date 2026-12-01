@@ -40,7 +40,7 @@ export const ARCH = {
     customs: ['둥지 같은 도시를 벼랑에 짓는다', '죽은 이를 가장 높은 바위에 두어 바람에 돌려준다', '날지 못하는 자는 어른이 아니라고 여긴다'],
   },
   kin: {
-    name: '들판의 일족', growth: 1.25, aggr: 0.25, magic: 0.9, craft: 1.3, mil: 1.0, def: 1.0, tol: 0.05, greed: 1.1, wander: 1.1, sea: 2,
+    name: '인간', growth: 1.25, aggr: 0.25, magic: 0.9, craft: 1.3, mil: 1.0, def: 1.0, tol: 0.05, greed: 1.1, wander: 1.1, sea: 2,
     moral: { mercy: 0, honesty: 0, tolerance: 0.05, honor: 0 }, leave: { depart: 0.3, under: 0.5, hidden: 0.8 },
     lands: '강가와 기름진 들판', skill: '농사, 법, 무엇이든 빨리 배우기', values: ['야망', '번영', '가문'],
     looks: '수명은 짧지만 빨리 배우고, 늘 더 많은 것을 원한다. 착한 이와 악한 이가 가장 고르게 섞여 있다',
@@ -99,7 +99,7 @@ export function pickArch(sp, rng) {
     else if (sp.size <= 0.3 && rng.chance(0.4) && a !== 'horde' && a !== 'shade') a = 'hearth';
   }
   // 대표 종족이 아직 없고, 고른 기질이 이미 있으면 빠진 대표 종족을 먼저 채운다
-  const have = new Set(S.species.filter(s => s.sentient && s !== sp && s.arch).map(s => s.arch));
+  const have = new Set(S.species.filter(s => s.sentient && s !== sp && s.arch && !s.monsterKind).map(s => s.arch));
   const pick = a || naturalArch(sp, rng);
   const miss = CORE.filter(k => !have.has(k));
   if (have.has(pick) && miss.length && rng.chance(0.75)) return miss[0];
@@ -107,6 +107,25 @@ export function pickArch(sp, rng) {
 }
 // 판타지에 반드시 있어야 할 대표 종족 (먼저 나올 차례대로)
 const CORE = ['kin', 'sylvan', 'delver', 'horde', 'hearth', 'gnome', 'shade', 'tide', 'giant'];
+export const CORE_ARCH = CORE;
+// 대표 종족은 한 세계에 반드시 한 번은 나온다. 불멸자가 빚지 않았으면 짐승 가운데 하나가 스스로 깨어난다.
+// 나온 뒤에는 살아남든 사라지든 세계의 흐름에 맡긴다(다시 억지로 만들지 않는다).
+export function ensureCoreRaces(rng) {
+  const S = G.S; if (S.mortalStart == null) return;
+  const since = S.year - S.mortalStart; if (since < 30) return;
+  const seen = new Set(S.species.filter(s => s.sentient && s.arch && !s.monsterKind).map(s => s.arch));
+  const miss = CORE.filter(k => !seen.has(k)); if (!miss.length) return;
+  // 지성력 30~600년 사이에 드문드문, 600년이 넘도록 없으면 해마다 하나씩
+  if (!rng.chance(since >= 600 ? 1 : 0.004 * miss.length)) return;
+  const arch = rng.pick(miss);
+  let cands = S.species.filter(s => s.extinct == null && !s.sentient && !s.wonder && s.diet !== 'producer' && s.habitat !== 'sea' && (s.total > 0 || s.range > 0));
+  if (!cands.length) return;
+  const fit = s => arch === 'giant' ? s.size : arch === 'hearth' || arch === 'gnome' ? -s.size : arch === 'tide' ? (s.habitat === 'amph' ? 10 : 0) + s.intel : arch === 'sylvan' || arch === 'shade' ? s.intel + (s.size > 0.3 && s.size < 0.7 ? 1 : 0) : s.intel;
+  cands.sort((a, b) => fit(b) - fit(a) || a.id - b.id);
+  const sp = cands[0];
+  sp.arch = arch; sp.intel = Math.max(sp.intel, 0.85); sp.magic = Math.max(sp.magic || 0, 0.2);
+  G.hooks.awaken(sp, { type: 'natural' });
+}
 function naturalArch(sp, rng) {
   if (sp.habitat === 'amph') return 'tide';
   if (sp.fly) return 'sky';
@@ -117,7 +136,7 @@ function naturalArch(sp, rng) {
 export const archOf = sp => ARCH[sp && sp.arch] || ARCH.kin;
 
 // ── 판타지 원형: 기질마다 한눈에 알아볼 생김새, 그리고 빚은 이(불멸자의 영역)에서 오는 이 세계만의 특징 하나 ──
-export const LIKE = { gnome: '노움', shade: '다크엘프', sylvan: '엘프', delver: '드워프', horde: '오크', tide: '인어', sky: '날개 달린 종족', kin: '인간', hearth: '하플링', giant: '거인', grave: '망자의 일족' };
+export const LIKE = { gnome: '노움', shade: '다크엘프', sylvan: '엘프', delver: '드워프', horde: '오크', tide: '인어', sky: '날개 달린 종족', hearth: '하플링', giant: '거인', grave: '망자의 일족' };
 const LOOKS = {
   gnome: ['하플링보다도 작고, 큰 코와 반짝이는 눈, 늘 그을음 묻은 손가락을 지닌 이들', '뾰족한 모자와 긴 수염을 즐기고, 웃을 때 눈가가 온통 주름지는 작은 이들', '작은 몸에 쉴 새 없이 움직이는 손, 주머니마다 공구와 보석 조각을 넣고 다니는 이들'],
   shade: ['흑요석이나 잿빛 피부에 은빛 머리칼, 뾰족한 귀를 지닌 어둠 속의 요정들', '붉거나 보랏빛으로 빛나는 눈과 칼날처럼 가는 몸을 지녀, 그림자 속에서 소리 없이 움직이는 이들', '숲의 일족을 닮았으나 피부가 밤처럼 어둡고, 햇빛 아래에서는 눈을 뜨지 못하는 이들'],

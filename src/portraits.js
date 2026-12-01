@@ -96,6 +96,16 @@ export function heroPortrait(h) {
 }
 
 // ── 괴수 ──
+// 지도에 크게 확대했을 때 띄울 괴수 그림. 읽는 중이거나 그림이 없으면 null (그러면 지도는 마름모를 그린다)
+const mapImgs = new Map();
+export function beastImage(b) {
+  const key = b.fallenImm != null ? 'fallen-immortal' : b.origin === 'species' ? 'species-born' : b.origin === 'war' ? 'battlefield-wraith' : artSlug(b.kind || b.title || '');
+  const path = `art/beasts/${key}.webp`;
+  if (!artFiles.has(path)) return null;
+  let im = mapImgs.get(path);
+  if (!im) { im = new Image(); im.src = new URL(`beasts/${key}.webp`, artBase).href; mapImgs.set(path, im); }
+  return im.complete && im.naturalWidth ? im : null;
+}
 export function beastPortrait(b) {
   const r = rnd('b' + b.id), k = (b.kind || b.title || '') + ' ' + (b.title || '');
   const beastKey = b.fallenImm != null ? 'fallen-immortal' : b.origin === 'species' ? 'species-born' : b.origin === 'war' ? 'battlefield-wraith' : artSlug(b.kind || b.title || '');
