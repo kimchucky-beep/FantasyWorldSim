@@ -316,28 +316,25 @@ export class MapView {
     return cv;
   }
 
-  // ── 살아 있는 풍경: 산에 걸린 구름, 바닷가 물고기 떼, 먼바다의 고래 (보기용: 세계의 난수를 쓰지 않는다) ──
+  // ── 살아 있는 풍경: 산에 걸린 구름, 바다의 물고기 떼 (보기용: 세계의 난수를 쓰지 않는다) ──
   buildAmbient() {
     const P = G.P, hash = (a, b, c) => { let h = (a * 374761393 + b * 668265263 + c * 1442695041) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
     const elev = (x, y) => { y = Math.max(0, Math.min(H - 1, y | 0)); x = ((x | 0) % W + W) % W; return P.lake[y * W + x] ? -0.05 : P.elev[y * W + x]; };
     const all = (x, y, r, f) => { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; if (!f(elev(x + Math.cos(a) * r, y + Math.sin(a) * r))) return false; } return f(elev(x, y)); };
-    const clouds = [], fish = [], whales = [];
+    const clouds = [], fish = [];
     // 구름: 높은 산 위에 (높을수록 자주, 크게)
     for (let y = 4; y < H - 4; y += 5) for (let x = 0; x < W; x += 5) {
       const e = elev(x, y), h = hash(x, y, 1);
       if (e > 0.4 && h < 0.25 + (e - 0.4) * 1.6) clouds.push({ x: x + hash(x, y, 2) * 5, y: y + hash(x, y, 3) * 5, size: 3.5 + (e - 0.4) * 9 + hash(x, y, 4) * 3, ph: hash(x, y, 5) * 100, sp: 0.6 + hash(x, y, 6) * 0.8 });
     }
-    // 물고기 떼: 뭍에서 가까운 얕은 바다
-    for (let y = 3; y < H - 3; y += 6) for (let x = 0; x < W; x += 6) {
+    // 물고기 떼: 뭍 가까운 바다에 촘촘히, 넓은 바다에도 드문드문
+    for (let y = 2; y < H - 2; y += 3) for (let x = 0; x < W; x += 3) {
       const e = elev(x, y), h = hash(x, y, 7);
-      if (e <= 0 && e > -0.08 && h < 0.45 && all(x, y, 1, v => v <= 0) && !all(x, y, 4, v => v <= 0)) fish.push({ x: x + 0.5, y: y + 0.5, ph: hash(x, y, 8) * 100, n: 7 + (hash(x, y, 9) * 7 | 0), dir: hash(x, y, 10) < 0.5 ? 1 : -1 });
+      if (e > 0 || !all(x, y, 0.8, v => v <= 0)) continue;
+      const coast = !all(x, y, 4, v => v <= 0);
+      if (h < (coast ? 0.45 : 0.07)) fish.push({ x: x + hash(x, y, 16) * 3, y: y + hash(x, y, 17) * 3, ph: hash(x, y, 8) * 100, n: 8 + (hash(x, y, 9) * 10 | 0), dir: hash(x, y, 10) < 0.5 ? 1 : -1 });
     }
-    // 고래: 사방이 깊은 먼바다
-    for (let y = 8; y < H - 8; y += 19) for (let x = 0; x < W; x += 19) {
-      const h = hash(x, y, 11);
-      if (h < 0.5 && all(x, y, 5, v => v < -0.12)) whales.push({ x: x + 0.5, y: y + 0.5, r: 2 + hash(x, y, 12) * 2.5, ph: hash(x, y, 13) * 100, per: 70 + hash(x, y, 14) * 80, dir: hash(x, y, 15) < 0.5 ? 1 : -1 });
-    }
-    this.ambient = { clouds, fish, whales };
+    this.ambient = { clouds, fish };
     // 구름 그림: 몽실한 덩이 몇 개를 겹친 흰 구름 하나와 그 그림자
     const mk = (col) => {
       const c = document.createElement('canvas'); c.width = 128; c.height = 80; const g = c.getContext('2d');
@@ -370,52 +367,21 @@ export class MapView {
       }
       ctx.globalAlpha = 1;
     }
-    // 물고기 떼: 가까이 보아야 보인다. 은빛으로 반짝이며 맴돈다
-    if (ppc > 4) {
-      const al = Math.min(1, (ppc - 4) / 3);
+    // 물고기 떼: 아주 가까이 확대해야 보인다. 은빛으로 반짝이며 맴돈다
+    if (ppc > 11) {
+      const al = Math.min(1, (ppc - 11) / 5);
+      const fr = (a, b) => { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); };
       for (const f of A.fish) {
-        this.each(f.x, f.y, (sx, sy) => {
-          const R = Math.max(8 * dpr, Math.min(1.1 * sc, 30 * dpr));
+        // 떼 전체가 천천히 방향을 틀며 떠돈다
+        const ang = f.ph + t * 0.12 * f.dir, cx = f.x + Math.cos(t * 0.05 + f.ph) * 0.5, cy = f.y + Math.sin(t * 0.07 + f.ph) * 0.35;
+        this.each(cx, cy, (sx, sy) => {
+          const R = Math.max(8 * dpr, Math.min(1.0 * sc, 28 * dpr)), ca = Math.cos(ang), sa = Math.sin(ang);
           for (let k = 0; k < f.n; k++) {
-            const a = (t * 0.6 + f.ph) * f.dir + k * 0.55, rr = R * (0.45 + 0.55 * ((k * 0.37) % 1));
-            const px = sx + Math.cos(a) * rr, py = sy + Math.sin(a) * rr * 0.55, gl = 0.5 + 0.5 * Math.sin(t * 3 + k + f.ph);
-            ctx.globalAlpha = al * (0.45 + gl * 0.5); ctx.fillStyle = gl > 0.85 ? '#f4fbff' : '#b9d4e4';
-            ctx.save(); ctx.translate(px, py); ctx.rotate(a + Math.PI / 2 * f.dir); ctx.beginPath(); ctx.ellipse(0, 0, 2.8 * dpr, 1.0 * dpr, 0, 0, 7); ctx.fill(); ctx.restore();
-          }
-        });
-      }
-      ctx.globalAlpha = 1;
-    }
-    // 고래: 먼바다를 천천히 돌고, 가끔 물을 뿜는다
-    if (ppc > 2.5) {
-      const al = Math.min(1, (ppc - 2.5) / 2);
-      for (const wh of A.whales) {
-        const a = (t / wh.per * Math.PI * 2 + wh.ph) * wh.dir, x = wh.x + Math.cos(a) * wh.r, y = wh.y + Math.sin(a) * wh.r * 0.6;
-        const L = Math.max(16 * dpr, Math.min(1.8 * sc, 48 * dpr));
-        this.each(x, y, (sx, sy) => {
-          ctx.save(); ctx.translate(sx, sy); ctx.rotate(Math.atan2(Math.cos(a) * 0.6 * wh.dir, -Math.sin(a) * wh.dir));
-          ctx.globalAlpha = al * 0.85;
-          ctx.fillStyle = 'rgba(8,22,40,0.55)'; ctx.beginPath(); ctx.ellipse(L * 0.02, L * 0.14, L * 0.55, L * 0.24, 0, 0, 7); ctx.fill(); // 물속 그림자
-          // 지나간 자리의 물결
-          ctx.strokeStyle = 'rgba(225,242,255,0.2)'; ctx.lineWidth = 0.8 * dpr; ctx.beginPath();
-          ctx.moveTo(-L * 0.62, -L * 0.06); ctx.quadraticCurveTo(-L * 0.8, -L * 0.1, -L * 1.0, -L * 0.17);
-          ctx.moveTo(-L * 0.62, L * 0.06); ctx.quadraticCurveTo(-L * 0.8, L * 0.1, -L * 1.0, L * 0.17); ctx.stroke();
-          // 몸: 둥근 머리에서 꼬리로 가늘어지고, 끝에 갈라진 꼬리지느러미
-          ctx.fillStyle = '#3f5a73'; ctx.beginPath();
-          ctx.moveTo(L * 0.5, 0);
-          ctx.bezierCurveTo(L * 0.5, -L * 0.24, L * 0.1, -L * 0.27, -L * 0.2, -L * 0.13);
-          ctx.lineTo(-L * 0.4, -L * 0.04); ctx.quadraticCurveTo(-L * 0.55, -L * 0.1, -L * 0.66, -L * 0.28); ctx.lineTo(-L * 0.56, 0); ctx.lineTo(-L * 0.66, L * 0.28); ctx.quadraticCurveTo(-L * 0.55, L * 0.1, -L * 0.4, L * 0.04);
-          ctx.lineTo(-L * 0.2, L * 0.13);
-          ctx.bezierCurveTo(L * 0.1, L * 0.27, L * 0.5, L * 0.24, L * 0.5, 0);
-          ctx.fill();
-          ctx.fillStyle = 'rgba(200,225,240,0.45)'; ctx.beginPath(); ctx.ellipse(L * 0.12, -L * 0.07, L * 0.24, L * 0.05, 0, 0, 7); ctx.fill(); // 등의 물빛
-          ctx.restore();
-          // 물 뿜기: 열몇 초에 한 번, 잠깐
-          const sp = ((t + wh.ph * 3) % 14);
-          if (sp < 1.6) {
-            const k = sp / 1.6;
-            ctx.globalAlpha = al * (1 - k) * 0.9; ctx.fillStyle = '#eef8ff';
-            for (let j = 0; j < 5; j++) { ctx.beginPath(); ctx.arc(sx + (j - 2) * L * 0.05 * k * 2, sy - L * (0.25 + k * 0.45) + Math.abs(j - 2) * L * 0.05, L * 0.05 * (1 + k), 0, 7); ctx.fill(); }
+            // 길쭉한 떼 안에서 저마다의 자리, 조금씩 흔들리며 같은 쪽을 본다
+            const u = (fr(f.ph, k) - 0.5) * R * 1.8 + Math.sin(t * 1.1 + k) * R * 0.08, w = (fr(k, f.ph) - 0.5) * R * 0.7 + Math.cos(t * 0.9 + k * 1.7) * R * 0.06;
+            const px = sx + u * ca - w * sa, py = sy + u * sa + w * ca, gl = Math.sin(t * 2.3 + k * 2.1 + f.ph);
+            ctx.globalAlpha = al * (gl > 0.92 ? 0.95 : 0.55); ctx.fillStyle = gl > 0.92 ? '#eef8ff' : '#9fbfd2';
+            ctx.save(); ctx.translate(px, py); ctx.rotate(ang + Math.sin(t * 4 + k) * 0.25); ctx.beginPath(); ctx.ellipse(0, 0, 2.4 * dpr, 0.85 * dpr, 0, 0, 7); ctx.fill(); ctx.restore();
           }
         });
       }
