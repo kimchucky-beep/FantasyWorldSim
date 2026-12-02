@@ -246,7 +246,8 @@ function frame(now) {
         const u = h.unit ? G.S.units.find(x => x.id === h.unit && !x.done) : null;
         let x = h.x, y = h.y;
         if (u) { const W = G.P.W; let dx = u.x - (u.px ?? u.x); if (dx > W / 2) dx -= W; else if (dx < -W / 2) dx += W; x = (u.px ?? u.x) + dx * map.alpha; y = (u.py ?? u.y) + (u.y - (u.py ?? u.y)) * map.alpha; }
-        map.centerOn(x, y); map.sel = { x, y };
+        // 세계 전체가 보일 만큼 멀리서는 가운데를 옮겨도 화면이 움직이지 않으니, 따라가는 동안은 적어도 이만큼은 당겨 본다
+        map.centerOn(x, y, 3.5); map.sel = { x, y };
       }
     }
     map.draw();
