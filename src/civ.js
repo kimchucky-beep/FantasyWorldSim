@@ -11,6 +11,7 @@ import { warBegan, warBattle, warEnded, onNationFall } from './sagas.js';
 import { pickArch, archOf, archFeud, landAffinity, customsOf, archForm, likeOf, likePrefix } from './races.js';
 import { nationItemMods, onCapitalTaken, onNationGone, covet, covetWeight } from './treasure.js';
 import { epochMod } from './epochs.js';
+import { regionFood, harvest, climateZone } from './food.js';
 import { nationSiteMods } from './mysteries.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -272,17 +273,28 @@ function seaRange(n) { let s = 0; for (const k of n.tech) if (TECH[k].sea) s = M
 // 새 정착지는 다른 정착지와 한 지역 이상 떨어져야 한다
 export const roomFor = c => { const R2 = G.P.regions; if (!R2[c].land || G.townAtRegion[c] != null) return false; for (const x of R2[c].nb) { if (G.townAtRegion[x] != null) return false; for (const y of R2[x].nbLand) if (G.townAtRegion[y] != null) return false; } return true; };
 
-export function capacity(t, n) {
+// 도시가 먹여 살릴 수 있는 사람 수: 자기 자리와 둘레 빈 땅에서 나는 먹을거리(food.js)의 합
+const FOOD_SCALE = 2000;
+export function foodOf(t, n, withHarvest = true) {
   const S = G.S, P = G.P, r = P.regions[t.region], sp = S.species[t.sp];
-  const s = Math.max(0.15, suit(sp, r));
-  const food = techMult(n, 'food') * (1 + 0.08 * (spellPow(n, 'bounty') + spellPow(n, 'weather')));
-  // 둘레의 빈 땅은 그 도시의 배후지가 된다
-  let land = r.fert * regionFertMult(t.region) * s * landAffinity(sp, r) * (r.coast ? 1.15 : 1) * (r.river > P.RIV.river ? 1.3 : 1);
-  for (const nb of r.nbLand) if (G.townAtRegion[nb] == null) { const q = P.regions[nb]; land += 0.55 * q.fert * regionFertMult(nb) * Math.max(0.1, suit(sp, q)) * landAffinity(sp, q); }
-  let K = 60 + 2400 * land * food / (0.5 + sp.size) * nationItemMods(n).food * epochMod('fert', t.region);
-  if (!n.tech.includes('farming')) K *= 0.35;
-  return K;
+  const has = k => n.tech.includes(k);
+  const tk = { farming: has('farming'), herding: has('herding'), irrigation: has('aqueduct'), boats: has('boats'), sailing: has('sailing') };
+  const sum = { crop: 0, herd: 0, fish: 0, wild: 0 };
+  const add = (q, w) => {
+    const y = regionFood(q, tk, sp), m = w * Math.max(0.1, suit(sp, q)) * landAffinity(sp, q) * regionFertMult(q.id);
+    sum.crop += y.crop * m; sum.herd += y.herd * m; sum.fish += y.fish * m; sum.wild += y.wild * m;
+  };
+  add(r, 1);
+  for (const nb of r.nbLand) if (G.townAtRegion[nb] == null) add(P.regions[nb], 0.55);
+  // 농경·목축 밖의 기술(토기·주화·풍차·증기…)과 마법·보물·시대가 거둔 것을 늘린다
+  let tm = 1; for (const k of n.tech) { if (k === 'farming' || k === 'herding') continue; const x = TECH[k]; if (x.food) tm *= x.food; }
+  const mult = tm * (1 + 0.08 * (spellPow(n, 'bounty') + spellPow(n, 'weather'))) * nationItemMods(n).food * epochMod('fert', t.region);
+  const hv = withHarvest ? harvest(landOf(t) ?? 0, S.year) : { mult: 1, kind: '보통' };
+  const total = (sum.crop + sum.herd + sum.fish + sum.wild) * mult * hv.mult;
+  const K = 60 + FOOD_SCALE * total / (0.5 + sp.size);
+  return { ...sum, mult, harvest: hv, total, K, zone: climateZone(r) };
 }
+export function capacity(t, n) { return foodOf(t, n).K; }
 
 function moveUnit(u, dt = 1) {
   const P = G.P;
@@ -338,14 +350,21 @@ export function civYear(rng) {
   const nations = alive();
   for (const n of nations) {
     const mods = nationCurseMods(n);
-    let pop = 0;
+    let pop = 0, famine = 0, hungry = 0;
     for (const tid of n.towns) {
       const t = S.towns[tid];
       const K = capacity(t, n);
       const lv = S.species[t.sp].leaving;
       if (lv && !t.remain) { if (t.founded > lv.start) t.remain = true; else { t.pop *= 0.97; pop += t.pop; continue; } }
       const g = 0.05 * (S.species[t.sp].ageless ? 0.3 : 1) * mods.growth * techMult(n, 'growth') * nationItemMods(n).growth * pol(n, 'growth') * epochMod('growth', t.region) * nationSiteMods(n).growth * archOf(S.species[t.sp]).growth * (1 + 0.1 * Math.min(3, spellPow(n, 'heal'))) * (S.species[t.sp].feral ? 0.5 : 1);
-      t.pop += t.pop * g * (1 - t.pop / K);
+      // 굶주림: 먹을거리보다 사람이 많으면(사람이 늘었거나, 흉년·재앙으로 거둔 것이 줄었거나) 모자란 몫만큼 배를 곯는다
+      const short = t.pop > K ? (t.pop - K) / t.pop : 0;
+      t.hunger = (t.hunger || 0) * 0.6 + short;
+      hungry += t.pop * Math.min(1, t.hunger); 
+      if (t.pop > K) {
+        // 넘친 만큼이 빠르게 줄어든다(굶어 죽고, 흩어진다)
+        const lost = (t.pop - K) * 0.35; t.pop -= lost; famine += lost;
+      } else t.pop += t.pop * g * (1 - t.pop / K);
       if (t.pop < 20 && t.id !== n.capital && S.year - t.founded > 30) { t.ruinWhy = '사람들이 하나둘 떠나, 끝내 아무도 남지 않았다'; ruinTown(t, `${J(R.t(t), '은')} 사람들이 모두 떠나 버려졌다.`); continue; }
       if (t.pop < 8) { t.pop = 8; }
       pop += t.pop;
@@ -353,7 +372,15 @@ export function civYear(rng) {
       // 이주
       if (t.pop > 0.7 * K && t.pop > 80 && rng.chance(0.3) && !G.migrating.has(t.id) && !(t.noRoom > S.year)) launchMigrants(n, t, rng);
     }
+    // 큰 굶주림은 연대기에 남긴다 (한 나라에 열다섯 해에 한 번만)
+    if (famine > 500 && famine > pop * 0.08 && !(n.famineYear > S.year - 30)) {
+      n.famineYear = S.year; n.stability = Math.max(0, n.stability - 0.06);
+      const cap = S.towns[n.capital] || S.towns[n.towns[0]];
+      const hv = cap ? harvest(landOf(cap) ?? 0, S.year) : null;
+      log('civ', famine > pop * 0.15 ? 2 : 1, `${J(R.n(n), '은')} ${hv && hv.kind !== '보통' && hv.kind !== '풍년' ? hv.kind + '으로 ' : '먹을거리가 사람 수를 따르지 못해 '}굶주렸다. 약 ${Math.round(famine).toLocaleString()} 명이 굶어 죽거나 흩어졌다.`, cap ? locR(cap.region) : undefined);
+    }
     n.pop = pop;
+    n.hunger = pop > 0 ? hungry / pop : 0; // 나라 사람 가운데 배곯는 이의 몫(누적)
   }
   diplomacy(rng);
   for (const n of alive()) { techYear(n, rng); magicYear(n, rng); govYear(n, rng); moralYear(n, rng); }
@@ -569,6 +596,21 @@ function maybeWar(a, b, rng) {
     if (!rng.chance(clamp(p, 0, 0.15))) return;
     declareWar(att, def, rng, `먼바다에 함대를 띄워 뒤처진 ${R.n(def)}의 땅을 노리고`);
     return;
+  }
+  // 굶주림: 배곯는 나라가 먹을거리가 넉넉한 이웃(나라든 부족이든)의 곡창을 노린다
+  {
+    const [h, f] = (a.hunger || 0) >= (b.hunger || 0) ? [a, b] : [b, a];
+    const need = (h.hunger || 0) - (f.hunger || 0);
+    if (!h.ctrl && need > 0.08 && !h.allies.includes(f.id) && r < 40 && milPower(h) * h.pop > milPower(f) * f.pop * 0.6) {
+      let p = Math.min(0.25, (need - 0.08) * 0.9) * (1 + Math.max(0, aggression(h)) * 3);
+      if (h.moral.mercy > 0.4 && h.moral.honor > 0.3) p *= 0.35; // 선한 나라는 굶어도 칼을 덜 든다
+      if (r > 10) p *= 0.5;
+      if (rng.chance(p)) {
+        const town = f.towns.map(id => S.towns[id]).sort((x, y) => (capacity(y, f) - y.pop) - (capacity(x, f) - x.pop))[0];
+        declareWar(h, f, rng, rng.pick([`굶주린 백성을 먹이려고 ${R.n(f)}의 곡창을 노리고`, `흉년 끝에 ${town ? R.t(town) + '의 기름진 들' : '이웃의 들판'}을 빼앗으려고`, `곳간이 비자 ${R.n(f)}의 땅으로 쏟아져 들어가`]));
+        return;
+      }
+    }
   }
   // 통일의 야망: 같은 땅의 큰 나라가 훨씬 작은 이웃을 삼키려 한다
   const ambit = unifyDrive(att, def);
@@ -1044,6 +1086,8 @@ function govYear(n, rng) {
   for (const x of n.tech) if (TECH[x].stab) st += TECH[x].stab;
   if (n.wars.length) st -= 0.05 * n.wars.length;
   if (ruler && ruler.traits.includes('광기 어린')) st -= 0.15;
+  // 굶주린 백성은 왕좌를 원망한다 (곳간을 연 자비로운 나라는 덜 흔들린다)
+  if (n.hunger > 0.02) st -= Math.min(0.45, n.hunger * 1.2) * (n.moral.mercy > 0.3 ? 0.7 : 1);
   // 폭정은 반란을 부른다: 크고 악한 나라일수록 흔들린다
   { const ms = moralScore(n.moral); if (ms < -0.2) st -= (-ms) * (0.15 + Math.min(0.25, k * 0.012)); else if (ms > 0.2) st += ms * 0.08; }
   st += nationItemMods(n).stab + nationSiteMods(n).peace - nationSiteMods(n).dread * 0.03;
@@ -1065,6 +1109,8 @@ function govYear(n, rng) {
     // 바다 건너의 땅
     if (landOf(t) !== landOf(cap)) target -= seaRange(n) >= 12 ? 0.1 : 0.25;
     if (t.pop > cap.pop * 0.8 && rng.chance(0.3)) target -= 0.15; // 수도와 겨루는 큰 도시
+    // 굶주린 도시: 수도가 곡식을 거두어 가면 마음이 떠난다
+    if (t.hunger > 0.03) target -= Math.min(0.7, t.hunger * 1.6);
     t.loyalty = clamp(t.loyalty + (target - t.loyalty) * 0.2, 0, 1);
   }
   // 반란
@@ -1084,7 +1130,8 @@ function govYear(n, rng) {
   const tries = 1 + Math.floor(restless.length / 20);
   for (let i = 0; i < tries && n.fallen == null; i++) {
     const left = restless.filter(t => t.nation === n.id);
-    if (left.length && rng.chance(0.025 + Math.min(0.06, restless.length * 0.006) + (n.prophecyShock === S.year ? 0.3 : 0))) rebellion(n, left, rng);
+    const starving = left.some(t => t.hunger > 0.12);
+    if (left.length && rng.chance(0.025 + Math.min(0.06, restless.length * 0.006) + (n.prophecyShock === S.year ? 0.3 : 0) + (starving ? Math.min(0.2, n.hunger * 0.8 + 0.05) : 0))) rebellion(n, left, rng);
   }
 }
 
@@ -1095,7 +1142,7 @@ function rebellion(n, restless, rng, wide = false) {
   const group = [lead, ...restless.filter(t => t !== lead && kin(t) && landOf(t) === landOf(lead) && (landOf(lead) !== homeLand(n) || Math.hypot(wrapDx(t.x - lead.x), t.y - lead.y) < (wide ? 70 : lead.sp !== n.sp || lead.origNation !== n.id ? 45 : 30) * G.P.W / 512))];
   const old = lead.origNation !== n.id ? S.nations[lead.origNation] : null;
   const reborn = old && old.fallen != null && old.sp === lead.sp;
-  const why = lead.sp !== n.sp && n.moral.tolerance < 0 ? 'race' : moralScore(n.moral) < -0.25 ? 'tyrant' : old ? 'old' : landOf(lead) !== landOf(S.towns[n.capital]) ? 'sea' : '';
+  const why = lead.hunger > 0.12 ? 'hunger' : lead.sp !== n.sp && n.moral.tolerance < 0 ? 'race' : moralScore(n.moral) < -0.25 ? 'tyrant' : old ? 'old' : landOf(lead) !== landOf(S.towns[n.capital]) ? 'sea' : '';
   const sp = S.species[lead.sp];
   const rebel = S.heroes.find(h => h.alive && h.nation === n.id && h.role !== 'ruler' && h.stats.amb >= 7) || makeHero(n, { role: 'general', sp: lead.sp });
   for (const t of group) { n.towns = n.towns.filter(x => x !== t.id); G.townAtRegion[t.region] = null; }
@@ -1112,7 +1159,8 @@ function rebellion(n, restless, rng, wide = false) {
   remember(nn, 'n:' + n.id, -50);
   if (reborn) { nn.name = old.name; nn.meaning = old.meaning; nn.hue = old.hue; nn.reborn = old.id; }
   setRel(n, nn, -80);
-  const cause = why === 'race' ? `차별에 지친 ${J(R.s(sp), '이')} 들고일어났다. ` : why === 'tyrant' ? `폭정을 견디다 못한 사람들이 들고일어났다. ` : why === 'old' ? `빼앗긴 옛 나라를 잊지 않은 이들이 들고일어났다. ` : why === 'sea' ? `바다 건너 먼 왕좌의 명령은 더 닿지 않았다. ` : '';
+  const hv = harvest(landOf(lead) ?? 0, S.year);
+  const cause = why === 'hunger' ? `${hv.kind === '큰 흉년' || hv.kind === '흉년' ? hv.kind + '이 든 해, ' : ''}굶주림에 지친 백성이 곳간을 부수고 들고일어났다. ` : why === 'race' ? `차별에 지친 ${J(R.s(sp), '이')} 들고일어났다. ` : why === 'tyrant' ? `폭정을 견디다 못한 사람들이 들고일어났다. ` : why === 'old' ? `빼앗긴 옛 나라를 잊지 않은 이들이 들고일어났다. ` : why === 'sea' ? `바다 건너 먼 왕좌의 명령은 더 닿지 않았다. ` : '';
   log('war', 3, `${cause}${R.n(n)}의 ${J(R.t(lead), '이')} 등을 돌렸다. ${J(R.h(rebel), '이')} ${group.length > 1 ? `${group.length}개 도시를 이끌고 ` : ''}${reborn ? `옛 ${J(R.n(nn), '을')} 되찾았다.` : `${J(R.n(nn), '을')} 세워 독립을 선언했다.`}`, { x: lead.x, y: lead.y });
   declareWar(n, nn, rng, '반역자를 벌하겠다며');
   computeTerritory();

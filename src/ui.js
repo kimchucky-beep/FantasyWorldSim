@@ -5,7 +5,7 @@ import { DOMAIN, GOV, TECH, TECHS, EFFECTS, ROLES, CURSE, techTier, eraName, NEE
 import { BIOMES } from './planet.js';
 import { SUFFIX, josa } from './lang.js';
 import { DIET, speciesHere } from './life.js';
-import { moralLabel, moralDetail, FACETS, moralScore, techContext } from './civ.js';
+import { moralLabel, moralDetail, FACETS, moralScore, techContext, foodOf } from './civ.js';
 import { BOND } from './gods.js';
 import { heroAge } from './heroes.js';
 import { phaseName, moonAngle } from './sky.js';
@@ -439,7 +439,7 @@ export function inspect(ref, center) {
       h = `<span class="nation-emblem">${emblemSVG(n,92)}</span><h2 style="color:hsl(${n.hue},70%,72%)">${esc(natName(n))}</h2><div class="sub">뜻: ${esc(n.meaning)} · ${L('s', sp.id, spName(sp))}의 나라 · ${esc(S.langs[n.lang].name || '')}</div>
       <div class="kv"><span class="k">세움</span><span>${yr(n.founded)}${n.parent != null ? ` (${L('n', n.parent, natName(S.nations[n.parent]))}에서 갈라짐)` : ''}</span>${n.fallen != null ? `<span class="k">무너짐</span><span>${yr(n.fallen)}</span>` : ''}
       <span class="k">${GOV[n.gov].ruler}</span><span>${r ? L('h', r.id, heroName(r)) : '없음'}</span><span class="k">수도</span><span>${cap ? L('t', cap.id, cap.name) : '-'}</span>
-      <span class="k">인구</span><span>${n0(n.pop)}명 · ${n.towns.length}개 정착지</span><span class="k">안정</span><span>${statBar(Math.round(n.stability * 10))}</span>
+      <span class="k">인구</span><span>${n0(n.pop)}명 · ${n.towns.length}개 정착지</span><span class="k">안정</span><span>${statBar(Math.round(n.stability * 10))}${n.hunger > 0.03 ? ` · <b style="color:#d9822b">굶주림 ${Math.round(Math.min(1, n.hunger) * 100)}%</b>` : ''}</span>
       <span class="k">신앙</span><span>${n.faith != null ? L('r', n.faith, S.faiths[n.faith].name) + ` (${L('i', S.faiths[n.faith].deity, S.imms[S.faiths[n.faith].deity].name)})` : '없음'}</span>
       <span class="k">전쟁 중</span><span>${n.wars.map(x => L('n', x, natName(S.nations[x]))).join(', ') || '없음'}</span>
       <span class="k">동맹</span><span>${n.allies.map(x => L('n', x, natName(S.nations[x]))).join(', ') || '없음'}</span>
@@ -465,7 +465,8 @@ export function inspect(ref, center) {
       h = `<h2>${esc(tw.name)}</h2><div class="sub">${tw.meaning ? '뜻: ' + esc(tw.meaning) + ' · ' : ''}${tw.ruined != null ? (S.year - tw.ruined >= 250 ? '흔적만 남음' : '폐허') : townWord(tw.pop)}</div>${tw.ruined != null ? `<p>${yr(tw.ruined)}에 사라졌다. ${tw.ruinWhy ? linkify(tw.ruinWhy) : ''}${tw.rebuiltAs != null ? ` 훗날 그 자리에 ${L('t', tw.rebuiltAs, S.towns[tw.rebuiltAs].name)}${josaI(S.towns[tw.rebuiltAs].name) === '을' ? '이' : '가'} 세워졌다.` : S.year - tw.ruined >= 250 ? ' 이제는 무너진 돌 몇 개와 이름만 전해진다.' : ' 무너진 성벽과 그을린 돌이 그대로 남아 있다.'}</p>` : ''}${tw.onRuinsOf != null ? `<p class="muted">옛 ${L('t', tw.onRuinsOf, S.towns[tw.onRuinsOf].name)}의 터 위에 세워졌다.</p>` : ''}
       <div class="kv"><span class="k">나라</span><span>${L('n', n.id, natName(n))}${n.capital === tw.id ? ' (수도)' : ''}</span><span class="k">사는 이들</span><span>${L('s', tw.sp, spName(S.species[tw.sp]))}</span>
       <span class="k">인구</span><span>${n0(tw.pop)}</span><span class="k">세움</span><span>${yr(tw.founded)}${tw.origNation !== tw.nation ? ` (처음엔 ${L('n', tw.origNation, natName(S.nations[tw.origNation]))})` : ''}</span>
-      <span class="k">충성</span><span>${statBar(Math.round(tw.loyalty * 10))}</span><span class="k">곳</span><span>${linkPlace(tw.region)}</span></div>`;
+      <span class="k">충성</span><span>${statBar(Math.round(tw.loyalty * 10))}</span><span class="k">곳</span><span>${linkPlace(tw.region)}</span>
+      ${tw.ruined == null && n.fallen == null ? foodLine(tw, n) : ''}</div>`;
       at = tw; break;
     }
     case 'h': {
@@ -605,6 +606,16 @@ const archName = s => ({ sylvan: '숲의 일족', delver: '산의 일족', horde
 const josaI = s => (((s.charCodeAt(s.length - 1) - 0xAC00) % 28) ? '을' : '를');
 function linkPlace(rid) { return placeOf(rid).replace(/\{\{(\w):(\w+)\|([^}]*)\}\}/g, (m, a, b, c) => L(a, b, c)); }
 function relWord(v) { return v > 60 ? '굳은 우정' : v > 25 ? '사이가 좋다' : v > -10 ? '무덤덤하다' : v > -40 ? '껄끄럽다' : v > -70 ? '적대' : '원수'; }
+// 도시의 먹을거리: 기후대, 네 갈래 산물, 올해 수확, 먹여 살릴 수 있는 수
+function foodLine(t, n) {
+  const f = foodOf(t, n), parts = [['농사', f.crop], ['목축', f.herd], ['고기잡이', f.fish], ['채집·사냥', f.wild]];
+  const sum = parts.reduce((s, p) => s + p[1], 0) || 1;
+  const mix = parts.filter(p => p[1] / sum >= 0.05).sort((a, b) => b[1] - a[1]).map(p => `${p[0]} ${Math.round(p[1] / sum * 100)}%`).join(' · ');
+  const ratio = t.pop / f.K, hv = f.harvest.kind;
+  const state = ratio > 1 ? `<b style="color:#d9822b">굶주림 (먹을거리보다 ${Math.round((ratio - 1) * 100)}% 많음)</b>` : ratio > 0.85 ? '빠듯함' : '넉넉함';
+  return `<span class="k">기후대</span><span>${f.zone}</span><span class="k">올해 수확</span><span>${hv}</span>
+      <span class="k">먹을거리</span><span>${mix || '거의 없음'} → 약 ${n0(f.K)}명을 먹일 수 있음 · ${state}</span>`;
+}
 function townWord(p) { return p < 100 ? '야영지' : p < 600 ? '마을' : p < 2500 ? '고을' : p < 9000 ? '도시' : '대도시'; }
 function describeShort(s) {
   const mid = (s.tmin + s.tmax) / 2;
