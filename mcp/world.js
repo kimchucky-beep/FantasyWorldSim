@@ -83,7 +83,7 @@ export function advance(years) {
 export function controlled() {
   const S = G.S;
   return [...S.nations.filter(n => n.ctrl).map(n => ({ ref: 'n:' + n.id, name: natName(n), fallen: n.fallen != null, towns: n.towns.length, wars: n.wars.map(x => natName(S.nations[x])), allies: n.allies.map(x => natName(S.nations[x])), policy: n.policy || 'balanced', stability: pct(n.stability) })),
-    ...S.heroes.filter(h => h.ctrl).map(h => ({ ref: 'h:' + h.id, name: heroName(h), alive: h.alive, busy: !!h.unit, fame: h.fame }))];
+    ...S.heroes.filter(h => h.ctrl).map(h => ({ ref: 'h:' + h.id, name: heroName(h), alive: h.alive, busy: !!h.unit, fame: Math.round(h.fame) }))];
 }
 export function setControl(ref, on) {
   const [t, id] = ref.split(':'), o = t === 'n' ? G.S.nations[+id] : t === 'h' ? G.S.heroes[+id] : null;
@@ -168,7 +168,7 @@ export function list(kind, { alive = false, limit = 50, query = '' } = {}) {
   const has = s => !q || s.includes(q);
   let out = [];
   switch (kind) {
-    case 'hero': out = S.heroes.filter(h => (!alive || h.alive) && has(heroName(h))).sort((a, b) => b.fame - a.fame).map(h => ({ ref: 'h:' + h.id, name: heroName(h), role: ROLES[h.role], nation: natName(S.nations[h.nation]), fame: h.fame, alive: h.alive, away: h.away ? WAYS[h.away === 'hermit' ? 'hidden' : h.away] || h.away : null, life: `${Y(h.born)} – ${h.died != null ? Y(h.died) : h.away ? Y(h.awayYear) : '살아 있음'}` })); break;
+    case 'hero': out = S.heroes.filter(h => (!alive || h.alive) && has(heroName(h))).sort((a, b) => b.fame - a.fame).map(h => ({ ref: 'h:' + h.id, name: heroName(h), role: ROLES[h.role], nation: natName(S.nations[h.nation]), fame: Math.round(h.fame), alive: h.alive, away: h.away ? WAYS[h.away === 'hermit' ? 'hidden' : h.away] || h.away : null, life: `${Y(h.born)} – ${h.died != null ? Y(h.died) : h.away ? Y(h.awayYear) : '살아 있음'}` })); break;
     case 'nation': out = S.nations.filter(n => (!alive || n.fallen == null) && has(natName(n))).sort((a, b) => (a.fallen != null) - (b.fallen != null) || (b.peak || 0) - (a.peak || 0)).map(n => ({ ref: 'n:' + n.id, name: natName(n), race: spName(S.species[n.sp]), towns: n.towns.length, peakTowns: n.peak || n.towns.length, founded: Y(n.founded), fallen: Y(n.fallen), character: moralLabel(n.moral) })); break;
     case 'immortal': case 'servant': out = S.imms.filter(i => i.state !== 'waiting' && (kind === 'servant' ? i.tier === 1 : i.tier === 0) && has(i.name)).map(i => ({ ref: 'i:' + i.id, name: immLabel(i), domain: DOMAIN[i.domain].name, state: STATE[i.state], lord: i.lord != null ? S.imms[i.lord].name : null })); break;
     case 'race': out = S.species.filter(s => s.sentient && has(spName(s))).map(s => ({ ref: 's:' + s.id, name: spName(s), form: s.form, ageless: !!s.ageless, nations: S.nations.filter(n => n.fallen == null && n.sp === s.id).length, gone: s.gone ? WAYS[s.gone.way] : null, extinct: s.extinct != null })); break;
@@ -202,7 +202,7 @@ export function get(ref, { timeline = 60 } = {}) {
       d = { kind: '영웅', name: heroName(h), meaning: h.meaning, family: h.family, race: spName(S.species[h.sp]), nation: link('n:' + h.nation), role: ROLES[h.role], traits: h.traits, stats: h.stats, character: moralDetail(h.moral), portrait: plain(portrait(h)),
         born: Y(h.born), died: Y(h.died), cause: h.cause ? plain(h.cause) : null, away: h.away ? (h.away === 'depart' ? '세상 끝으로 떠남' : h.away === 'under' ? '땅속으로 내려감' : '숨어 삶') : null, ageless: h.lifespan === Infinity || h.lifespan == null,
         demigodOf: h.demigod != null ? link('i:' + h.demigod) : null, destiny: h.destiny ? { prophecy: h.destiny.prop != null ? plain(S.props[h.destiny.prop].text) : null, curse: h.destiny.curse != null ? S.curses[h.destiny.curse].name : null, beast: h.destiny.beast != null ? S.beasts[h.destiny.beast].name : null } : null,
-        fame: h.fame, spells: (h.spells || []).map(x => S.spells[x].name), items: (S.items || []).filter(it => it.destroyed == null && it.holder.t === 'h' && it.holder.id === h.id).map(it => link('q:' + it.id)),
+        fame: Math.round(h.fame), spells: (h.spells || []).map(x => S.spells[x].name), items: (S.items || []).filter(it => it.destroyed == null && it.holder.t === 'h' && it.holder.id === h.id).map(it => link('q:' + it.id)),
         lovedBy: S.imms.filter(i => i.lover && i.lover.t === 'h' && i.lover.id === h.id).map(i => link('i:' + i.id)), kin: S.heroes.filter(o => o !== h && o.family === h.family).slice(0, 12).map(o => link('h:' + o.id)), remembered: h.died != null || h.away ? plain(remembered(h)) : null,
         ruled: n.ruler === h.id || h.reignStart != null ? natName(n) : null };
       break; }

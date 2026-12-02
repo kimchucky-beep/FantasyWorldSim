@@ -309,7 +309,7 @@ export function renderCodex() {
     }
     case 'heroes': {
       const list = S.heroes.slice().sort((a, b) => (!a.alive) - (!b.alive) || b.fame - a.fame);
-      h = list.slice(0, 300).map(x => row('h:' + x.id, `${esc(heroName(x))}`, `${ROLES[x.role] || ''} · ${x.alive ? heroAge(x) + '살' : x.away ? awayWord(x.away) : '죽음'} · 명성 ${x.fame}`, !x.alive)).join('') || '<p class="muted">아직 영웅이 없습니다.</p>';
+      h = list.slice(0, 300).map(x => row('h:' + x.id, `${esc(heroName(x))}`, `${ROLES[x.role] || ''} · ${x.alive ? heroAge(x) + '살' : x.away ? awayWord(x.away) : '죽음'} · 명성 ${Math.round(x.fame)}`, !x.alive)).join('') || '<p class="muted">아직 영웅이 없습니다.</p>';
       break;
     }
     case 'faiths':
@@ -477,7 +477,7 @@ export function inspect(ref, center) {
       ${!x.alive ? `<span class="k">죽음</span><span>${linkify(x.cause || '')}</span>` : ''}
       <span class="k">성격</span><span>${x.traits.map(t2 => `<span class="tag">${t2}</span>`).join('')}</span>
       <span class="k">힘</span><span>${statBar(x.stats.str)}</span><span class="k">지혜</span><span>${statBar(x.stats.wis)}</span><span class="k">마력</span><span>${statBar(x.stats.mag)}</span><span class="k">매력</span><span>${statBar(x.stats.cha)}</span><span class="k">야망</span><span>${statBar(x.stats.amb)}</span>
-      <span class="k">마법</span><span>${x.spells.map(s => L('m', s, S.spells[s].name)).join(', ') || '없음'}</span><span class="k">명성</span><span>${x.fame}</span></div>
+      <span class="k">마법</span><span>${x.spells.map(s => L('m', s, S.spells[s].name)).join(', ') || '없음'}</span><span class="k">명성</span><span>${Math.round(x.fame)}</span></div>
       <h3>성향</h3>${moralHtml(x.moral)}`;
       at = x; break;
     }

@@ -58,7 +58,7 @@ export function buildData(age) {
     born: yr(h.born), died: yr(h.died), fate: h.cause ? T(h.cause) : h.away ? { depart: '세상 끝으로 떠남', under: '땅속으로', hermit: '은둔' }[h.away] : null,
     ageless: h.lifespan === Infinity, demigodOf: h.demigod != null ? S.imms[h.demigod].name : null, darkLord: h.darkLord != null,
     stats: { 힘: h.stats.str, 지혜: h.stats.wis, 마력: h.stats.mag, 매력: h.stats.cha, 야망: h.stats.amb }, traits: h.traits, moral: { label: moralLabel(h.moral), detail: moralDetail(h.moral), ...h.moral },
-    portrait: T(portrait(h)), spells: h.spells.map(id => S.spells[id].name), items: (S.items || []).filter(it => it.holder.t === 'h' && it.holder.id === h.id).map(it => it.name), fame: h.fame,
+    portrait: T(portrait(h)), spells: h.spells.map(id => S.spells[id].name), items: (S.items || []).filter(it => it.holder.t === 'h' && it.holder.id === h.id).map(it => it.name), fame: Math.round(h.fame),
     deeds: (G.idx['h:' + h.id] || []).map(k => S.chron[k]).filter(e => e.y >= A && e.y <= B && e.imp >= 2).map(e => ({ year: yr(e.y), text: T(e.text) })),
   }));
   const races = S.species.filter(s => s.sentient && alive(A, B, s.sapient ?? s.born, s.gone?.year ?? s.extinct)).map(s => {
