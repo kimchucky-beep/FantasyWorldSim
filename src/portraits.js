@@ -46,7 +46,8 @@ export function heroPortrait(h) {
   if (arch === 'sky' || /날개/.test(form)) artOverlay += `<path d="M36 85 Q3 67 15 26 Q24 55 48 72Z M84 85 Q117 67 105 26 Q96 55 72 72Z" fill="#dce1e8" opacity="0.38"/>`;
   if (/뿔/.test(form)) artOverlay += `<path d="M43 30 Q31 15 36 8 M77 30 Q89 15 84 8" stroke="#e6d8bd" stroke-width="4" fill="none"/>`;
   if (/짐승/.test(form)) artOverlay += `<path d="M33 35 L28 15 L45 28Z M87 35 L92 15 L75 28Z" fill="${hair}" opacity="0.8"/>`;
-  if (h.role === 'ruler') artOverlay += `<path d="M39 28 L44 12 L53 23 L60 8 L67 23 L76 12 L81 28Z" fill="#d9b55d" stroke="#f9e5a3" stroke-width="2"/>`;
+  // 다스리는 이: 얼굴을 가리지 않게 오른쪽 위 모서리에 작은 왕관 배지
+  if (h.role === 'ruler') artOverlay += `<circle cx="103" cy="17" r="14" fill="#1a1410" fill-opacity="0.78" stroke="#d9b55d" stroke-width="1.5"/><path d="M93 23 L95 11 L99.5 17 L103 8 L106.5 17 L111 11 L113 23Z" fill="#e3c063" stroke="#7a5a1a" stroke-width="1"/>`;
   if (h.role === 'general') artOverlay += `<path d="M35 33 Q39 10 60 10 Q81 10 85 33" fill="none" stroke="#b7c4c8" stroke-width="7"/>`;
   if (h.role === 'mage') artOverlay += `<path d="M101 112 L105 35" stroke="#987657" stroke-width="4"/><circle cx="105" cy="31" r="7" fill="#9ecbfb"/>`;
   if (h.role === 'sage') artOverlay += `<path d="M79 102 Q93 91 106 97 L105 113 Q92 108 79 116Z" fill="#d9c89d" stroke="#735c45"/>`;
