@@ -6,6 +6,7 @@ import { G, yearText } from './state.js';
 import { plain, natName, heroName, spName, placeOf } from './chron.js';
 import { DOMAIN } from './data.js';
 import { directStatus, directConfig, directGenerate, directTest } from './llmdirect.js';
+import { craftText } from './storycraft.js';
 
 const st = { direct: false, status: null, queue: [], busy: false, last: '', error: '', done: 0, seen: null, chronSeen: 0 };
 export const storyState = () => st;
@@ -72,10 +73,11 @@ async function pump() {
 export function storySaga(sg) {
   if (!on('saga')) return;
   const body = sg.paras.map(plain).join('\n\n');
-  enqueue({ key: 'saga:' + sg.id, label: `『${sg.title}』 각색`, max: 6000,
-    prompt: `아래는 시뮬레이터가 기록을 이어 붙여 만든 이야기 『${sg.title}』(${sg.subtitle})의 초고다. 이것을 그리스 로마 신화나 실마릴리온처럼 읽히는 한 편의 이야기로 다시 써라.
-- 연대기를 나열하지 말고, 결정적인 장면 서너 개와 그 사이의 흐름으로 엮어라. 인물의 대사와 속마음을 넣어라.
-- 길이는 한국어 2,500~4,000자. 첫 줄은 「# 제목」, 장면 사이는 빈 줄로 나눈다.
+  enqueue({ key: 'saga:' + sg.id, label: `『${sg.title}』 각색`, max: 8000,
+    prompt: `아래는 시뮬레이터가 기록을 이어 붙여 만든 이야기 『${sg.title}』(${sg.subtitle})의 초고다. 이것을 그리스 로마 신화나 실마릴리온처럼 읽히되, 손에 땀을 쥐게 하는 한 편의 이야기로 다시 써라. 읽는 이가 「이 위업이 얼마나 놀랍고, 얼마나 힘들게, 어떤 꾀로 이루어졌는가」를 느껴야 한다.
+- 연대기를 나열하지 말고, 결정적인 장면 너덧 개와 그 사이의 흐름으로 엮어라. 가장 큰 싸움(또는 고비) 하나를 이야기의 심장으로 삼아 가장 길게 써라.
+${craftText()}
+- 길이는 한국어 3,000~5,000자. 첫 줄은 「# 제목」, 장면마다 「## 소제목」을 붙이고 빈 줄로 나눈다.
 
 [초고]
 ${body.slice(0, 12000)}`,

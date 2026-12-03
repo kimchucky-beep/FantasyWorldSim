@@ -43,6 +43,20 @@ export const ui = {
 
 export function initUI(map) {
   ui.map = map;
+  // 초상 모서리 배지를 누르면 작은 툴팁 (줄·카드를 여는 클릭보다 먼저 잡는다)
+  document.addEventListener('click', e => {
+    const old = document.getElementById('pbTip');
+    const b = e.target.closest && e.target.closest('.pbadge');
+    if (!b) { if (old) old.remove(); return; }
+    e.stopPropagation(); e.preventDefault();
+    if (old) old.remove();
+    const tip = document.createElement('div');
+    tip.id = 'pbTip'; tip.className = 'pbtip'; tip.textContent = b.dataset.tip || b.getAttribute('data-tip') || '';
+    document.body.appendChild(tip);
+    const r = b.getBoundingClientRect(), w = tip.offsetWidth;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    tip.style.top = (r.bottom + 6) + 'px';
+  }, true);
   const fl = document.getElementById('cfilters');
   fl.innerHTML = Object.entries(CATS).map(([k, v]) => `<button class="on cat-${k}" data-cat="${k}">${v}</button>`).join('') +
     `<select id="impSel"><option value="3">큰 일만</option><option value="2" selected>중요한 일</option><option value="1">모든 일</option></select>`;

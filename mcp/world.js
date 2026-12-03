@@ -18,6 +18,7 @@ import { boonSay, baneOf } from '../src/treasure.js';
 import { immCharacter } from '../src/immlore.js';
 import { adventureSeeds } from '../src/adventure.js';
 import { doctrine } from '../src/doctrine.js';
+import { CRAFT } from '../src/storycraft.js';
 import { nationOrder, NATION_ORDERS } from '../src/civ.js';
 import { heroOrder, HERO_ORDERS } from '../src/heroes.js';
 
@@ -320,6 +321,7 @@ export const GUIDE = [
   '불멸자는 멀고 위엄 있게, 필멸자는 가깝고 뜨겁게 그린다. 은거한 불멸자는 세상일에 직접 손대지 않는다(이 세계의 규칙).',
   '장소는 땅의 이름과 하늘(해와 달)로 분위기를 잡고, 이름의 뜻(meaning)을 풀어 시처럼 쓴다.',
   '끝은 여운으로: 노래꾼들이 지금도 부르는 이야기, 남겨진 폐허나 보물, 아직 끝나지 않은 운명.',
+  ...CRAFT,
 ];
 
 // ── 각색한 이야기 저장: 브라우저의 이야기책에서 읽힌다 ──

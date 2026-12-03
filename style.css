@@ -184,3 +184,4 @@ a.ref:hover { color: #fff3c8; }
 .pl-talk .muted { display: block; font-size: 11px; }
 .sagasw { font-size: 11px; padding: 2px 8px; }
 #btnStory { white-space: nowrap; }
+.pbtip { position: fixed; z-index: 9999; max-width: 260px; padding: 6px 10px; background: #1a1410; color: #f0e4c8; border: 1px solid #d9b55d; border-radius: 8px; font-size: 13px; line-height: 1.45; box-shadow: 0 4px 14px rgba(0,0,0,0.5); pointer-events: none; }

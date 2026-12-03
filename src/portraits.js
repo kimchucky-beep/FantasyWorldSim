@@ -27,6 +27,17 @@ const rim = (color, width = 3) => `<rect x="3" y="3" width="114" height="114" rx
 const rnd = (key) => { let s = hashStr(key + ':' + (G.S?.seed || '')); return () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), s | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const pick = (r, a) => a[Math.floor(r() * a.length)];
 const svg = (inner, bg) => `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" class="pt"><defs><radialGradient id="g${bg.id}" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="${bg.a}"/><stop offset="1" stop-color="${bg.b}"/></radialGradient></defs><rect width="120" height="120" rx="10" fill="url(#g${bg.id})"/>${inner}</svg>`;
+// 초상 모서리 배지: 아이콘은 (0,0) 가운데 기준. 클릭하면 ui.js가 data-tip을 툴팁으로 띄운다
+const BADGE = {
+  ruler: '<path d="M-10 6 L-8 -6 L-3.5 0 L0 -9 L3.5 0 L8 -6 L10 6Z" fill="#e3c063" stroke="#7a5a1a" stroke-width="1"/>',
+  general: '<path d="M-9 7 Q-9 -8 0 -8 Q9 -8 9 7Z" fill="#b7c4c8" stroke="#4a5458"/><path d="M0 -8 V7" stroke="#4a5458" stroke-width="2"/>',
+  seer: '<path d="M-10 0 Q0 -10 10 0 Q0 10 -10 0Z" fill="#d9c7b6"/><circle r="3.6" fill="#5a3a7a"/>',
+  horn: '<path d="M-6 8 Q-9 -3 -4 -9 Q-3 -1 -1 7Z M6 8 Q9 -3 4 -9 Q3 -1 1 7Z" fill="#e6d8bd"/>',
+  beast: '<path d="M-8 7 L-6 -8 L-1 2Z M8 7 L6 -8 L1 2Z" fill="#e3c063"/>',
+};
+const escA = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const badgeCol = (list, cx) => list.map(([k, tip], i) => `<g class="pbadge" data-tip="${escA(tip)}" transform="translate(${cx},${17 + i * 30})" style="cursor:pointer"><title>${escA(tip)}</title><circle r="14" fill="#1a1410" fill-opacity="0.78" stroke="#d9b55d" stroke-width="1.5"/>${BADGE[k]}</g>`).join('');
+
 let uid = 0;
 const BG = (a, b) => ({ a, b, id: ++uid });
 
@@ -44,16 +55,18 @@ export function heroPortrait(h) {
   const cruel = h.traits.includes('잔혹한') || h.moral.mercy < -0.4, kind = h.traits.includes('자비로운') || h.traits.includes('온화한');
   let artOverlay = `<rect width="120" height="120" fill="hsl(${hue},65%,48%)" opacity="0.09"/>`;
   if (arch === 'sky' || /날개/.test(form)) artOverlay += `<path d="M36 85 Q3 67 15 26 Q24 55 48 72Z M84 85 Q117 67 105 26 Q96 55 72 72Z" fill="#dce1e8" opacity="0.38"/>`;
-  if (/뿔/.test(form)) artOverlay += `<path d="M43 30 Q31 15 36 8 M77 30 Q89 15 84 8" stroke="#e6d8bd" stroke-width="4" fill="none"/>`;
-  if (/짐승/.test(form)) artOverlay += `<path d="M33 35 L28 15 L45 28Z M87 35 L92 15 L75 28Z" fill="${hair}" opacity="0.8"/>`;
-  // 다스리는 이: 얼굴을 가리지 않게 오른쪽 위 모서리에 작은 왕관 배지
-  if (h.role === 'ruler') artOverlay += `<circle cx="103" cy="17" r="14" fill="#1a1410" fill-opacity="0.78" stroke="#d9b55d" stroke-width="1.5"/><path d="M93 23 L95 11 L99.5 17 L103 8 L106.5 17 L111 11 L113 23Z" fill="#e3c063" stroke="#7a5a1a" stroke-width="1"/>`;
-  if (h.role === 'general') artOverlay += `<path d="M35 33 Q39 10 60 10 Q81 10 85 33" fill="none" stroke="#b7c4c8" stroke-width="7"/>`;
+  // 얼굴을 가리지 않게 모서리 배지로: 왼쪽 위는 종족(뿔·짐승), 오른쪽 위는 역할(군주·장군·예언자). 한 자리에 여럿이면 아래로 쌓는다
+  const bl = [], br = [], body = form.split(/[.。]/)[0]; // 생김새의 첫 문장(몸)만 본다: 「짐승의 흔적을 지녔다」 같은 내력은 빼고
+  if (/뿔/.test(body)) bl.push(['horn', `뿔 달린 종족 — ${body}`]);
+  if (/짐승/.test(body)) bl.push(['beast', `짐승의 모습을 한 종족 — ${body}`]);
+  if (h.role === 'ruler') br.push(['ruler', n ? `군주 — ${n.name}의 왕좌에 앉은 이` : '군주']);
+  if (h.role === 'general') br.push(['general', '장군 — 군대를 이끈다']);
+  if (h.role === 'seer') br.push(['seer', '예언자 — 앞날을 내다본다']);
+  artOverlay += badgeCol(bl, 17) + badgeCol(br, 103);
   if (h.role === 'mage') artOverlay += `<path d="M101 112 L105 35" stroke="#987657" stroke-width="4"/><circle cx="105" cy="31" r="7" fill="#9ecbfb"/>`;
   if (h.role === 'sage') artOverlay += `<path d="M79 102 Q93 91 106 97 L105 113 Q92 108 79 116Z" fill="#d9c89d" stroke="#735c45"/>`;
   if (h.role === 'adventurer') artOverlay += `<path d="M13 112 L27 76" stroke="#6c513d" stroke-width="4"/><path d="M12 76 L32 76 L22 65Z" fill="#d6c08b"/>`;
   if (h.role === 'priest') artOverlay += `<circle cx="60" cy="92" r="8" fill="none" stroke="#f4dc8e" stroke-width="3"/><path d="M60 80 V104 M48 92 H72" stroke="#f4dc8e" stroke-width="2"/>`;
-  if (h.role === 'seer') artOverlay += `<path d="M41 48 Q60 59 79 48" fill="none" stroke="#d9c7b6" stroke-width="6"/>`;
   if (h.role === 'hunter') artOverlay += `<path d="M16 35 Q37 74 16 106" stroke="#b38d57" stroke-width="4" fill="none"/>`;
   if (ageless || demi) artOverlay += rim(demi ? '#f8d777' : '#cce8ff', 2);
   if (dark) artOverlay += `<rect width="120" height="120" fill="#2a0617" opacity="0.26"/>`;
