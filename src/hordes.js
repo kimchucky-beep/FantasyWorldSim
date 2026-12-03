@@ -314,7 +314,7 @@ function raid(h, rng) {
 function punish(n, h, rng) {
   const S = G.S;
   if (n.fallen != null || GOV[n.gov].rank < 1) return;
-  const gen = S.heroes.find(x => x.alive && x.nation === n.id && (x.role === 'general' || x.role === 'hunter') && !x.unit);
+  const gen = S.heroes.find(x => x.alive && x.nation === n.id && (x.role === 'general' || x.role === 'hunter') && !x.unit && x.companionOf == null && S.year - x.born >= (x.adult ?? 16));
   const A = n.pop * 0.05 * milPower(n) * (gen ? 1 + gen.stats.str * 0.05 : 1) * rng.range(0.6, 1.4);
   if (A > power(h) * rng.range(0.7, 1.3)) {
     h.losses++;

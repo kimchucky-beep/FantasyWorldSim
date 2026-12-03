@@ -21,6 +21,9 @@ export const liveTowns = () => G.S.towns.filter(t => t.ruined == null);
 // ── 선악 ─────────────────────────────
 export const FACETS = { mercy: ['자비로운', '잔인한'], honesty: ['정직한', '기만적인'], tolerance: ['관대한', '배타적인'], honor: ['명예로운', '비열한'] };
 export const moralScore = m => (m.mercy + m.honesty + m.tolerance + m.honor) / 4;
+// 어른이 된 영웅만 반란을 이끌고 군대를 이끈다 (아이 군주는 싸움터에 나가지 않는다)
+const grown = h => !!h && G.S.year - h.born >= (h.adult ?? 16);
+
 export function moralLabel(m) {
   const s = moralScore(m);
   return s >= 0.55 ? '성스러운' : s >= 0.28 ? '선한' : s >= 0.1 ? '온건한' : s > -0.1 ? '중립' : s > -0.28 ? '냉혹한' : s > -0.55 ? '악한' : '사악한';
@@ -845,7 +848,7 @@ function sendArmy(a, b, rng) {
   const size = Math.round(Math.min(best.t.pop * 0.25, a.pop * 0.08));
   if (size < 15) return;
   best.t.pop -= size;
-  const gen = S.heroes.find(h => h.alive && h.nation === a.id && h.role === 'general' && !h.unit) || (rng.chance(0.3) ? S.heroes[a.ruler] : null);
+  const gen = S.heroes.find(h => h.alive && h.nation === a.id && h.role === 'general' && !h.unit && grown(h)) || (rng.chance(0.3) && grown(S.heroes[a.ruler]) ? S.heroes[a.ruler] : null);
   const target = S.towns[G.townAtRegion[best.c]];
   const u = spawnUnit('army', { nation: a.id, enemy: b.id, from: best.t.id, target: target.id, x: best.t.x, y: best.t.y, path: pathTo(best.res, best.c), tx: target.x, ty: target.y, speed: 4 * techMult(a, 'speed'), size, hero: gen && gen.alive ? gen.id : null });
   if (gen && gen.alive) gen.leading = u.id;
@@ -914,7 +917,7 @@ function battle(u, rng) {
 
 function killDefender(b, rng, bname) {
   const S = G.S;
-  const hs = S.heroes.filter(h => h.alive && h.nation === b.id && (h.role === 'general' || h.role === 'ruler'));
+  const hs = S.heroes.filter(h => h.alive && h.nation === b.id && (h.role === 'general' || h.role === 'ruler') && grown(h));
   const v = hs.length ? rng.pick(hs) : null;
   if (v && (v.darkLord == null || rng.chance(0.15))) heroDies(v, `${bname}에서 목숨을 잃었다`);
 }
@@ -1144,7 +1147,7 @@ function rebellion(n, restless, rng, wide = false) {
   const reborn = old && old.fallen != null && old.sp === lead.sp;
   const why = lead.hunger > 0.12 ? 'hunger' : lead.sp !== n.sp && n.moral.tolerance < 0 ? 'race' : moralScore(n.moral) < -0.25 ? 'tyrant' : old ? 'old' : landOf(lead) !== landOf(S.towns[n.capital]) ? 'sea' : '';
   const sp = S.species[lead.sp];
-  const rebel = S.heroes.find(h => h.alive && h.nation === n.id && h.role !== 'ruler' && h.stats.amb >= 7) || makeHero(n, { role: 'general', sp: lead.sp });
+  const rebel = S.heroes.find(h => h.alive && h.nation === n.id && h.role !== 'ruler' && h.stats.amb >= 7 && grown(h) && h.companionOf == null) || makeHero(n, { role: 'general', sp: lead.sp });
   for (const t of group) { n.towns = n.towns.filter(x => x !== t.id); G.townAtRegion[t.region] = null; }
   const nn = foundNation(sp, lead.region, { gov: GOV[n.gov].rank >= 3 ? 'kingdom' : 'tribe', pop: lead.pop, parent: n.id, moral: moralScore(n.moral) < -0.15 ? { mercy: n.moral.mercy + 0.5, honesty: n.moral.honesty + 0.3, tolerance: n.moral.tolerance + 0.2, honor: n.moral.honor + 0.4 } : { ...n.moral, honor: n.moral.honor - 0.1 }, tech: n.tech, spells: n.spells, faith: n.faith, silent: true, ruler: rebel.id, townName: lead.name });
   if (moralScore(n.moral) < -0.15) { for (const f of Object.keys(FACETS)) rebel.moral[f] = clamp(rebel.moral[f] + 0.4, -1, 1); }
