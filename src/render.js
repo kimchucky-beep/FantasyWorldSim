@@ -680,7 +680,7 @@ function drawBeastFace(ctx, sx, sy, b, dpr, ppc) {
 // 드래곤: 전신 아이콘 (투명 배경). 그린 크기를 돌려주고, 그림이 없으면 0
 function drawDragonFigure(ctx, sx, sy, d, dpr, ppc) {
   const im = dragonImage(d); if (!im) return 0;
-  const s = Math.max(20, Math.min(84, ppc * 2.8)) * dpr;
+  const s = Math.max(34, Math.min(120, ppc * 4.2)) * dpr;
   ctx.save();
   ctx.globalAlpha = 0.96;
   // 밝은 땅 위에서도 윤곽이 보이도록 어두운 그림자를 깐다
