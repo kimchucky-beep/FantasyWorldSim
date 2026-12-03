@@ -337,7 +337,7 @@ export function renderCodex() {
     case 'dragons': {
       const ds = S.dragons || [], live = ds.filter(d => d.alive);
       h = `<p class="muted">다른 세계에서 건너온 드래곤. 태초의 불멸자 수만큼 있으며, 저마다 한 불멸자의 정반대 속성을 지닙니다. ${DRAGON_LIFE.toLocaleString()}년을 살고, 하나가 죽으면 500년 뒤 같은 속성의 드래곤이 옵니다.<br>살아 있는 드래곤 ${live.length} · 떠난 드래곤 ${ds.length - live.length} · 아직 오지 않은 자리 ${(S.dragonSlots || []).filter(s => s.cur == null).length}</p>`
-        + (ds.length ? ds.slice().sort((a, b) => (!a.alive) - (!b.alive) || dragonPower(b) - dragonPower(a)).map(d => { const k = DRAGON_KINDS[d.from]; return row('d:' + d.id, `<span style="color:${k.color}">🐉</span> <b>${esc(d.name)}</b> <span class="muted">${esc(d.title)}</span>`, `${k.name}의 드래곤 · ${d.alive ? `${dragonAge(d).toLocaleString()}살 · 힘 ${Math.round(dragonPower(d))}` : linkify(d.cause || '떠났다')}${d.moral < -0.3 ? ' · 사악함' : d.moral > 0.3 ? ' · 선함' : ' · 제 길을 감'}`, !d.alive); }).join('') : '<p class="muted">아직 드래곤이 오지 않았습니다.</p>');
+        + (ds.length ? ds.slice().sort((a, b) => (!a.alive) - (!b.alive) || dragonPower(b) - dragonPower(a)).map(d => { const k = DRAGON_KINDS[d.from]; return row('d:' + d.id, `<span style="color:${k.color}">🐉</span> <b>${esc(d.name)}</b> <span class="muted">${esc(d.title)}</span>`, `${k.name}의 드래곤 · ${d.moral < -0.3 ? '사악함' : d.moral > 0.3 ? '선함' : '제 길을 감'} · ${d.alive ? `${dragonAge(d).toLocaleString()}살 · 힘 ${Math.round(dragonPower(d))}` : linkify(d.cause || '떠났다')}`, !d.alive); }).join('') : '<p class="muted">아직 드래곤이 오지 않았습니다.</p>');
       break;
     }
     case 'hordes': {
