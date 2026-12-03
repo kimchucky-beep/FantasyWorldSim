@@ -204,7 +204,8 @@ export function get(ref, { timeline = 60 } = {}) {
         demigodOf: h.demigod != null ? link('i:' + h.demigod) : null, destiny: h.destiny ? { prophecy: h.destiny.prop != null ? plain(S.props[h.destiny.prop].text) : null, curse: h.destiny.curse != null ? S.curses[h.destiny.curse].name : null, beast: h.destiny.beast != null ? S.beasts[h.destiny.beast].name : null } : null,
         fame: Math.round(h.fame), spells: (h.spells || []).map(x => S.spells[x].name), items: (S.items || []).filter(it => it.destroyed == null && it.holder.t === 'h' && it.holder.id === h.id).map(it => link('q:' + it.id)),
         lovedBy: S.imms.filter(i => i.lover && i.lover.t === 'h' && i.lover.id === h.id).map(i => link('i:' + i.id)), kin: S.heroes.filter(o => o !== h && o.family === h.family).slice(0, 12).map(o => link('h:' + o.id)), remembered: h.died != null || h.away ? plain(remembered(h)) : null,
-        ruled: n.ruler === h.id || h.reignStart != null ? natName(n) : null };
+        ruled: n.ruler === h.id || h.reignStart != null ? natName(n) : null,
+        legend: !!h.legend, party: (h.party || []).map(x => link('h:' + x)), companionOf: h.companionOf != null ? link('h:' + h.companionOf) : h.exParty != null ? link('h:' + h.exParty) : null };
       break; }
     case 'i': { const i = S.imms[id];
       d = { kind: i.tier === 1 ? '권속' : '불멸자', name: immLabel(i), character: immCharacter(i).join(' '), domain: DOMAIN[i.domain].name, temper: i.temper, goodness: pct(i.moral), state: STATE[i.state], power: pct(i.power), lord: i.lord != null ? link('i:' + i.lord) : null,

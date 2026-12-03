@@ -173,6 +173,8 @@ export function goAway(h, way, withKin) {
   if (!h.alive) return;
   const n = S.nations[h.nation];
   if (n && n.ruler === h.id && n.fallen == null && !withKin) return;
+  // 전설의 영웅은 제 뜻으로 세상을 등지지 않는다 (종족이 통째로 떠날 때와 놀이하는 이의 명령은 예외)
+  if (h.legend && !withKin && !h.ctrl && S.year - h.born < 300) return;
   h.alive = false; h.away = way === 'hidden' ? 'hermit' : way; h.awayYear = S.year;
   if (h.unit) { const u = S.units.find(x => x.id === h.unit); if (u) u.done = true; h.unit = null; }
   onHeroGone(h, false);
@@ -210,7 +212,7 @@ export function hermits() { return G.S.heroes.filter(h => h.away === 'hermit' &&
 export function meetHermit(h, hm, rng) {
   const S = G.S;
   hm.visitors = (hm.visitors || 0) + 1;
-  h.stats.wis = Math.min(10, h.stats.wis + 1); h.fame += 1;
+  h.stats.wis = Math.max(h.stats.wis, Math.min(10, h.stats.wis + 1)); h.fame += 1;
   const spell = hm.spells.find(id => !h.spells.includes(id));
   if (spell != null && rng.chance(0.5)) h.spells.push(spell);
   log('hero', 2, `${J(R.h(h), '이')} 숲 속 오두막에 홀로 사는 은자 ${J(R.h(hm), '을')} 찾아냈다. 은자는 오래 말이 없다가, 몇 마디를 건넸다.${spell != null && h.spells.includes(spell) ? ` ${J(R.h(h), '은')} 그에게서 ${R.m(S.spells[spell])}${josa(S.spells[spell].name, '을')} 배웠다.` : ''}`, { x: hm.x, y: hm.y });

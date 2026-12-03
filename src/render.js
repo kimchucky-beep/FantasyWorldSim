@@ -487,7 +487,14 @@ export class MapView {
           const s = (3 + Math.min(5, Math.log10(u.size + 1) * 1.5)) * dpr;
           flag(ctx, sx, sy, s, `hsl(${n.hue},80%,55%)`);
         } else if (u.type === 'hero') {
-          ctx.fillStyle = '#ffd94a'; star(ctx, sx, sy, 5.5 * dpr, 5, '#000');
+          const lh = S.heroes[u.hero];
+          if (lh && lh.legend) {
+            // 전설의 영웅: 푸른 빛의 큰 별, 둘레의 작은 점은 일행
+            ctx.fillStyle = 'rgba(120,230,255,0.25)'; ctx.beginPath(); ctx.arc(sx, sy, 10 * dpr, 0, 7); ctx.fill();
+            ctx.fillStyle = '#7fe8ff'; star(ctx, sx, sy, 7.5 * dpr, 5, '#003040');
+            const pc = (lh.party || []).filter(id => S.heroes[id]?.alive).length;
+            for (let i = 0; i < pc; i++) { const an = -Math.PI / 2 + (i + 0.5) * Math.PI * 2 / pc; ctx.fillStyle = '#ffd94a'; ctx.beginPath(); ctx.arc(sx + Math.cos(an) * 11 * dpr, sy + Math.sin(an) * 11 * dpr, 2.2 * dpr, 0, 7); ctx.fill(); }
+          } else { ctx.fillStyle = '#ffd94a'; star(ctx, sx, sy, 5.5 * dpr, 5, '#000'); }
           if (big > 3) { const h = S.heroes[u.hero]; ctx.font = `${10 * dpr}px sans-serif`; ctx.fillStyle = '#ffe9a0'; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.lineWidth = 3 * dpr; ctx.strokeText(h.name, sx, sy + 11 * dpr); ctx.fillText(h.name, sx, sy + 11 * dpr); }
         } else if (u.type === 'leaving') {
           ctx.fillStyle = u.way === 'under' ? 'rgba(170,140,110,0.9)' : u.way === 'hidden' ? 'rgba(150,210,150,0.9)' : 'rgba(235,240,255,0.9)';

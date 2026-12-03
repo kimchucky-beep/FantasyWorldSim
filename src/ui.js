@@ -309,7 +309,7 @@ export function renderCodex() {
     }
     case 'heroes': {
       const list = S.heroes.slice().sort((a, b) => (!a.alive) - (!b.alive) || b.fame - a.fame);
-      h = list.slice(0, 300).map(x => row('h:' + x.id, `${esc(heroName(x))}`, `${ROLES[x.role] || ''} · ${x.alive ? heroAge(x) + '살' : x.away ? awayWord(x.away) : '죽음'} · 명성 ${Math.round(x.fame)}`, !x.alive)).join('') || '<p class="muted">아직 영웅이 없습니다.</p>';
+      h = list.slice(0, 300).map(x => row('h:' + x.id, `${x.legend ? '<span style="color:#7fe8ff">★</span> ' : ''}${esc(heroName(x))}`, `${x.legend ? '전설 · ' : ''}${ROLES[x.role] || ''} · ${x.alive ? heroAge(x) + '살' : x.away ? awayWord(x.away) : '죽음'} · 명성 ${Math.round(x.fame)}`, !x.alive)).join('') || '<p class="muted">아직 영웅이 없습니다.</p>';
       break;
     }
     case 'faiths':
@@ -470,14 +470,17 @@ export function inspect(ref, center) {
       at = tw; break;
     }
     case 'h': {
-      const x = S.heroes[id], n = S.nations[x.nation];
-      h = `<h2>${esc(heroName(x))}</h2><div class="sub">${x.meaning ? '이름의 뜻: ' + esc(x.meaning) + ' · ' : ''}${esc(x.family)} 가문 · ${ROLES[x.role] || ''}</div>${x.alive ? (S.player === x.id ? '<div class="muted">▶ 지금 당신이 이 영웅입니다 (「모험」 탭)</div>' : `<button class="primary" data-play="${x.id}">이 영웅으로 모험하기</button>`) : ''}
+      const x = S.heroes[id], n = S.nations[x.nation], sm = Math.max(10, ...Object.values(x.stats)) > 10 ? 20 : 10;
+      const party = (x.party || []).filter(i => S.heroes[i]?.alive);
+      h = `<h2>${x.legend ? '<span style="color:#7fe8ff">★</span> ' : ''}${esc(heroName(x))}</h2><div class="sub">${x.legend ? '<span style="color:#7fe8ff">전설의 영웅</span> · ' : ''}${x.meaning ? '이름의 뜻: ' + esc(x.meaning) + ' · ' : ''}${esc(x.family)} 가문 · ${ROLES[x.role] || ''}</div>${x.alive ? (S.player === x.id ? '<div class="muted">▶ 지금 당신이 이 영웅입니다 (「모험」 탭)</div>' : `<button class="primary" data-play="${x.id}">이 영웅으로 모험하기</button>`) : ''}
       <div class="kv"><span class="k">종족</span><span>${L('s', x.sp, spName(S.species[x.sp]))}</span><span class="k">나라</span><span>${L('n', n.id, natName(n))}</span>
       <span class="k">나이</span><span>${x.alive ? heroAge(x) + '살' : x.away ? `${heroAge(x)}살 · ${awayWord(x.away)} (${yr(x.awayYear)})` : `${yr(x.born)} – ${yr(x.died)}`}${x.lifespan === Infinity ? ' · 늙지 않음' : ''}</span>
       ${!x.alive ? `<span class="k">죽음</span><span>${linkify(x.cause || '')}</span>` : ''}
       <span class="k">성격</span><span>${x.traits.map(t2 => `<span class="tag">${t2}</span>`).join('')}</span>
-      <span class="k">힘</span><span>${statBar(x.stats.str)}</span><span class="k">지혜</span><span>${statBar(x.stats.wis)}</span><span class="k">마력</span><span>${statBar(x.stats.mag)}</span><span class="k">매력</span><span>${statBar(x.stats.cha)}</span><span class="k">야망</span><span>${statBar(x.stats.amb)}</span>
-      <span class="k">마법</span><span>${x.spells.map(s => L('m', s, S.spells[s].name)).join(', ') || '없음'}</span><span class="k">명성</span><span>${Math.round(x.fame)}</span></div>
+      <span class="k">힘</span><span>${statBar(x.stats.str, sm)}</span><span class="k">지혜</span><span>${statBar(x.stats.wis, sm)}</span><span class="k">마력</span><span>${statBar(x.stats.mag, sm)}</span><span class="k">매력</span><span>${statBar(x.stats.cha, sm)}</span><span class="k">야망</span><span>${statBar(x.stats.amb, sm)}</span>
+      <span class="k">마법</span><span>${x.spells.map(s => L('m', s, S.spells[s].name)).join(', ') || '없음'}</span><span class="k">명성</span><span>${Math.round(x.fame)}</span>
+      ${x.legend ? `<span class="k">일행</span><span>${party.map(i => L('h', i, heroName(S.heroes[i])) + ` (${ROLES[S.heroes[i].role] || ''})`).join(', ') || '아직 없음'}</span>` : ''}
+      ${x.companionOf != null ? `<span class="k">따르는 이</span><span>${L('h', x.companionOf, heroName(S.heroes[x.companionOf]))}의 일행 (${yr(x.joined)}부터)</span>` : x.exParty != null ? `<span class="k">옛 일행</span><span>${L('h', x.exParty, heroName(S.heroes[x.exParty]))}와 함께 걸었다</span>` : ''}</div>
       <h3>성향</h3>${moralHtml(x.moral)}`;
       at = x; break;
     }

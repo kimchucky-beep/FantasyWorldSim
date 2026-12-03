@@ -25,9 +25,10 @@ import { endWar, milPower, ruinTown, remember } from './civ.js';
 import { goAway } from './withdraw.js';
 import { fall } from './servants.js';
 import { heroDies } from './heroes.js';
+import { partyPower, fallInstead } from './legends.js';
 import { onItemSaga } from './sagas.js';
 
-G.hooks = { heroItemDuel, heroAssault, remember, ruinTown, withdrawImm: withdraw, endWar, milPower, goAway, fallAgain: fall, siteInfo, mysteryFert, makeItem, heroDies, itemSaga: onItemSaga, awaken, startMortal, chosenOne, riseLowly, heroDeed, founderArrives, forceRace };
+G.hooks = { heroItemDuel, heroAssault, remember, ruinTown, withdrawImm: withdraw, endWar, milPower, goAway, fallAgain: fall, siteInfo, mysteryFert, makeItem, heroDies, itemSaga: onItemSaga, awaken, startMortal, chosenOne, riseLowly, heroDeed, founderArrives, forceRace, partyPower, fallInstead };
 
 export function newWorld(seed) {
   const S = freshState(seed);

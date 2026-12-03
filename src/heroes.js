@@ -13,6 +13,7 @@ import { onHeroEnd } from './sagas.js';
 import { heroItemDuel, onHeroGone, treasureTargets, itemRegion, seekTreasure, nationItemMods } from './treasure.js';
 import { servantAid, onDarkLordDeath } from './servants.js';
 import { makeMonster, miscastMonster } from './monsters.js';
+import { legendsYear, legendAim, partyPower, fallInstead, legendSpared, onLegendGone, partyOf } from './legends.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const rulerTitle = n => GOV[n.gov].ruler;
@@ -52,6 +53,7 @@ export function moralOfHero(h) { return h.moral; }
 export function heroDies(h, cause) {
   const S = G.S;
   if (!h.alive) return;
+  if (legendSpared(h, cause)) { log('hero', 2, `${J(R.h(h), '은')} 죽음의 문턱까지 갔으나 끝내 쓰러지지 않았다. 전설은 그렇게 끝나지 않는 법이었다.`, { x: h.x, y: h.y }); return; }
   const far = !!h.unit || /전투|찾다가|시련|맞서다/.test(cause);
   h.alive = false; h.died = S.year; h.cause = cause;
   if (h.unit) { const u = S.units.find(x => x.id === h.unit); if (u) u.done = true; h.unit = null; }
@@ -60,6 +62,7 @@ export function heroDies(h, cause) {
   const imp = h.fame >= 4 || h.destiny ? 3 : isRuler && GOV[n.gov].rank >= 2 ? 2 : h.fame >= 2 || isRuler ? 1 : 0;
   if (imp > 0 || isRuler) log('hero', Math.max(1, imp), `${isRuler ? `${R.n(n)}의 ${rulerTitle(n)} ` : ''}${J(R.h(h), '이')} ${cause}. ${heroAge(h)}살이었다.`, { x: h.x, y: h.y });
   if (h.destiny && h.destiny.prop != null) { const p = S.props[h.destiny.prop]; if (p.fulfilled == null && p.failed == null) fail(p, `예언의 아이 ${J(R.h(h), '은')} 뜻을 이루지 못하고 죽었다.`); }
+  onLegendGone(h);
   onHeroGone(h, far);
   onDarkLordDeath(h);
   if (isRuler) succession(n);
@@ -117,9 +120,23 @@ export function heroesYear(rng) {
     for (const sid of n.spells) if (rng.chance(h.stats.mag / 12)) h.spells.push(sid);
     log('hero', 1, `${R.n(n)}에서 ${ROLES[role]} ${J(R.h(h), '이')} 이름을 알리기 시작했다.`, { x: h.x, y: h.y });
   }
-  for (const h of S.heroes) if (h.alive && !h.unit && !h.ctrl && h.role !== 'ruler' && heroAge(h) >= h.adult && rng.chance(0.15)) chooseQuest(h, rng);
+  for (const h of S.heroes) if (h.alive && !h.unit && !h.ctrl && h.role !== 'ruler' && h.companionOf == null && heroAge(h) >= h.adult && rng.chance(h.legend ? 0.45 : 0.15)) h.legend ? legendQuest(h, rng) : chooseQuest(h, rng);
   for (const h of S.heroes) if (h.alive && h.role === 'ruler' && !h.unit) rulerAct(h, rng);
+  legendsYear(rng);
   beastsYear(rng);
+}
+
+// 전설의 영웅은 가장 큰 위협부터 노린다
+function legendQuest(h, rng) {
+  const a = legendAim(h, rng);
+  if (a && a.kind === 'horde') {
+    const w = G.S.hordes[a.target];
+    if (sendHero(h, w.region, { kind: 'horde', horde: w.id }, 3, 80)) { log('hero', 2, `${J(R.h(h), '이')} 일행을 이끌고 ${R.w(w)}${/무리$/.test(w.kind) ? '' : ' 무리'}를 치러 길을 떠났다.`, { x: h.x, y: h.y }); return; }
+  } else if (a) {
+    chooseQuest(h, rng, a.kind, a.target);
+    if (h.unit) return;
+  }
+  chooseQuest(h, rng);
 }
 
 function rulerAct(h, rng) {
@@ -370,6 +387,7 @@ export function heroesMonth(rng) {
       const h = S.heroes[u.hero];
       if (!h.alive) { u.done = true; continue; }
       const arrived = moveUnit(u); h.x = u.x; h.y = u.y;
+      if (h.party) for (const c of partyOf(h)) { c.x = h.x; c.y = h.y; }
       if (arrived) { u.done = true; h.unit = null; if (u.quest.kind !== 'return') resolve(h, u, rng); }
     } else if (u.type === 'beast') {
       const b = S.beasts[u.beast];
@@ -434,13 +452,13 @@ function resolve(h, u, rng) {
     case 'lift': {
       const c = S.curses[q.curse];
       if (!c.active) break;
-      let p = 0.12 + h.stats.mag * 0.03 + h.stats.wis * 0.02 + h.spells.filter(id => ['heal', 'ward', 'sight'].includes(S.spells[id].effect)).length * 0.08 + (h.destiny?.curse === c.id ? 0.5 : 0);
+      let p = 0.12 + h.stats.mag * 0.03 + h.stats.wis * 0.02 + h.spells.filter(id => ['heal', 'ward', 'sight'].includes(S.spells[id].effect)).length * 0.08 + (h.destiny?.curse === c.id ? 0.5 : 0) + partyPower(h, 'lift');
       if (servantAid(h, rng, 'lift')) p += 0.3;
       if (rng.chance(clamp(p, 0, 0.9))) {
         h.fame += 3; h.epithet = h.epithet || '저주를 푼 자';
         liftCurse(c, 'h:' + h.id, `${josa(c.name, '은') === '은' ? '은' : '는'} ${R.h(h)}의 손으로 마침내 풀렸다.`);
         if (h.destiny?.prop != null && S.props[h.destiny.prop].fulfilled == null) fulfill(S.props[h.destiny.prop], `${J(R.h(h), '이')} 정말로 저주를 풀었다.`);
-      } else if (rng.chance(0.3)) { heroDies(h, `${R.c(c)}의 힘에 삼켜졌다`); return; }
+      } else if (rng.chance(0.3) && !(h.legend && c.caster.t === 'h')) { heroDies(h, h.legend ? `불멸자가 건 ${R.c(c)}에 맞서다 목숨을 빼앗겼다` : `${R.c(c)}의 힘에 삼켜졌다`); return; }
       else log('hero', 1, `${J(R.h(h), '은')} ${R.c(c)}${josa(c.name, '을')} 풀지 못하고 돌아섰다.`);
       break;
     }
@@ -450,14 +468,14 @@ function resolve(h, u, rng) {
 
 function duel(h, b, rng) {
   const S = G.S;
-  const hp = (servantAid(h, rng, 'duel') ? 9 : 0) + heroBlessDuel(h) + heroItemDuel(h) + h.stats.str * 1.3 + h.stats.mag * 0.8 + h.spells.filter(id => S.spells[id].effect === 'war').length * 2 + (h.destiny?.beast === b.id ? 6 : 0) + rng.range(0, 9);
+  const hp = (servantAid(h, rng, 'duel') ? 9 : 0) + heroBlessDuel(h) + heroItemDuel(h) + h.stats.str * 1.3 + h.stats.mag * 0.8 + h.spells.filter(id => S.spells[id].effect === 'war').length * 2 + (h.destiny?.beast === b.id ? 6 : 0) + partyPower(h, 'duel') + rng.range(0, 9);
   const bp = b.power + rng.range(0, 9);
   if (hp > bp) {
     b.alive = false; b.died = S.year; b.killer = h.id;
     h.fame += 4; h.epithet = h.epithet || `${b.title}${josa(b.title, '을')} 벤 자`;
     log('hero', 3, `${J(R.h(h), '이')} ${placeOf(b.region)}에서 ${R.b(b)}${josa(b.name, '을')} 쓰러뜨렸다. 오래도록 노래로 불릴 싸움이었다.`, { x: h.x, y: h.y });
     if (h.destiny?.prop != null && S.props[h.destiny.prop].fulfilled == null) fulfill(S.props[h.destiny.prop], `${J(R.h(h), '이')} 예언대로 괴수를 쓰러뜨렸다.`);
-  } else if (rng.chance(0.65)) heroDies(h, `${R.b(b)}에게 맞서다 쓰러졌다`);
+  } else if (rng.chance(0.65)) { if (!fallInstead(h, `${R.b(b)}에게 맞서다 쓰러졌다`, rng, heroDies)) heroDies(h, `${R.b(b)}에게 맞서다 쓰러졌다`); }
   else log('hero', 1, `${J(R.h(h), '은')} ${R.b(b)}에게 패하고 간신히 살아 도망쳤다.`);
 }
 
@@ -491,10 +509,10 @@ function meetImmortal(h, im, rng) {
         im.friends.push(sp.id);
         log('god', 3, `${J(R.i(im), '은')} 오랜 침묵을 깨고 ${J(R.h(h), '과')} 밤새 이야기를 나누었다. 그날 이후 ${J(R.i(im), '과')} ${R.s(sp)} 사이에는 조용한 우정이 이어졌다. 그래도 ${J(R.i(im), '은')} 그들의 일에 손을 대지는 않았다.`);
       } else log('god', 2, `${J(R.i(im), '은')} 오랜 벗인 ${R.s(sp)}의 아이를 반갑게 맞고, 옛이야기를 들려주었다.`);
-      h.stats.wis = Math.min(10, h.stats.wis + 1);
+      h.stats.wis = Math.max(h.stats.wis, Math.min(10, h.stats.wis + 1));
       break;
     case 'wisdom':
-      h.stats.wis = Math.min(10, h.stats.wis + 2); h.epithet = h.epithet || '불멸자를 만난 자';
+      h.stats.wis = Math.max(h.stats.wis, Math.min(10, h.stats.wis + 2)); h.epithet = h.epithet || '불멸자를 만난 자';
       log('god', 2, `${J(R.i(im), '은')} 아무것도 주지 않았다. 다만 한 가지 물음을 남겼고, ${J(R.h(h), '은')} 남은 생 동안 그 답을 찾았다.`);
       break;
     case 'story': {
@@ -612,7 +630,7 @@ export function heroOrder(h, kind, target, rng) {
   if (kind === 'horde') {
     const w = G.S.hordes?.[target]; if (!w || w.gone != null) return '그 무리는 이미 없다';
     const ok = sendHero(h, w.region, { kind: 'horde', horde: w.id }, 3, 80);
-    if (ok) log('hero', 2, `${J(R.h(h), '이')} ${R.w(w)} 무리를 치러 길을 떠났다.`, { x: h.x, y: h.y });
+    if (ok) log('hero', 2, `${J(R.h(h), '이')} ${R.w(w)}${/무리$/.test(w.kind) ? '' : ' 무리'}를 치러 길을 떠났다.`, { x: h.x, y: h.y });
     return ok ? '길을 떠났다' : '그곳까지 갈 길이 없다';
   }
   if (!HERO_ORDERS[kind]) return '모르는 명령: ' + kind;
