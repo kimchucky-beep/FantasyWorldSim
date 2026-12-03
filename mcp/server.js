@@ -9,17 +9,17 @@ const out = msg => process.stdout.write(JSON.stringify(msg) + '\n');
 // 시뮬레이터가 무심코 콘솔에 찍어도 MCP 통신이 깨지지 않게 표준 오류로 돌린다
 console.log = (...a) => process.stderr.write(a.join(' ') + '\n');
 
-const KIND_ENUM = ['hero', 'nation', 'immortal', 'servant', 'race', 'species', 'beast', 'horde', 'item', 'site', 'curse', 'prophecy', 'faith', 'age', 'saga'];
+const KIND_ENUM = ['hero', 'nation', 'immortal', 'servant', 'race', 'species', 'beast', 'dragon', 'horde', 'item', 'site', 'curse', 'prophecy', 'faith', 'age', 'saga'];
 const TOOLS = [
   { name: 'world_load', description: '세계를 불러온다. 아무것도 주지 않으면 브라우저에서 「AI에게 보내기」로 보낸 최근 세계(worlds/current.json). path로 내보낸 세계 파일을, seed와 years로 새 세계를 시뮬레이션해 만들 수도 있다.',
     inputSchema: { type: 'object', properties: { path: { type: 'string', description: '세계 JSON 파일 경로' }, seed: { type: 'string', description: '새로 만들 세계의 씨앗' }, years: { type: 'number', description: '지성의 시대가 열린 뒤 돌릴 햇수 (seed와 함께)' } } } },
   { name: 'world_status', description: '지금 어느 세계를 보고 있는지 확인한다: AI가 들고 있는 사본, 브라우저가 마지막으로 보낸 세계, 지금 브라우저에서 돌고 있는 세계(씨앗·이름·지성력 해). 「지금 세계」를 물으면 이것부터 부른다. 해는 반드시 이 도구나 world_overview가 주는 「지성력 N년」을 쓴다(파일 속 year 숫자는 태초부터 센 값이라 그대로 쓰면 틀린다).', inputSchema: { type: 'object', properties: {} } },
-  { name: 'adventure_seeds', description: '모험의 씨앗: 지금 세계에서 찾아갈 만한 것들(잃어버린 보물, 봉인된 불멸자, 은거처, 이루어지지 않은 예언, 저주, 괴수의 소굴, 잠든 괴수, 몬스터 세력, 폐허, 숨은 종족, 은자, 신비의 장소). near에 영웅(h:)을 주면 그 영웅에게 가까운 순. heroAction은 hero_command에 그대로 쓸 수 있다. 모험 이야기나 영웅 다스리기의 출발점으로 쓴다.', inputSchema: { type: 'object', properties: { kind: { type: 'string', enum: ['treasure', 'sealed', 'sanctum', 'prophecy', 'curse', 'lair', 'sleeper', 'horde', 'ruin', 'hidden', 'hermit', 'mystery'] }, near: { type: 'string' }, limit: { type: 'number' } } } },
+  { name: 'adventure_seeds', description: '모험의 씨앗: 지금 세계에서 찾아갈 만한 것들(잃어버린 보물, 봉인된 불멸자, 은거처, 이루어지지 않은 예언, 저주, 괴수의 소굴, 잠든 괴수, 몬스터 세력, 폐허, 숨은 종족, 은자, 신비의 장소). near에 영웅(h:)을 주면 그 영웅에게 가까운 순. heroAction은 hero_command에 그대로 쓸 수 있다. 모험 이야기나 영웅 다스리기의 출발점으로 쓴다.', inputSchema: { type: 'object', properties: { kind: { type: 'string', enum: ['treasure', 'dragon', 'sealed', 'sanctum', 'prophecy', 'curse', 'lair', 'sleeper', 'horde', 'ruin', 'hidden', 'hermit', 'mystery'] }, near: { type: 'string' }, limit: { type: 'number' } } } },
   { name: 'world_overview', description: '세계 한눈에 보기: 이름, 지금 해, 하늘, 세상을 지은 이와 다섯 규칙, 시대들, 불멸자, 종족, 나라, 이름난 영웅, 괴수·몬스터·보물·신비 수.', inputSchema: { type: 'object', properties: {} } },
   { name: 'world_search', description: '이름으로 대상을 찾는다 (영웅·나라·불멸자·권속·종족·괴수·몬스터 무리·보물·신비·신앙·저주).', inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } },
-  { name: 'entity_list', description: '한 종류의 대상 목록. hero 영웅, nation 나라, immortal 불멸자, servant 권속, race 지성 종족, species 생물, beast 괴수, horde 몬스터 무리, item 보물, site 신비·성소, curse 축복·저주, prophecy 예언, faith 신앙, age 시대, saga 시뮬레이터가 쓴 이야기책.',
+  { name: 'entity_list', description: '한 종류의 대상 목록. hero 영웅, nation 나라, immortal 불멸자, servant 권속, race 지성 종족, species 생물, beast 괴수, dragon 드래곤(다른 세계에서 온 존재), horde 몬스터 무리, item 보물, site 신비·성소, curse 축복·저주, prophecy 예언, faith 신앙, age 시대, saga 시뮬레이터가 쓴 이야기책.',
     inputSchema: { type: 'object', properties: { kind: { type: 'string', enum: KIND_ENUM }, alive_only: { type: 'boolean' }, query: { type: 'string', description: '이름에 들어간 말로 거르기' }, limit: { type: 'number' } }, required: ['kind'] } },
-  { name: 'entity_get', description: '한 대상의 모든 기록: 성격·성향·관계·업적·소유물과 연대기에 남은 일들. ref 예: h:12 (영웅), i:3 (불멸자), n:5 (나라), w:7 (몬스터 무리), q:2 (보물).',
+  { name: 'entity_get', description: '한 대상의 모든 기록: 성격·성향·관계·업적·소유물과 연대기에 남은 일들. ref 예: h:12 (영웅), i:3 (불멸자), n:5 (나라), d:1 (드래곤), w:7 (몬스터 무리), q:2 (보물).',
     inputSchema: { type: 'object', properties: { ref: { type: 'string' }, timeline: { type: 'number', description: '연대기 항목 최대 수 (기본 60)' } }, required: ['ref'] } },
   { name: 'chronicle', description: '연대기 읽기. 해는 「지성력 N년」의 N. ref를 주면 그 대상이 나온 기록만. importance 1~3 (3이 가장 큰 일).',
     inputSchema: { type: 'object', properties: { from_year: { type: 'number' }, to_year: { type: 'number' }, ref: { type: 'string' }, min_importance: { type: 'number' }, category: { type: 'string', enum: ['nature', 'god', 'life', 'civ', 'war', 'magic', 'hero', 'myth', 'name'] }, limit: { type: 'number' } } } },

@@ -1,0 +1,360 @@
+// 드래곤: 다른 세계에서 건너온 존재.
+// - 태초의 불멸자 수만큼 있고, 저마다 짝이 되는 불멸자 영역의 정반대 속성을 지닌다.
+// - 5000년을 살고, 나이를 먹을수록 조금씩 강해진다(태어날 때부터 강해서 크게 자라지는 않는다).
+// - 속성에 맞는 땅에 둥지를 틀고 둘레를 제 영역으로 삼는다.
+// - 악한 드래곤은 둘레 몬스터 무리의 군주가 되고, 금은보화를 모으려 도시를 덮친다.
+// - 선하거나 중립인 드래곤은 지성체를 먼저 건드리지 않지만, 영역을 침범하면 쫓아낸다. 영웅의 벗이나 나라의 수호자가 되기도 한다.
+// - 누구든 찾아가 호의를 보이면 말벗이 되어 주고, 보물·축복·드래곤의 마법을 주기도 한다. 드래곤의 마법은 드래곤에게서만 배운다.
+// - 드래곤끼리는 싸우지 않는다. 불멸자와는 거의 싸우지 않지만, 싸우면 대개 진다.
+// - 죽으면 500년 뒤 같은 속성의 드래곤이 다른 세계에서 온다.
+import { G } from './state.js';
+import { log, R, J, placeOf, locR } from './chron.js';
+import { makeLanguage, makeWord, josa } from './lang.js';
+import { DOMAIN, EFFECTS } from './data.js';
+import { BI } from './planet.js';
+import { wrapDx, milPower, remember } from './civ.js';
+import { makeItem, moveItem, heldBy } from './treasure.js';
+import { castBless } from './mystic.js';
+
+export const DRAGON_LIFE = 5000;
+// 불멸자 영역 → 드래곤 속성 (정반대)
+export const DRAGON_KINDS = {
+  sea: { key: 'sand', name: '모래', color: '#d9b46a', lair: ['desert', 'shrub'], breath: '살을 말려 버리는 모래 폭풍', scales: '햇빛에 달군 사막의 빛', titles: ['사막의 군주', '물을 마시지 않는 자'], words: ['모래', '유리', '신기루'], spells: [['갈증의 바람', 'weather'], ['신기루 장막', 'ward']], look: '모래빛 비늘, 바람에 깎인 바위 같은 뿔, 사막의 열기가 아지랑이처럼 피어오르는 드래곤' },
+  fire: { key: 'frost', name: '서리', color: '#a8dcf0', lair: ['ice', 'tundra', 'alpine'], breath: '숨결 닿는 모든 것을 얼려 버리는 냉기', scales: '천 년 묵은 빙하의 푸른빛', titles: ['꺼지지 않는 겨울', '얼음 왕관을 쓴 자'], words: ['얼음', '눈송이', '고드름'], spells: [['영원의 서리', 'war'], ['얼음 잠', 'life']], look: '빙하처럼 푸르고 투명한 비늘, 고드름 같은 가시, 입김마다 서리가 맺히는 드래곤' },
+  earth: { key: 'storm', name: '폭풍', color: '#8fa8e0', lair: ['alpine', 'tundra', 'steppe'], breath: '하늘을 찢는 번개', scales: '먹구름의 잿빛과 번개의 흰빛', titles: ['땅을 밟지 않는 자', '천둥의 주인'], words: ['번개', '구름', '천둥'], spells: [['천둥 부르기', 'war'], ['바람 타기', 'travel']], look: '먹구름빛 비늘 사이로 번개가 흐르고, 날개를 펴면 폭풍이 이는 거대한 드래곤' },
+  sky: { key: 'deep', name: '심연', color: '#7b6aa0', lair: ['alpine', 'taiga'], breath: '빛을 삼키는 땅속의 독기', scales: '땅속 깊은 곳 자수정의 빛', titles: ['하늘을 보지 않는 자', '뿌리 밑의 왕'], words: ['동굴', '자수정', '뿌리'], spells: [['땅의 귀', 'sight'], ['돌 껍질', 'ward']], look: '날개가 퇴화한 듯 짧고, 자수정 결정이 등에 돋은, 땅속 깊은 동굴에 사는 드래곤' },
+  wild: { key: 'ash', name: '잿더미', color: '#9a8a7a', lair: ['shrub', 'savanna', 'desert'], breath: '숲을 하룻밤에 재로 만드는 잿불', scales: '타고 남은 숯의 빛', titles: ['숲을 지우는 자', '재의 들판'], words: ['재', '숯', '그을음'], spells: [['시듦의 숨', 'curse'], ['잿빛 땅 빚기', 'shape']], look: '숯처럼 검고 갈라진 비늘 틈으로 잿불이 비치며, 날갯짓마다 재가 흩날리는 드래곤' },
+  beast: { key: 'iron', name: '강철', color: '#a9b0b8', lair: ['alpine', 'steppe', 'desert'], breath: '쇳물처럼 녹아 흐르는 불꽃', scales: '벼린 쇠의 빛', titles: ['짐승을 부리지 않는 자', '쇠비늘'], words: ['쇠', '모루', '톱니'], spells: [['쇠의 몸', 'ward'], ['녹이는 숨', 'war']], look: '갑옷처럼 겹친 강철 비늘, 칼날 같은 등지느러미, 몸에서 쇠 냄새가 나는 드래곤' },
+  death: { key: 'bloom', name: '영생', color: '#7fd07a', lair: ['jungle', 'forest', 'swamp'], breath: '죽은 땅에 꽃을 피우는 숨', scales: '봄의 새잎 빛', titles: ['죽음을 모르는 자', '꽃의 요람'], words: ['꽃', '새잎', '이슬'], spells: [['되살리는 숨', 'heal'], ['천 년의 잠', 'life']], look: '비늘마다 이끼와 꽃이 자라고, 뿔에 덩굴이 감긴 푸른 드래곤' },
+  dream: { key: 'waking', name: '깨어남', color: '#f0e08a', lair: ['steppe', 'savanna'], breath: '모든 환상을 걷어 내는 눈부신 숨', scales: '한낮의 금빛', titles: ['잠들지 않는 자', '눈뜬 왕'], words: ['눈', '새벽', '종'], spells: [['진실의 숨', 'sight'], ['잠 깨우기', 'heal']], look: '감기지 않는 수많은 눈이 비늘에 박힌 금빛 드래곤' },
+  time: { key: 'moment', name: '찰나', color: '#e08ad0', lair: ['steppe', 'forest', 'savanna'], breath: '시간을 한순간 멈추는 숨', scales: '깨진 유리에 비친 빛', titles: ['기다리지 않는 자', '한순간의 왕'], words: ['유리', '번쩍임', '깃털'], spells: [['멈춘 순간', 'ward'], ['한걸음에 천 리', 'travel']], look: '움직일 때마다 잔상이 겹쳐 보이는, 유리처럼 빛을 쪼개는 비늘의 드래곤' },
+  star: { key: 'void', name: '공허', color: '#5a5480', lair: ['tundra', 'desert', 'ice'], breath: '아무것도 남기지 않는 텅 빈 어둠', scales: '별 없는 밤의 빛', titles: ['별을 끄는 자', '빈 하늘'], words: ['공허', '틈', '침묵'], spells: [['별 지우기', 'curse'], ['빈 곳 걷기', 'travel']], look: '비늘이 빛을 반사하지 않아 몸의 윤곽만 보이고, 그 안에 아무 별도 없는 밤하늘이 들어 있는 드래곤' },
+  light: { key: 'shadow', name: '그림자', color: '#4a4466', lair: ['swamp', 'jungle', 'taiga'], breath: '빛을 먹어 치우는 검은 안개', scales: '해 질 녘 그림자의 빛', titles: ['해를 등진 자', '긴 그림자'], words: ['그림자', '안개', '황혼'], spells: [['그림자 걸음', 'travel'], ['어둠의 장막', 'ward']], look: '그림자처럼 일렁이는 검보랏빛 몸, 빛 속에서는 흐릿해지는 드래곤' },
+  dark: { key: 'radiant', name: '광휘', color: '#fff0b0', lair: ['alpine', 'savanna', 'steppe'], breath: '눈을 멀게 하는 백색의 빛', scales: '정오의 햇살', titles: ['밤을 지우는 자', '흰 해'], words: ['빛', '햇살', '수정'], spells: [['눈부신 창', 'war'], ['빛의 손길', 'heal']], look: '스스로 빛을 내는 하얀 금빛 비늘, 날개깃이 햇살처럼 퍼지는 드래곤' },
+  war: { key: 'calm', name: '고요', color: '#8ad0c0', lair: ['forest', 'taiga', 'steppe'], breath: '칼을 내려놓게 하는 고요한 숨', scales: '잔잔한 호수의 빛', titles: ['칼을 꺾는 자', '물러섬의 왕'], words: ['호수', '안개', '이끼'], spells: [['칼 꺾기', 'ward'], ['잔잔한 물', 'bounty']], look: '잔잔한 호수 같은 청록빛 비늘, 느리고 조용한 움직임, 눈빛이 깊은 드래곤' },
+  wisdom: { key: 'oblivion', name: '망각', color: '#8a9a7a', lair: ['swamp', 'taiga', 'forest'], breath: '기억을 지워 버리는 잿빛 안개', scales: '바랜 양피지의 빛', titles: ['이름을 지우는 자', '잊힌 왕'], words: ['안개', '바랜 글자', '잿빛'], spells: [['잊게 하는 말', 'curse'], ['안개 장막', 'ward']], look: '바랜 양피지 같은 빛의 비늘에 지워진 글자들이 희미하게 남은 드래곤' },
+  frost: { key: 'flame', name: '화염', color: '#ff6a2a', lair: ['desert', 'savanna', 'alpine'], breath: '바위를 녹이는 불길', scales: '불타는 숯의 붉은빛', titles: ['겨울을 태우는 자', '타오르는 왕관'], words: ['불꽃', '용암', '잉걸'], spells: [['용암의 숨', 'war'], ['불의 겨울잠', 'life']], look: '용암이 흐르는 듯 붉게 빛나는 비늘, 뿔 끝에서 불꽃이 피어오르는 드래곤' },
+  life: { key: 'plague', name: '역병', color: '#9aa840', lair: ['swamp', 'jungle'], breath: '살을 썩게 하는 독한 숨', scales: '썩은 늪의 누런빛', titles: ['요람을 비우는 자', '썩은 늪의 왕'], words: ['독', '늪', '이끼'], spells: [['썩음의 숨', 'curse'], ['독을 거두는 손', 'heal']], look: '누런 독액이 비늘 틈에서 배어 나오고, 지나간 자리에 풀이 시드는 늪의 드래곤' },
+  fate: { key: 'chance', name: '우연', color: '#c070f0', lair: ['steppe', 'forest', 'shrub'], breath: '무엇이 될지 아무도 모르는 무지갯빛 숨', scales: '볼 때마다 바뀌는 빛', titles: ['정해진 끝을 비웃는 자', '굴러가는 주사위'], words: ['주사위', '무지개', '갈림길'], spells: [['뒤집힌 운', 'sight'], ['우연의 축복', 'bounty']], look: '볼 때마다 빛깔과 무늬가 바뀌는 비늘, 눈동자가 주사위처럼 반짝이는 드래곤' },
+  song: { key: 'silence', name: '침묵', color: '#c8c8d8', lair: ['tundra', 'ice', 'alpine'], breath: '모든 소리를 지우는 하얀 숨', scales: '눈 덮인 밤의 은빛', titles: ['노래를 삼키는 자', '하얀 침묵'], words: ['눈', '은', '고요'], spells: [['소리 지우기', 'ward'], ['말 없는 눈', 'sight']], look: '날갯짓에도 소리가 나지 않는 은빛 드래곤, 그 둘레만 눈이 내리는 듯 고요하다' },
+};
+export const kindOf = d => DRAGON_KINDS[d.from];
+
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const S_ = () => G.S;
+const dragons = () => (G.S.dragons || (G.S.dragons = []));
+export const aliveDragons = () => dragons().filter(d => d.alive);
+export const dragonAge = d => G.S.year - d.born;
+export const isEvil = d => d.moral < -0.3;
+export const isGood = d => d.moral > 0.3;
+// 힘: 나이 들수록 조금 자라고(최대 +8), 회복할 수 없는 상처마다 4씩 깎인다
+export const dragonPower = d => d.power0 + Math.min(8, dragonAge(d) / 625) - (d.wounds || []).length * 4;
+const dist = (a, b) => Math.hypot(wrapDx(a.x - b.x), a.y - b.y);
+const K = () => G.P.W / 1024;
+let keyOf = null;
+const biomeKey = b => { if (!keyOf) { keyOf = []; for (const k in BI) keyOf[BI[k]] = k; } return keyOf[b]; };
+const liveTowns = () => G.S.towns.filter(t => t.ruined == null);
+const townsNear = (d, r) => liveTowns().filter(t => dist(t, d) < r * K());
+export const inTerritory = (d, x) => dist(x, d) < 30 * K();
+
+function tongue(rng) {
+  const S = G.S;
+  if (!S.dragonTongue) { S.dragonTongue = makeLanguage(rng, { style: 'harsh' }); S.dragonTongue.name = '드래곤의 말'; }
+  return S.dragonTongue;
+}
+
+// ── 오고 가기 ─────────────────────────
+function pickLair(kind, rng) {
+  const S = G.S, P = G.P;
+  const others = aliveDragons();
+  const ok = r => r.land && G.townAtRegion[r.id] == null && !others.some(o => dist(o, r) < 160 * K());
+  let cand = P.regions.filter(r => ok(r) && kind.lair.includes(biomeKey(r.biome)));
+  if (!cand.length) cand = P.regions.filter(ok);
+  if (!cand.length) return null;
+  return rng.wpick(cand, r => (S.owner[r.id] < 0 ? 3 : 1) * (1 + r.elev));
+}
+
+function arrive(slot, rng) {
+  const S = G.S, im = S.imms[slot.imm], kind = DRAGON_KINDS[slot.from];
+  const r = pickLair(kind, rng); if (!r) return null;
+  const L = tongue(rng);
+  let name; do { name = makeWord(L, rng, rng.chance(0.5) ? 3 : 2); } while (dragons().some(x => x.name === name));
+  L.used[name] = 1;
+  // 짝 불멸자와 반대의 마음을 지니는 경향이 있다
+  const moral = clamp(-(im ? im.moral : 0) * 0.95 + rng.gauss() * 0.3, -1, 1);
+  const d = {
+    id: dragons().length, name, from: slot.from, kind: kind.key, opp: slot.imm, title: rng.pick(kind.titles), moral,
+    arrived: S.year, born: S.year - rng.int(100, 900), lifespan: DRAGON_LIFE, power0: rng.range(60, 68),
+    alive: true, died: null, cause: null, killer: null, lair: r.id, x: r.x, y: r.y, gold: rng.int(200, 600),
+    item: null, spells: [], friends: [], guardOf: null, grudges: [], wounds: [], disguises: 0, raids: 0, taught: 0, gifts: 0, lastRaid: null,
+  };
+  dragons().push(d);
+  // 자기 세계에서 가져온 보물과 마법
+  for (const [nm, eff] of kind.spells) {
+    const sp = { id: S.spells.length, name: nm, native: makeWord(L, rng, 3), effect: eff, power: rng.int(4, 5), creator: { t: 'd', id: d.id }, dragon: true, year: S.year, site: null, knownBy: [], firstLearned: null };
+    S.spells.push(sp); d.spells.push(sp.id);
+  }
+  log('god', 3, `하늘이 찢어지는 소리와 함께, 다른 세계에서 ${kind.name}의 드래곤 ${J(R.d(d), '이')} 건너와 ${placeOf(r.id)}에 내려앉았다. 사람들은 그를 「${d.title}」${josa(d.title, '이라')} 불렀다. 그 비늘은 ${kind.scales}이었고, 숨결은 ${kind.breath}이었다.${im ? ` 그 힘은 마치 ${R.i(im)}의 ${DOMAIN[im.domain].name}을 거꾸로 비춘 듯했다.` : ''}`, locR(r.id));
+  const it = makeItem({ t: 'd', id: d.id }, rng, { t: 'd', id: d.id }, '자기 세계에서 가져온');
+  d.item = it.id;
+  return d;
+}
+
+function dragonGone(d, cause, killer, rng) {
+  const S = G.S;
+  d.alive = false; d.died = S.year; d.cause = cause; d.killer = killer;
+  if (d.guardOf != null) { const n = S.nations[d.guardOf]; if (n && n.guardian === d.id) n.guardian = null; d.guardOf = null; }
+  // 보물: 쓰러뜨린 이에게, 아니면 둥지에 남는다
+  const to = killer && killer.t === 'h' && S.heroes[killer.id]?.alive ? { t: 'h', id: killer.id } : killer && killer.t === 'n' && S.nations[killer.id]?.fallen == null ? { t: 'n', id: killer.id } : { t: 'lost', region: d.lair };
+  for (const it of heldBy('d', d.id)) moveItem(it, to, to.t === 'lost' ? null : `{item}은(는) {from}의 둥지에서 {to}의 손으로 넘어갔다.`.replace('은(는)', josa(it.name, '은')).replace('의 손으로', to.t === 'n' ? '의 보물고로' : '의 손으로'));
+  if (to.t === 'n') { const n = S.nations[to.id]; const t = S.towns[n.capital]; if (t) t.pop *= 1; n.stability = Math.min(1, n.stability + 0.1); }
+  const slot = S.dragonSlots.find(s => s.from === d.from); if (slot) { slot.due = S.year + 500; slot.cur = null; }
+}
+
+// ── 해마다 ─────────────────────────
+export function dragonsYear(rng) {
+  const S = G.S;
+  if (!S.dragonSlots) {
+    if (S.year - (S.mortalStart ?? S.year) < 0) return;
+    // 태초의 불멸자 수만큼, 그 정반대 속성으로
+    S.dragonSlots = S.imms.filter(i => i.tier === 0).map(i => ({ imm: i.id, from: i.domain, due: S.year + rng.int(30, 600), cur: null }));
+  }
+  for (const s of S.dragonSlots) if (s.cur == null && S.year >= s.due) { const d = arrive(s, rng); if (d) s.cur = d.id; else s.due = S.year + 50; }
+  for (const d of aliveDragons()) {
+    if (dragonAge(d) >= d.lifespan) { log('god', 3, `${DRAGON_LIFE}년을 산 ${J(R.d(d), '은')} 마지막으로 하늘을 한 바퀴 돌고, 다시는 날아오르지 않았다.`, locR(d.lair)); dragonGone(d, '오랜 삶을 마쳤다', null, rng); continue; }
+    if (isEvil(d)) evilYear(d, rng); else kindYear(d, rng);
+    grudgeYear(d, rng);
+    if (rng.chance(0.015)) disguise(d, rng);
+    immortalClash(d, rng);
+    nationHunt(d, rng);
+  }
+}
+
+function evilYear(d, rng) {
+  const S = G.S;
+  // 둘레의 몬스터 무리를 노예로 삼는다
+  if (rng.chance(0.08)) {
+    const cand = (S.hordes || []).filter(w => w.gone == null && !w.master && w.moral < 0 && dist(w, d) < 70 * K());
+    if (cand.length) {
+      const w = rng.pick(cand); w.master = { t: 'd', id: d.id };
+      log('nature', 2, `${J(R.w(w), '은')} ${R.d(d)} 앞에 엎드렸다. 그날부터 그들은 드래곤의 노예가 되어, 그 둥지에 금은보화를 날라 왔다.`, { x: w.x, y: w.y });
+    }
+  }
+  // 금은보화를 찾아 도시를 덮친다
+  if (rng.chance(0.02 + Math.max(0, -d.moral - 0.3) * 0.025)) {
+    const ts = townsNear(d, 150).filter(t => t.pop >= 150);
+    if (ts.length) raidTown(d, rng.wpick(ts, t => t.pop * (t.id === S.nations[t.nation].capital ? 2 : 1)), rng, 'greed');
+  }
+}
+
+function kindYear(d, rng) {
+  const S = G.S;
+  // 영역을 침범한 마을: 먼저 건드리지는 않지만, 귀찮게 하면 쫓아낸다
+  if (S.year - (d.lastRaid?.y ?? -99) >= 25 && rng.chance(isGood(d) ? 0.006 : 0.015)) {
+    const ts = townsNear(d, 26).filter(t => S.nations[t.nation].guardian !== d.id && t.founded > d.arrived);
+    if (ts.length) { raidTown(d, rng.pick(ts), rng, 'territory'); return; }
+  }
+  // 선한 드래곤은 나라의 수호자가 되기도 한다
+  if (isGood(d) && d.guardOf == null && rng.chance(0.012)) {
+    const ns = S.nations.filter(n => n.fallen == null && n.guardian == null && S.towns[n.capital] && dist(S.towns[n.capital], d) < 160 * K() && (n.memory?.['d:' + d.id] ?? 0) >= 0);
+    if (ns.length) {
+      const n = rng.wpick(ns, x => 1 + Math.max(0, x.moral.mercy + x.moral.honor));
+      n.guardian = d.id; d.guardOf = n.id; remember(n, 'd:' + d.id, 60);
+      log('god', 3, `${J(R.d(d), '은')} ${R.n(n)}의 사람들이 마음에 들었다. 그날부터 그는 ${R.n(n)}의 하늘을 지키는 수호자가 되었다.`, locR(S.towns[n.capital].region));
+    }
+  }
+}
+
+// 원한: 원한을 산 나라는 선한 드래곤에게도 습격받는다
+function grudgeYear(d, rng) {
+  const S = G.S;
+  const gs = d.grudges.filter(g => g.t === 'n' && S.nations[g.id]?.fallen == null);
+  if (!gs.length || !rng.chance(0.02)) return;
+  const n = S.nations[rng.pick(gs).id];
+  const ts = n.towns.map(t => S.towns[t]).filter(t => t && t.ruined == null);
+  if (ts.length) raidTown(d, rng.pick(ts), rng, 'grudge');
+}
+
+function raidTown(d, t, rng, why) {
+  const S = G.S, n = S.nations[t.nation], P = dragonPower(d);
+  d.raids++; d.lastRaid = { n: n.id, y: S.year };
+  const D = Math.pow(t.pop, 0.85) * 0.12 * milPower(n) * (t.walls ? 1.6 : 1);
+  const loss = why === 'territory' ? rng.range(0.05, 0.15) : rng.range(0.12, 0.35);
+  t.pop *= 1 - loss;
+  const gold = why === 'greed' ? Math.round(t.pop * rng.range(0.05, 0.15)) : 0;
+  d.gold += gold;
+  remember(n, 'd:' + d.id, why === 'territory' ? -25 : -55);
+  const lead = { greed: `금은보화를 찾아`, territory: `영역을 지키려`, grudge: `옛 원한을 갚으려` }[why];
+  // 보물고의 보물을 빼앗기도 한다
+  let took = '';
+  if (why !== 'territory') { const its = heldBy('n', n.id); if (its.length && rng.chance(0.35)) { const it = rng.pick(its); moveItem(it, { t: 'd', id: d.id }, null); took = ` 왕의 보물고에서 ${J(R.q(it), '도')} 사라졌다.`; } }
+  if (t.pop < 60 && t.id !== n.capital && rng.chance(0.5)) { t.ruinWhy = `${R.d(d)}의 불길에 무너졌다`; G.hooks.ruinTown(t, `${lead} 날아온 ${J(R.d(d), '이')} ${J(R.t(t), '을')} 잿더미로 만들었다.${took}`); }
+  else log('war', 2, `${lead} 날아온 ${J(R.d(d), '이')} ${R.t(t)}의 하늘을 덮었다. 사람들의 ${Math.round(loss * 100)}분의 1이 목숨을 잃었다.${took}`.replace(/(\d+)분의 1/, (m, p) => `${Math.max(2, Math.round(100 / p))}분의 1`), { x: t.x, y: t.y });
+  // 성벽과 군대가 드물게 회복할 수 없는 상처를 낸다
+  if (rng.chance(clamp(D / (P * 2500), 0, 0.035))) wound(d, { t: 'n', id: n.id }, `${R.t(t)}의 쇠뇌가 날개를 꿰뚫었다`);
+}
+
+export function wound(d, by, what) {
+  const S = G.S;
+  d.wounds.push({ y: S.year, by, what });
+  if (!d.grudges.some(g => g.t === by.t && g.id === by.id)) d.grudges.push({ t: by.t, id: by.id, y: S.year, why: '회복할 수 없는 상처' });
+  if (by.t === 'h') { const h = S.heroes[by.id]; if (h && !d.grudges.some(g => g.t === 'n' && g.id === h.nation)) d.grudges.push({ t: 'n', id: h.nation, y: S.year, why: `${h.name}의 나라` }); }
+  log('god', 3, `${what}. ${J(R.d(d), '은')} 처음으로 피를 흘렸고, 그 상처는 끝내 아물지 않았다. 드래곤은 그 일을 결코 잊지 않았다.`, locR(d.lair));
+}
+
+// 드래곤은 때때로 지성체의 모습으로 마을을 찾는다. 아무도 알아보지 못한다
+function disguise(d, rng) {
+  const S = G.S;
+  const ts = townsNear(d, 260).filter(t => t.pop >= 100);
+  if (!ts.length) return;
+  const t = rng.pick(ts), n = S.nations[t.nation], sp = S.species[n.sp];
+  d.disguises++;
+  const what = isEvil(d) ? rng.pick(['왕의 보물고가 어디인지 묻고는', '시장의 금붙이를 오래 들여다보고는', '성벽의 높이를 재듯 바라보고는'])
+    : rng.pick(['아이들에게 먼 세계의 옛이야기를 들려주고는', '병든 노인의 머리맡에 앉았다가', '대장간에서 밤새 말없이 불을 바라보고는', '술집에서 노래 한 곡을 듣고는']);
+  log('god', 1, `${R.t(t)}에 ${sp.name} 모습의 낯선 나그네가 찾아왔다. 그는 ${what} 홀연히 떠났다. 그가 ${R.d(d)}${josa(d.name, '이라')}는 것은 아무도 몰랐다.`, { x: t.x, y: t.y });
+  if (isEvil(d)) d.mark = t.id;
+  else if (rng.chance(0.15)) castBless('bounty', { t: 'd', id: d.id }, { t: 'region', id: t.region }, rng, '나그네의 모습으로 머물다 떠나며');
+}
+
+// 불멸자와는 거의 싸우지 않는다. 싸우면 대개 진다
+function immortalClash(d, rng) {
+  const S = G.S;
+  const foes = S.imms.filter(i => ['active', 'aiding', 'fallen'].includes(i.state));
+  for (const im of foes) {
+    const grudge = d.grudges.some(g => g.t === 'i' && g.id === im.id);
+    if (!rng.chance((grudge ? 0.004 : 0.0004) * (isEvil(d) || im.state === 'fallen' ? 2 : 1))) continue;
+    const immWins = rng.chance(im.tier ? 0.7 : 0.88);
+    log('god', 3, `하늘이 두 쪽으로 갈라졌다. 불멸자 ${J(R.i(im), '과')} 드래곤 ${J(R.d(d), '이')} 맞붙은 것이다.`, locR(d.lair));
+    if (immWins) {
+      if (rng.chance(0.3)) { (im.wounds || (im.wounds = [])).push({ year: S.year, what: `드래곤 ${d.name}의 숨결에 덴 자국`, by: null, cause: null }); }
+      if (rng.chance(0.3)) { log('god', 3, `싸움 끝에 ${J(R.d(d), '은')} ${R.i(im)}의 손에 쓰러졌다. 다른 세계에서 온 이가 이 세계의 흙으로 돌아갔다.`, locR(d.lair)); dragonGone(d, `${R.i(im)}의 손에 쓰러졌다`, { t: 'i', id: im.id }, rng); return; }
+      else if (rng.chance(0.5)) wound(d, { t: 'i', id: im.id }, `${J(R.i(im), '이')} 드래곤의 비늘을 찢었다`);
+      else log('god', 2, `${J(R.d(d), '은')} ${R.i(im)}에게 밀려 둥지로 돌아갔다. 비늘 몇 장을 잃었을 뿐, 상처는 깊지 않았다.`, locR(d.lair));
+    } else {
+      (im.wounds || (im.wounds = [])).push({ year: S.year, what: `드래곤 ${d.name}에게 입은 깊은 상처`, by: null, cause: null });
+      log('god', 3, `${J(R.i(im), '은')} 드래곤 ${R.d(d)}에게 깊은 상처를 입고 물러났다. 불멸자가 이 세계 밖의 힘에 밀린 날이었다.`, locR(d.lair));
+      if (!d.grudges.some(g => g.t === 'i' && g.id === im.id)) d.grudges.push({ t: 'i', id: im.id, y: S.year, why: '하늘에서의 싸움' });
+    }
+    return;
+  }
+}
+
+// 원한이 깊은 나라는 군대를 모아 드래곤을 친다
+function nationHunt(d, rng) {
+  const S = G.S;
+  for (const n of S.nations) {
+    if (n.fallen == null && (n.memory?.['d:' + d.id] ?? 0) < -60 && S.towns[n.capital] && dist(S.towns[n.capital], d) < 220 * K() && rng.chance(0.004)) {
+      const A = Math.sqrt(n.pop) * milPower(n);
+      const p = clamp(0.01 + A / (dragonPower(d) * 40) * 0.08, 0.01, 0.1);
+      log('war', 2, `${R.n(n)}${josa(n.name, '이')} 오랜 원한을 갚으려 군대를 모아 ${R.d(d)}의 둥지로 나아갔다.`.replace(/\$\{[^}]*\}/, ''), locR(d.lair));
+      if (rng.chance(p)) {
+        log('war', 3, `${R.n(n)}의 군대가 수많은 목숨을 바친 끝에 ${J(R.d(d), '을')} 쓰러뜨렸다. 창과 쇠뇌가 하늘을 메운, 세상이 오래 기억할 싸움이었다.`, locR(d.lair));
+        n.pop *= 0.9; dragonGone(d, `${R.n(n)}의 군대에 쓰러졌다`, { t: 'n', id: n.id }, rng); return;
+      }
+      n.pop *= rng.range(0.82, 0.93); n.stability = Math.max(0, n.stability - 0.12);
+      log('war', 2, `${R.n(n)}의 군대는 ${R.d(d)}의 숨결 앞에 무너졌다. 돌아온 이는 열에 하나도 되지 않았다.`, locR(d.lair));
+      if (rng.chance(0.12)) wound(d, { t: 'n', id: n.id }, `${R.n(n)}의 마지막 창이 드래곤의 비늘 틈을 찔렀다`);
+      else if (!d.grudges.some(g => g.t === 'n' && g.id === n.id)) d.grudges.push({ t: 'n', id: n.id, y: S.year, why: '둥지를 친 군대' });
+      return;
+    }
+  }
+}
+
+// ── 영웅이 드래곤을 찾아간다 ────────────────
+// mode: visit 말벗·가르침·선물 / slay 쓰러뜨리기 / steal 보물 훔치기
+export function meetDragon(h, d, mode, rng) {
+  const S = G.S, H = R.h(h), D = R.d(d);
+  if (!d.alive) { log('hero', 1, `${J(H, '이')} 이르렀을 때 드래곤의 둥지는 비어 있었다.`, { x: h.x, y: h.y }); return; }
+  const hates = d.grudges.some(g => (g.t === 'h' && g.id === h.id) || (g.t === 'n' && g.id === h.nation) || (g.t === 's' && g.id === h.sp));
+  const die = cause => { if (!(G.hooks.fallInstead && G.hooks.fallInstead(h, cause, rng, G.hooks.heroDies))) G.hooks.heroDies(h, cause); };
+  if (mode === 'slay') {
+    const hp = h.stats.str * 1.3 + h.stats.mag * 0.8 + h.spells.filter(id => S.spells[id].effect === 'war').length * 3 + (G.hooks.heroItemDuel ? G.hooks.heroItemDuel(h) : 0) + (G.hooks.partyPower ? G.hooks.partyPower(h, 'duel') * 0.5 : 0) + rng.range(0, 9);
+    const dp = dragonPower(d) + rng.range(0, 12);
+    log('hero', 2, `${J(H, '이')} ${D}의 둥지 앞에서 칼을 뽑았다.`, { x: h.x, y: h.y });
+    if (hp > dp) {
+      h.fame += 12; h.epithet = h.epithet || '드래곤을 벤 자';
+      log('hero', 3, `${J(H, '이')} 마침내 ${J(D, '을')} 쓰러뜨렸다. 다른 세계에서 온 이를 필멸자의 손으로 베어 낸, 세상이 끝날 때까지 노래로 불릴 싸움이었다.`, { x: h.x, y: h.y });
+      dragonGone(d, `${R.h(h)}의 손에 쓰러졌다`, { t: 'h', id: h.id }, rng);
+      return;
+    }
+    if (hp > dp * 0.8 && rng.chance(0.3)) wound(d, { t: 'h', id: h.id }, `${J(H, '의')} 칼이 드래곤의 눈 하나를 앗아 갔다`.replace('의의', '의'));
+    if (rng.chance(0.75)) die(`${D}의 숨결에 쓰러졌다`);
+    else log('hero', 2, `${J(H, '은')} ${D}의 숨결을 피해 간신히 살아 도망쳤다.`, { x: h.x, y: h.y });
+    return;
+  }
+  if (mode === 'steal') {
+    const p = 0.08 + h.stats.wis * 0.02 + h.spells.filter(id => S.spells[id].effect === 'travel').length * 0.1;
+    if (rng.chance(clamp(p, 0.05, 0.45))) {
+      const loot = heldBy('d', d.id).filter(it => it.id !== d.item);
+      if (loot.length) { const it = rng.pick(loot); moveItem(it, { t: 'h', id: h.id }, null); log('hero', 3, `${J(H, '이')} 잠든 ${D}의 둥지에 숨어들어 ${J(R.q(it), '을')} 훔쳐 냈다.`, { x: h.x, y: h.y }); }
+      else { const g = Math.round(d.gold * 0.2); d.gold -= g; h.fame += 3; log('hero', 2, `${J(H, '이')} 잠든 ${D}의 둥지에서 금덩이를 한 자루 훔쳐 냈다.`, { x: h.x, y: h.y }); }
+      for (const g of [{ t: 'h', id: h.id }, { t: 'n', id: h.nation }, { t: 's', id: h.sp }]) if (!d.grudges.some(x => x.t === g.t && x.id === g.id)) d.grudges.push({ ...g, y: S.year, why: '보물을 빼앗김' });
+      log('god', 2, `잠에서 깬 ${J(D, '은')} 둥지가 빈 것을 알았다. 그 울부짖음이 산맥을 넘어 들렸다.`, locR(d.lair));
+      return;
+    }
+    if (rng.chance(0.7)) die(`${D}의 둥지에서 보물을 훔치다 들켜 불에 탔다`);
+    else log('hero', 1, `${J(H, '은')} ${D}의 둥지에 숨어들었다가 들킬 뻔하고 빈손으로 달아났다.`, { x: h.x, y: h.y });
+    return;
+  }
+  // 말벗이 되러 찾아감
+  const gifts = heldBy('h', h.id).filter(it => it.id !== d.item);
+  const W = {
+    eat: hates ? 5 : isEvil(d) ? 2 : 0.15,
+    talk: 3,
+    friend: isGood(d) ? 3 : isEvil(d) ? 0.4 : 1.5,
+    teach: d.spells.some(id => !h.spells.includes(id)) ? (h.stats.wis + h.stats.mag) / 6 * (isEvil(d) ? 0.5 : 1.2) : 0,
+    gift: d.gifts < 3 ? (isGood(d) ? 0.9 : 0.3) : 0,
+    bless: isEvil(d) ? 0.3 : 1,
+    tribute: isEvil(d) && gifts.length ? 3 : 0,
+  };
+  const k = rng.wpick(Object.keys(W), x => W[x]);
+  if (k === 'eat') return die(hates ? `${D}의 원한을 산 나라의 사람이라, 둥지 앞에서 불에 탔다` : `${D}의 둥지에서 돌아오지 못했다`.replace('돌아오지 못했다', '먹이가 되었다'));
+  h.fame += 2; d.visits = (d.visits || 0) + 1;
+  log('hero', 2, `${J(H, '이')} ${D}의 둥지를 찾아갔다.${isEvil(d) ? ' 금은보화 위에 똬리를 튼 드래곤은 한쪽 눈만 떴다.' : ' 드래곤은 오랜만의 손님을 내려다보았다.'}`, { x: h.x, y: h.y });
+  if (k === 'tribute') {
+    const it = rng.pick(gifts); moveItem(it, { t: 'd', id: d.id }, null);
+    log('hero', 2, `${J(H, '은')} 가져간 ${J(R.q(it), '을')} 드래곤 앞에 내려놓았다. ${J(D, '은')} 그것을 발톱으로 끌어당기더니, 값을 치르겠다고 했다.`, { x: h.x, y: h.y });
+    return teach(h, d, rng) || bless(h, d, rng);
+  }
+  if (k === 'talk') return void log('hero', 1, `${J(D, '은')} ${J(H, '과')} 밤새 이야기를 나누었다. 이 세계에는 없는 별자리와 바다와 왕국의 이야기였다.`, { x: h.x, y: h.y });
+  if (k === 'friend') {
+    if (!d.friends.includes(h.id)) d.friends.push(h.id);
+    h.dragonFriend = d.id;
+    return void log('hero', 3, `${J(D, '은')} ${J(H, '을')} 벗으로 삼았다. 다른 세계에서 온 이와 이 세계의 필멸자 사이에 우정이 맺혔다.`, { x: h.x, y: h.y });
+  }
+  if (k === 'teach') return void teach(h, d, rng);
+  if (k === 'gift') {
+    d.gifts++;
+    makeItem({ t: 'd', id: d.id }, rng, { t: 'h', id: h.id }, `${R.h(h)}에게 주려고 둥지의 보물을 골라`);
+    return;
+  }
+  bless(h, d, rng);
+}
+function teach(h, d, rng) {
+  const S = G.S, sid = d.spells.find(id => !h.spells.includes(id));
+  if (sid == null) return false;
+  const s = S.spells[sid]; h.spells.push(sid); d.taught++; h.fame += 3;
+  if (!s.knownBy.includes('h:' + h.id)) s.knownBy.push('h:' + h.id);
+  const first = s.firstLearned == null; if (first) s.firstLearned = S.year;
+  log('magic', 3, `${J(R.d(d), '이')} ${R.h(h)}에게 드래곤의 마법 ${R.m(s)}(${EFFECTS[s.effect]})${josa(s.name, '을')} 가르쳤다.${first ? ' 인간도 불멸자도 알지 못하던 마법이었다. 이 마법은 드래곤에게서만 배울 수 있다.' : ''}`, { x: h.x, y: h.y });
+  return true;
+}
+function bless(h, d, rng) {
+  const S = G.S;
+  if (rng.chance(0.5)) castBless('shield', { t: 'd', id: d.id }, { t: 'hero', id: h.id }, rng, `${R.h(h)}의 앞길을 빌며`);
+  else { const n = S.nations[h.nation]; const t = n && S.towns[n.capital]; if (t) castBless('bounty', { t: 'd', id: d.id }, { t: 'region', id: t.region }, rng, `${R.h(h)}의 고향을 위해`); }
+  return true;
+}
+
+// 영웅이 찾아갈 만한 드래곤
+export function dragonFor(h, mode, rng, want = null) {
+  const ds = aliveDragons().filter(d => want == null || d.id === want);
+  if (!ds.length) return null;
+  if (want != null) return ds[0];
+  const near = ds.filter(d => dist(d, h) < 260 * K());
+  if (!near.length) return null;
+  return rng.wpick(near, d => (mode === 'visit' ? (isGood(d) ? 2 : 1) : mode === 'slay' ? (isEvil(d) ? 3 : 0.3) : 1) / (1 + dist(d, h) / (80 * K())));
+}
+
+// 나라의 군사력에 수호 드래곤이 보태는 힘
+export const guardianMul = n => n.guardian != null && G.S.dragons?.[n.guardian]?.alive ? 1.35 : 1;

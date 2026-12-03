@@ -55,6 +55,7 @@ export const R = {
   k: key => tok('k', key, skyName(key)),
   r: o => tok('r', o.id, o.name),
   q: o => tok('q', o.id, o.name),
+  d: o => tok('d', o.id, o.name),
   o: () => tok('o', 0, G.S.creator.name),
 };
 
@@ -72,7 +73,7 @@ export function placeOf(rid) {
 export function log(cat, imp, text, loc) {
   const S = G.S;
   if (imp <= 0) return null;
-  const refs = [...text.matchAll(/\{\{(\w):([\w]+)\|/g)].map(m => m[1] + ':' + m[2]);
+  const refs = [...new Set([...text.matchAll(/\{\{(\w):([\w]+)\|/g)].map(m => m[1] + ':' + m[2]))];
   const e = { y: S.year, m: S.month, cat, imp, text, refs };
   if (loc) { e.x = loc.x; e.yy = loc.y; }
   S.chron.push(e);

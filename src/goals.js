@@ -7,11 +7,12 @@ import { personName, josa } from './lang.js';
 import { GOV } from './data.js';
 import { wrapDx, atWar } from './civ.js';
 import { heldBy } from './treasure.js';
+import { aliveDragons, isEvil as dragonEvil, dragonPower } from './dragons.js';
 
 export const GOAL_NAMES = { nation: '나라를 구하기', love: '사랑하는 이를 되찾기', heal: '병든 이를 살리기', throne: '왕좌에 오르기', revenge: '원한을 갚기', world: '세계를 구하기', seal: '불멸자를 봉인하기' };
 const age = h => G.S.year - h.born;
-const objOf = (t, id) => t === 'w' ? G.S.hordes[id] : G.S[{ b: 'beasts', c: 'curses', i: 'imms', h: 'heroes', n: 'nations' }[t]][id];
-const nm = (t, id) => ({ b: R.b, c: R.c, i: R.i, h: R.h, w: R.w, n: R.n })[t](objOf(t, id));
+const objOf = (t, id) => t === 'w' ? G.S.hordes[id] : t === 'd' ? G.S.dragons[id] : G.S[{ b: 'beasts', c: 'curses', i: 'imms', h: 'heroes', n: 'nations' }[t]][id];
+const nm = (t, id) => ({ b: R.b, c: R.c, i: R.i, h: R.h, w: R.w, n: R.n, d: R.d })[t](objOf(t, id));
 const isOpen = g => g && g.state === 'open';
 const heroPow = h => h.stats.str * 1.3 + h.stats.mag * 0.8 + (G.hooks.partyPower ? G.hooks.partyPower(h, 'duel') : 0);
 const dist = (a, b) => Math.hypot(wrapDx(a.x - b.x), a.y - b.y);
@@ -24,6 +25,7 @@ function targetLive(g) {
   if (g.t === 'h') return !!S.heroes[g.id]?.alive;
   if (g.t === 'i') { const im = S.imms[g.id]; return !!im && im.state !== 'sealed' && im.state !== 'slain'; }
   if (g.t === 'w') return S.hordes?.[g.id] && S.hordes[g.id].gone == null;
+  if (g.t === 'd') return !!S.dragons?.[g.id]?.alive;
   return true;
 }
 // 누가 끝냈는가: 영웅 자신, 그 일행이면 「스스로」
@@ -34,6 +36,7 @@ function doneBy(h, g) {
   if (g.t === 'i') { const m = /^h:(\d+)$/.exec(S.imms[g.id].sealedBy || ''); return !!m && mine(+m[1]); }
   if (g.t === 'h') { const dl = S.heroes[g.id]; const sv = dl.darkLord != null ? S.imms[dl.darkLord] : null; const m = /^h:(\d+)$/.exec(sv?.sealedBy || ''); return !!m && mine(+m[1]); }
   if (g.t === 'w') return S.hordes[g.id].slainBy != null && mine(S.hordes[g.id].slainBy);
+  if (g.t === 'd') { const k = S.dragons[g.id].killer; return !!k && k.t === 'h' && mine(k.id); }
   return false;
 }
 
@@ -45,6 +48,7 @@ function nationThreats(n) {
   for (const c of S.curses) if (c.active && (c.kind || 'curse') === 'curse' && ((c.target.t === 'nation' && c.target.id === n.id) || (c.target.t === 'region' && regs.has(c.target.id)) || (c.target.t === 'dynasty' && c.target.id === n.id))) out.push({ t: 'c', id: c.id, w: 2 });
   for (const b of S.beasts) if (b.alive && !b.dormant && b.lastRaid && b.lastRaid.n === n.id && S.year - b.lastRaid.y < 20) out.push({ t: 'b', id: b.id, w: 2 + b.power / 15 });
   for (const h of S.heroes) if (h.alive && h.darkLord != null && h.nation !== n.id && atWar(n, S.nations[h.nation])) out.push({ t: 'h', id: h.id, w: 3 });
+  for (const d of aliveDragons()) if (d.lastRaid && d.lastRaid.n === n.id && S.year - d.lastRaid.y < 40) out.push({ t: 'd', id: d.id, w: 4 });
   return out;
 }
 // 세상 전체를 덮는 그늘
@@ -53,6 +57,7 @@ function worldThreats() {
   for (const b of S.beasts) if (b.alive && !b.dormant && !b.sea && b.power >= 26) out.push({ t: 'b', id: b.id, w: b.power - 20 });
   for (const h of S.heroes) if (h.alive && h.darkLord != null) out.push({ t: 'h', id: h.id, w: 14 });
   for (const w of S.hordes || []) if (w.gone == null && w.size >= 250 && w.moral < -0.2) out.push({ t: 'w', id: w.id, w: w.size / 40 });
+  for (const d of aliveDragons()) if (dragonEvil(d) && d.raids >= 3) out.push({ t: 'd', id: d.id, w: 16 });
   return out;
 }
 // 이 영웅의 겨레에게 저주를 건 불멸자, 그리고 왕좌를 쥔 타락한 불멸자
@@ -259,6 +264,7 @@ export function goalAim(h, rng) {
   const vsBeast = id => { const b = S.beasts[id]; if (!b || !b.alive || b.dormant) return null; return heroPow(h) + 9 < b.power * 0.85 && rng.chance(0.5) ? prep() : { q: 'hunt', target: id }; };
   if (g.kind === 'heal') return rng.wpick([{ q: 'pilgrim' }, { q: 'learn' }, { q: 'treasure' }], x => ({ pilgrim: 3, learn: 2, treasure: 2 })[x.q]);
   if (g.kind === 'throne') { const n = S.nations[h.nation]; return n && n.fallen == null && n.stability < 0.45 && h.moral.honor < 0.3 ? { q: 'usurp' } : h.stats.amb >= 8 ? { q: 'found' } : null; }
+  if (g.t === 'd') { const d = S.dragons[g.id]; if (!d?.alive) return null; return heroPow(h) + 9 < dragonPower(d) * 0.75 && rng.chance(0.7) ? prep() : { q: 'dragonslay', target: g.id }; }
   if (g.t === 'b') return vsBeast(g.id);
   if (g.t === 'c') return { q: 'liftcurse', target: g.id };
   if (g.t === 'w') return { q: 'horde', target: g.id };

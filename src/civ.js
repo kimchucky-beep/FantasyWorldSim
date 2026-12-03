@@ -856,7 +856,7 @@ function sendArmy(a, b, rng) {
 
 const POLICY = { military: { mil: 1.2, research: 0.85 }, research: { research: 1.35, mil: 0.9 }, growth: { growth: 1.25, mil: 0.95 }, peace: { research: 1.05 }, faith: {} };
 const pol = (n, k) => (n.policy && POLICY[n.policy] && POLICY[n.policy][k]) || 1;
-export function milPower(n) { return pol(n, 'mil') * techMult(n, 'mil') * (1 + 0.12 * spellPow(n, 'war')) * archOf(G.S.species[n.sp]).mil * nationCurseMods(n).mil * nationItemMods(n).mil * nationSiteMods(n).war; }
+export function milPower(n) { return (n.guardian != null && G.S.dragons?.[n.guardian]?.alive ? 1.35 : 1) * pol(n, 'mil') * techMult(n, 'mil') * (1 + 0.12 * spellPow(n, 'war')) * archOf(G.S.species[n.sp]).mil * nationCurseMods(n).mil * nationItemMods(n).mil * nationSiteMods(n).war; }
 
 function battle(u, rng) {
   const S = G.S, a = S.nations[u.nation], t = S.towns[u.target];

@@ -15,6 +15,7 @@ import { servantAid, onDarkLordDeath } from './servants.js';
 import { makeMonster, miscastMonster } from './monsters.js';
 import { legendsYear, legendAim, partyPower, fallInstead, legendSpared, onLegendGone, partyOf } from './legends.js';
 import { goalsYear, goalAim, onSlain, onGoalDeath } from './goals.js';
+import { meetDragon, dragonFor, aliveDragons, isEvil as dragonEvil } from './dragons.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const rulerTitle = n => GOV[n.gov].ruler;
@@ -205,7 +206,7 @@ function rulerAct(h, rng) {
   }
 }
 
-const QUESTS = ['learn', 'hunt', 'explore', 'pilgrim', 'liftcurse', 'found', 'usurp', 'invent', 'curse', 'prophesy', 'hermit', 'bless', 'treasure'];
+const QUESTS = ['learn', 'hunt', 'explore', 'pilgrim', 'liftcurse', 'found', 'usurp', 'invent', 'curse', 'prophesy', 'hermit', 'bless', 'treasure', 'dragon', 'dragonslay', 'dragonsteal'];
 function chooseQuest(h, rng, forced = null, target = null) {
   const S = G.S, n = S.nations[h.nation];
   if (h.exiled && n.fallen != null) { if (rng.chance(0.2)) return heroDies(h, '나라 잃은 땅을 떠돌다 소식이 끊겼다'); }
@@ -224,6 +225,9 @@ function chooseQuest(h, rng, forced = null, target = null) {
     treasure: treasureTargets().length ? (['adventurer', 'hunter'].includes(h.role) ? 0.5 : 0.08) * (h.stats.amb >= 7 ? 1.5 : 1) : 0,
     bless: n.fallen == null && (h.role === 'priest' || h.spells.some(id => ['heal', 'bounty', 'ward'].includes(S.spells[id].effect))) && h.moral.mercy > 0 ? 0.25 : 0,
     hermit: hermits().length ? (['sage', 'adventurer', 'mage'].includes(h.role) ? 0.06 : 0.01) : 0,
+    dragon: aliveDragons().length ? (['sage', 'mage', 'priest', 'seer'].includes(h.role) ? 0.3 : 0.12) * (h.stats.wis >= 7 ? 1.5 : 1) : 0,
+    dragonslay: aliveDragons().some(d => dragonEvil(d)) ? (h.legend ? 0.5 : h.fame >= 14 && h.stats.str >= 8 ? 0.15 : 0) : 0,
+    dragonsteal: aliveDragons().some(d => dragonEvil(d)) ? (h.role === 'adventurer' && h.stats.amb >= 8 && h.moral.honesty < 0 ? 0.2 : 0.02) : 0,
     prophesy: (h.role === 'seer' ? 0.5 : h.spells.some(id => S.spells[id].effect === 'sight') ? 0.15 : 0) * (S.props.filter(p => p.fulfilled == null && p.failed == null).length < 8 ? 1 : 0),
   };
   const q = forced || rng.wpick(QUESTS, k => W[k]); if (!q) return;
@@ -256,8 +260,17 @@ function chooseQuest(h, rng, forced = null, target = null) {
       if (t === 'bounty') return void castBless('bounty', { t: 'h', id: h.id }, { t: 'region', id: S2.towns[n.capital].region }, rng);
       return void castBless('peace', { t: 'h', id: h.id }, { t: 'nation', id: n.id }, rng);
     }
+    case 'dragon': case 'dragonslay': case 'dragonsteal': return questDragon(h, rng, { dragon: 'visit', dragonslay: 'slay', dragonsteal: 'steal' }[q], target);
     case 'hermit': { const hm = target != null && G.S.heroes[target]?.away === 'hermit' ? G.S.heroes[target] : rng.pick(hermits()); if (!hm) return; if (sendHero(h, hm.hermitRegion, { kind: 'hermit', who: hm.id }, 2, 30)) log('hero', 1, `${J(R.h(h), '은')} 은자 ${R.h(hm)}에 대한 소문을 듣고 길을 떠났다.`); return; }
   }
+}
+
+// 드래곤을 찾아간다 (말벗·사냥·도둑질)
+function questDragon(h, rng, mode, want = null) {
+  const d = dragonFor(h, mode, rng, want); if (!d) return;
+  if (!sendHero(h, d.lair, { kind: 'dragon', dragon: d.id, mode }, 6, 70)) return;
+  const say = { visit: `${J(R.d(d), '을')} 만나러`, slay: `${J(R.d(d), '을')} 쓰러뜨리러`, steal: `${R.d(d)}의 둥지에서 보물을 훔치러` }[mode];
+  log('hero', 2, `${J(R.h(h), '이')} ${say} ${placeOf(d.lair)}로 길을 떠났다.`, { x: h.x, y: h.y });
 }
 
 function heroStartRegion(h) { const S = G.S; const t = S.towns[h.home]; return t && t.ruined == null ? t.region : G.P.regionOf[Math.floor(h.y) * G.P.W + Math.floor(h.x)]; }
@@ -486,6 +499,7 @@ function resolve(h, u, rng) {
     }
     case 'horde': { if (G.hooks.heroAssault) G.hooks.heroAssault(h, q.horde, rng); break; }
     case 'seal': sealResolve(h, q, rng); break;
+    case 'dragon': meetDragon(h, G.S.dragons[q.dragon], q.mode, rng); break;
     case 'travel':
     case 'explore': {
       if (q.kind === 'travel' && q.label) log('hero', 2, `${J(R.h(h), '이')} ${q.label}에 이르렀다.`, { x: h.x, y: h.y });
@@ -672,7 +686,7 @@ export { heroDeed };
 
 // ── AI(또는 놀이하는 이)가 영웅에게 길을 정해 준다. 결과는 세계의 규칙대로 정해진다 ──
 const plainText = t => String(t).replace(/\{\{\w:[\w]+\|([^}]*)\}\}/g, '$1');
-export const HERO_ORDERS = { travel: '정한 곳으로 길 떠나기 (target g:지역 번호)', horde: '몬스터 무리 치기 (target w:무리)', hunt: '괴수 사냥 (target b:괴수)', pilgrim: '불멸자를 찾아감 (target i:불멸자)', treasure: '보물 찾기 (target q:보물)', learn: '마법을 배우러 감', explore: '먼 땅 탐험', liftcurse: '저주 풀기 (target c:저주, 없으면 나라에 걸린 것)', found: '새 나라를 세우러 떠남', usurp: '왕좌를 노림', invent: '새 마법 만들기', curse: '적국에 저주', bless: '축복 내리기', prophesy: '예언', hermit: '은자를 찾아감', seal: '불멸자 봉인 (target i:불멸자 또는 h:타락한 불멸자)', withdraw: '세상을 떠나 숨어 삶' };
+export const HERO_ORDERS = { travel: '정한 곳으로 길 떠나기 (target g:지역 번호)', horde: '몬스터 무리 치기 (target w:무리)', hunt: '괴수 사냥 (target b:괴수)', pilgrim: '불멸자를 찾아감 (target i:불멸자)', treasure: '보물 찾기 (target q:보물)', learn: '마법을 배우러 감', explore: '먼 땅 탐험', liftcurse: '저주 풀기 (target c:저주, 없으면 나라에 걸린 것)', found: '새 나라를 세우러 떠남', usurp: '왕좌를 노림', invent: '새 마법 만들기', curse: '적국에 저주', bless: '축복 내리기', prophesy: '예언', dragon: '드래곤을 찾아가 말벗이 됨 (target d:드래곤)', dragonslay: '드래곤을 쓰러뜨리러 감 (target d:)', dragonsteal: '드래곤의 보물을 훔치러 감 (target d:)', hermit: '은자를 찾아감', seal: '불멸자 봉인 (target i:불멸자 또는 h:타락한 불멸자)', withdraw: '세상을 떠나 숨어 삶' };
 export function heroOrder(h, kind, target, rng) {
   if (!h.alive) return '이미 세상에 없다';
   if (h.unit) return '이미 길 위에 있다. 돌아온 뒤 다시 명하라';

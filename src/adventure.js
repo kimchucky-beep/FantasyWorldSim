@@ -27,6 +27,7 @@ export const SEED_KINDS = {
   ruin: { icon: '⌂', name: '폐허' },
   hidden: { icon: '◌', name: '숨은 종족의 땅' },
   hermit: { icon: '▪', name: '은자' },
+  dragon: { icon: '🐉', name: '드래곤의 둥지' },
   mystery: { icon: '✦', name: '신비의 장소' },
 };
 
@@ -44,6 +45,14 @@ export function adventureSeeds({ limit = 40, near = null } = {}) {
     push({ kind: 'treasure', ref: 'q:' + it.id, title: `${it.name} (${it.kind})`, loc: at(rid),
       text: `${by ? `${Jx(heroName(by), '이')} 세상을 떠나기 전 숨겨 둔 보물. ` : it.holder.t === 'site' ? `${S.sites[it.holder.id].name}에 잠들어 있다. ` : `${place(rid)} 어딘가에 묻혀 잊혔다. `}${boonSay(it)}.${bane ? ` 그러나 ${bane.say}.` : ''} 지금까지 ${it.moves}번 손이 바뀌었다.`,
       where: place(rid), diff: Math.min(5, 1 + it.power + (it.holder.t === 'site' ? 1 : 0)), score: 20 + it.power * 10 + it.moves * 2 + (by ? 10 : 0), reward: `보물 「${it.name}」`, action: 'treasure' });
+  }
+  // 드래곤의 둥지
+  for (const d of G.S.dragons || []) {
+    if (!d.alive) continue;
+    const ev = d.moral < -0.3, good = d.moral > 0.3;
+    push({ kind: 'dragon', ref: 'd:' + d.id, title: `${d.name}, ${d.title}`, loc: at(d.lair), where: place(d.lair),
+      text: `다른 세계에서 건너온 드래곤. ${ev ? `금은보화를 산처럼 쌓아 두고, 둘레의 몬스터들을 노예로 부린다 (습격 ${d.raids}번).` : good ? '먼저 사람을 해치지 않으며, 찾아가 말벗이 되면 보물이나 축복, 드래곤의 마법을 내어 주기도 한다.' : '제 영역만 지킨다. 함부로 들어가면 쫓겨나지만, 호의를 보이면 말벗이 되어 준다.'} 그가 아는 마법은 이 세계의 누구도 모르는 것이다.`,
+      diff: 5, score: 70 + (ev ? 20 : 0) + Math.round(d.gold / 2000), reward: ev ? '금은보화와 둥지의 보물' : '드래곤의 마법, 보물, 축복', action: ev ? 'dragonslay' : 'dragon', target: 'd:' + d.id });
   }
   // 봉인된 불멸자·은거처
   for (const im of S.imms) {
@@ -136,6 +145,6 @@ export function adventureSeeds({ limit = 40, near = null } = {}) {
 // 한 사람이 들을 법한 소문: 가까운 씨앗을 사람들의 말로
 export function rumorsNear(x, y, n = 4) {
   const seeds = adventureSeeds({ limit: 30, near: { x, y } });
-  const lines = { treasure: s => `「${s.where} 어딘가에 ${Jx(s.title.split(' (')[0], '이')} 묻혀 있다더군.」`, sealed: s => `「${s.where}에는 가지 마시오. 무언가가 봉인되어 있다 하오.」`, sanctum: s => `「${s.where} 너머에 불멸자가 산다는 말이 있소.」`, prophecy: s => `「옛 예언이 아직 이루어지지 않았다지. ${s.title.replace('예언: ', '')}」`, curse: s => `「${s.where}에 걸린 저주 때문에 다들 시름이오.」`, lair: s => `「${Jx(s.title, '이')} ${s.where}에 산다오. 지난번에도 마을이 당했지.」`, sleeper: s => `「${s.where} 깊은 곳에 무언가 잠들어 있다고들 하오.」`, horde: s => `「${s.where}의 ${s.title.split(' ').slice(1, -1).join(' ')} 놈들이 요즘 부쩍 설치오.」`, ruin: s => `「${s.title} 말이오? 밤이면 불빛이 보인다는 소문이 있소.」`, hidden: s => `「${s.where} 산 밑에 닫힌 돌문이 있다는 걸 아시오?」`, hermit: s => `「${s.where}에 숨어 사는 현자가 있다오.」`, mystery: s => `「${Jx(s.title, '을')} 본 적 있소? 평생 잊지 못할 거요.」` };
+  const lines = { treasure: s => `「${s.where} 어딘가에 ${Jx(s.title.split(' (')[0], '이')} 묻혀 있다더군.」`, dragon: s => `「${s.where} 하늘에 그림자가 진다 싶으면 엎드리시오. 드래곤이오.」`, sealed: s => `「${s.where}에는 가지 마시오. 무언가가 봉인되어 있다 하오.」`, sanctum: s => `「${s.where} 너머에 불멸자가 산다는 말이 있소.」`, prophecy: s => `「옛 예언이 아직 이루어지지 않았다지. ${s.title.replace('예언: ', '')}」`, curse: s => `「${s.where}에 걸린 저주 때문에 다들 시름이오.」`, lair: s => `「${Jx(s.title, '이')} ${s.where}에 산다오. 지난번에도 마을이 당했지.」`, sleeper: s => `「${s.where} 깊은 곳에 무언가 잠들어 있다고들 하오.」`, horde: s => `「${s.where}의 ${s.title.split(' ').slice(1, -1).join(' ')} 놈들이 요즘 부쩍 설치오.」`, ruin: s => `「${s.title} 말이오? 밤이면 불빛이 보인다는 소문이 있소.」`, hidden: s => `「${s.where} 산 밑에 닫힌 돌문이 있다는 걸 아시오?」`, hermit: s => `「${s.where}에 숨어 사는 현자가 있다오.」`, mystery: s => `「${Jx(s.title, '을')} 본 적 있소? 평생 잊지 못할 거요.」` };
   return seeds.slice(0, n * 2).filter((s, i, a) => a.findIndex(o => o.kind === s.kind) === i).slice(0, n).map(s => ({ ...s, rumor: lines[s.kind](s) }));
 }

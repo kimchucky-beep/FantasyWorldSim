@@ -5,6 +5,7 @@ import { featName, natName, heroName, townName } from './chron.js';
 import { wrapDx } from './civ.js';
 import { holderLoc } from './treasure.js';
 import { beastImage } from './portraits.js';
+import { DRAGON_KINDS } from './dragons.js';
 
 export const LAYERS = { terrain: '지형', politics: '정치', species: '종족', faith: '신앙', moral: '선악', temp: '기온', precip: '강수', life: '생물', mystic: '신비', treasure: '보물' };
 
@@ -513,6 +514,20 @@ export class MapView {
       const off = onTown ? Math.max(11, Math.min(30, v.scale / dpr * 0.9)) * dpr * 1.6 : 0;
       this.each(b.x, b.y, (sx, sy) => { if (near && drawBeastFace(ctx, sx + off, sy - off * 0.8, b, dpr, v.scale / dpr)) return; ctx.globalAlpha = b.dormant ? 0.45 : 1; ctx.fillStyle = b.dormant ? '#a55' : '#ff3b3b'; diamond(ctx, sx, sy, 5 * dpr); ctx.globalAlpha = 1; });
     }
+    // 드래곤: 둥지와 영역. 악한 드래곤은 붉은 고리, 선한 드래곤은 푸른 고리
+    for (const dg of S.dragons || []) {
+      if (!dg.alive) continue;
+      const col = DRAGON_KINDS[dg.from]?.color || '#d0b060';
+      const evil = dg.moral < -0.3;
+      this.each(dg.x, dg.y, (sx, sy) => {
+        const rr = 30 * (W / 1024) * v.scale / dpr;
+        ctx.strokeStyle = evil ? 'rgba(224,80,60,0.5)' : 'rgba(120,200,230,0.42)';
+        ctx.lineWidth = 1.2 * dpr; ctx.setLineDash([5 * dpr, 5 * dpr]);
+        ctx.beginPath(); ctx.arc(sx, sy, rr, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+        dragonMark(ctx, sx, sy, Math.max(7, Math.min(26, v.scale / dpr * 1.1)) * dpr, col, evil);
+        if (this.labels && big > 1.4) { ctx.font = `${11 * dpr}px sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3 * dpr; ctx.strokeText(dg.name, sx, sy + 20 * dpr); ctx.fillText(dg.name, sx, sy + 20 * dpr); ctx.textAlign = 'left'; }
+      });
+    }
     // 몬스터 무리의 부락: 작은 천막 (빨강 사악 · 회색 제 길 · 초록 선함, 금빛 고리는 주인을 섬김)
     if (civMode || myst) for (const h of S.hordes || []) {
       if (h.gone != null) continue;
@@ -553,6 +568,7 @@ export class MapView {
     const test = (ox, oy, ref) => { const dd = Math.hypot(wrapDx(ox - x), oy - y); if (dd < bd) { bd = dd; best = ref; } };
     for (const u of S.units) if (!u.done) test(u.x, u.y, u.type === 'hero' ? 'h:' + u.hero : u.type === 'beast' ? 'b:' + u.beast : u.type === 'army' ? 'n:' + u.nation : u.type === 'leaving' ? 's:' + u.sp : 'n:' + u.nation);
     for (const b of S.beasts) if (b.alive) test(b.x, b.y, 'b:' + b.id);
+    for (const dg of S.dragons || []) if (dg.alive) test(dg.x, dg.y, 'd:' + dg.id);
     // 무리는 부락(천막)마다 그려지므로, 큰 본거지뿐 아니라 작은 부락을 눌러도 그 무리를 고른다
     for (const h of S.hordes || []) if (h.gone == null) for (const rid of h.camps) { const r = G.P.regions[rid]; if (r) test(r.x, r.y, 'w:' + h.id); }
     if (this.mode === 'treasure' || this.mode === 'mystic') for (const it of S.items || []) { if (it.destroyed != null) continue; const l = holderLoc(it); if (l) test(l.x, l.y, 'q:' + it.id); }
@@ -703,6 +719,44 @@ function hut(ctx, x, y, r, fill) {
   ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x, y - r); ctx.lineTo(x + r, y); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.fillRect(x - r * 0.7, y, r * 1.4, r * 0.9); ctx.strokeRect(x - r * 0.7, y, r * 1.4, r * 0.9);
 }
+// 드래곤 표: 펼친 날개와 긴 목·꼬리의 실루엣. 악한 드래곤은 붉은 테, 선한 드래곤은 흰 테
+function dragonMark(ctx, x, y, r, fill, evil) {
+  const u = r / 10;
+  ctx.save(); ctx.translate(x, y);
+  ctx.beginPath();
+  // 왼 날개
+  ctx.moveTo(-1.2 * u, -0.6 * u); ctx.quadraticCurveTo(-7 * u, -7.5 * u, -9.5 * u, -2.2 * u);
+  ctx.quadraticCurveTo(-7.4 * u, -3.1 * u, -6.6 * u, -1.4 * u);
+  ctx.quadraticCurveTo(-5.6 * u, -2.6 * u, -4.6 * u, -0.6 * u);
+  ctx.quadraticCurveTo(-3.6 * u, -1.8 * u, -2.6 * u, 0.3 * u);
+  // 몸통과 꼬리
+  ctx.quadraticCurveTo(-1.6 * u, 1.6 * u, -3.2 * u, 4.2 * u);
+  ctx.quadraticCurveTo(-5.2 * u, 6.6 * u, -2.2 * u, 6.2 * u);
+  ctx.quadraticCurveTo(-3.4 * u, 4.8 * u, -0.6 * u, 3.4 * u);
+  ctx.quadraticCurveTo(1.2 * u, 2.5 * u, 2.6 * u, 0.3 * u);
+  // 오른 날개
+  ctx.quadraticCurveTo(3.6 * u, -1.8 * u, 4.6 * u, -0.6 * u);
+  ctx.quadraticCurveTo(5.6 * u, -2.6 * u, 6.6 * u, -1.4 * u);
+  ctx.quadraticCurveTo(7.4 * u, -3.1 * u, 9.5 * u, -2.2 * u);
+  ctx.quadraticCurveTo(7 * u, -7.5 * u, 1.2 * u, -0.6 * u);
+  ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.strokeStyle = evil ? '#5a0f0a' : '#10151c'; ctx.lineWidth = Math.max(1, u * 0.7); ctx.stroke();
+  // 목과 머리
+  ctx.beginPath();
+  ctx.moveTo(-1.4 * u, 1.2 * u);
+  ctx.quadraticCurveTo(-0.2 * u, -4.4 * u, 3.2 * u, -5.6 * u);
+  ctx.lineTo(6.2 * u, -6.8 * u); ctx.lineTo(3.4 * u, -7.2 * u);
+  ctx.quadraticCurveTo(1.4 * u, -7.8 * u, 1.6 * u, -3.6 * u);
+  ctx.quadraticCurveTo(1.8 * u, -0.6 * u, 1.2 * u, 1.4 * u);
+  ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.stroke();
+  // 눈
+  ctx.beginPath(); ctx.arc(3.2 * u, -6.2 * u, Math.max(0.5, u * 0.5), 0, 7);
+  ctx.fillStyle = evil ? '#ff5a3a' : '#fffbe8'; ctx.fill();
+  ctx.restore();
+}
+
 function diamond(ctx, x, y, r) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke(); }
 
 // 하늘 시계: 두 태양과 세 달

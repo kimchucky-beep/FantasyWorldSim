@@ -15,6 +15,7 @@ import { treasureYear, makeItem, boonOf, heroItemDuel } from './treasure.js';
 import { servantsYear } from './servants.js';
 import { monstersYear, monstersAncient } from './monsters.js';
 import { hordesYear, hordesAncient, heroAssault } from './hordes.js';
+import { dragonsYear } from './dragons.js';
 import { epochsYear } from './epochs.js';
 import { mysteryFert, siteInfo } from './mysteries.js';
 import { agesYear, startAges } from './ages.js';
@@ -136,6 +137,7 @@ function yearly(rng) {
   bondsYear(rng);
   monstersYear(rng);
   hordesYear(rng);
+  dragonsYear(rng);
   ensureCoreRaces(rng);
   epochsYear(rng);
   mysticYear(rng);

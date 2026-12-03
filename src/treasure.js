@@ -70,7 +70,7 @@ export const kindOf = it => ({ ...boonOf(it), kind: it.kind, say: itemSay(it) })
 const fillT = (t, v) => t.replace(/\{(\w+)\}(이|은|을|과)?/g, (m, k, p) => p ? J(v[k], p) : v[k]);
 const K = p => ({ 1: 0.4, 2: 0.7, 3: 1 })[p || 3];
 const items = () => (G.S.items || (G.S.items = []));
-export const holderTok = it => { const S = G.S, h = it.holder; return h.t === 'n' ? R.n(S.nations[h.id]) : h.t === 'h' ? R.h(S.heroes[h.id]) : h.t === 'site' ? R.x(S.sites[h.id]) : placeOf(h.region); };
+export const holderTok = it => { const S = G.S, h = it.holder; return h.t === 'n' ? R.n(S.nations[h.id]) : h.t === 'h' ? R.h(S.heroes[h.id]) : h.t === 'd' ? R.d(S.dragons[h.id]) : h.t === 'site' ? R.x(S.sites[h.id]) : placeOf(h.region); };
 
 export function makeItem(maker, rng, holder, why) {
   const S = G.S;
@@ -89,8 +89,8 @@ export function makeItem(maker, rng, holder, why) {
   const it = { id: items().length, name, native: makeWord(S.langs[0], rng, 2), kind: tpl.kind, boon, bane, power, maker, year: S.year, holder, moves: 0, destroyed: null };
   items().push(it);
   if (holder.t === 'h') onGain(it, S.heroes[holder.id]);
-  const who = maker.t === 'o' ? R.o() : maker.t === 'i' ? R.i(S.imms[maker.id]) : R.h(S.heroes[maker.id]);
-  const where = holder.t === 'lost' ? `아무도 모르는 ${holderTok(it)} 깊은 곳에 숨겨졌다` : holder.t === 'site' ? `${holderTok(it)}에 놓였다` : `${holderTok(it)}의 것이 되었다`;
+  const who = maker.t === 'o' ? R.o() : maker.t === 'i' ? R.i(S.imms[maker.id]) : maker.t === 'd' ? R.d(S.dragons[maker.id]) : R.h(S.heroes[maker.id]);
+  const where = holder.t === 'lost' ? `아무도 모르는 ${holderTok(it)} 깊은 곳에 숨겨졌다` : holder.t === 'site' ? `${holderTok(it)}에 놓였다` : holder.t === 'd' ? `${holderTok(it)}의 둥지에 쌓였다` : `${holderTok(it)}의 것이 되었다`;
   log('magic', power >= 3 ? 3 : 2, `${J(who, '이')} ${why ? why + ' ' : ''}${R.q(it)}(${it.native})${josa(it.native, '을')} 만들었다. ${itemSay(it)}. 그것은 ${where}.`, holderLoc(it));
   if (maker.t === 'i' && S.imms[maker.id].temper === 'cruel' && rng.chance(0.4)) castCurse('blight', maker, { t: 'item', id: it.id }, rng, '그 보물에');
   return it;
@@ -100,6 +100,7 @@ export function holderLoc(it) {
   if (h.t === 'n') { const n = S.nations[h.id]; const t = S.towns[n.capital]; return t ? { x: t.x, y: t.y } : null; }
   if (h.t === 'h') { const x = S.heroes[h.id]; return { x: x.x, y: x.y }; }
   if (h.t === 'site') { const s = S.sites[h.id]; return { x: s.x, y: s.y }; }
+  if (h.t === 'd') { const d = S.dragons[h.id]; return { x: d.x, y: d.y }; }
   if (h.t === 'lost') return locR(h.region);
   return null;
 }

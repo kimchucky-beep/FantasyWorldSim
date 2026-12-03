@@ -29,6 +29,7 @@ export function casterPower(c) {
   if (!c) return 1;
   if (c.t === 'o') return 3;
   if (c.t === 'i') return S.imms[c.id]?.tier ? 2 : 3;
+  if (c.t === 'd') return 3;
   if (c.t === 'h') { const h = S.heroes[c.id]; return h && (h.lifespan === Infinity || h.stats.mag >= 9) ? 2 : 1; }
   return 2;
 }
@@ -105,7 +106,7 @@ function cast(kind, key, caster, target, rng, why) {
   const c = { id: S.curses.length, kind, key, name: d.name, caster, target, power, year: S.year, active: true, lifted: null, liftedBy: null, years: power < 3 && rng.chance(0.35) ? rng.int(2, 8) * 50 : null };
   c.text = fillText(d, targetName(target));
   S.curses.push(c);
-  const who = caster.t === 'i' ? R.i(S.imms[caster.id]) : caster.t === 'o' ? R.o() : R.h(S.heroes[caster.id]);
+  const who = caster.t === 'i' ? R.i(S.imms[caster.id]) : caster.t === 'o' ? R.o() : caster.t === 'd' ? R.d(S.dragons[caster.id]) : R.h(S.heroes[caster.id]);
   const loc = target.t === 'region' ? locR(target.id) : null;
   const might = power >= 3 ? '' : power === 2 ? ' 그 말에는 깊은 힘이 실려 있었다.' : ' 그러나 필멸자의 말이라, 그 힘은 그리 깊지 않았다.';
   log('myth', power >= 2 ? 3 : 2, `${J(who, '이')} ${why ? why + ' ' : ''}${R.c(c)}${josa(c.name, '을')} ${kind === 'bless' ? '내렸다' : '걸었다'}. 「${c.text}」${might}`, loc);

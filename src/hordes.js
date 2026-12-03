@@ -139,11 +139,12 @@ export function makeHorde(o, rng) {
   return h;
 }
 const deed = (h, text) => { h.deeds.push({ y: G.S.year, text }); if (h.deeds.length > 30) h.deeds.shift(); };
-function masterTok(m) { const S = G.S; return m.t === 'i' ? R.i(S.imms[m.id]) : m.t === 'b' ? R.b(S.beasts[m.id]) : m.t === 'n' ? R.n(S.nations[m.id]) : ''; }
+function masterTok(m) { const S = G.S; return m.t === 'i' ? R.i(S.imms[m.id]) : m.t === 'b' ? R.b(S.beasts[m.id]) : m.t === 'n' ? R.n(S.nations[m.id]) : m.t === 'd' ? R.d(S.dragons[m.id]) : ''; }
 function masterAlive(m) {
   const S = G.S;
   if (m.t === 'i') { const im = S.imms[m.id]; return im.state === 'active' || im.state === 'aiding' || im.state === 'fallen'; }
   if (m.t === 'b') return S.beasts[m.id].alive;
+  if (m.t === 'd') return !!S.dragons?.[m.id]?.alive;
   if (m.t === 'n') return S.nations[m.id].fallen == null && S.nations[m.id].darkLord != null;
   return false;
 }
@@ -232,7 +233,7 @@ function yearOf(h, rng) {
   // 주인이 사라지거나 은거하면 풀려난다
   if (h.master && !masterAlive(h.master)) {
     const m = h.master; h.master = null;
-    const why = m.t === 'i' ? `주인 ${masterTok(m)}${josa(S.imms[m.id].name, '이')} 세상을 떠나자` : m.t === 'b' ? `우두머리 ${masterTok(m)}${josa(S.beasts[m.id].name, '이')} 쓰러지자` : `어둠의 군주가 사라지자`;
+    const why = m.t === 'i' ? `주인 ${masterTok(m)}${josa(S.imms[m.id].name, '이')} 세상을 떠나자` : m.t === 'b' ? `우두머리 ${masterTok(m)}${josa(S.beasts[m.id].name, '이')} 쓰러지자` : m.t === 'd' ? `드래곤 주인 ${J(masterTok(m), '이')} 쓰러지자` : `어둠의 군주가 사라지자`;
     if (k.made && rng.chance(0.6)) return vanish(h, 'master', `${why}, 주인의 힘으로 묶여 있던 ${J(tokW(h), '은')} 먼지가 되어 흩어졌다.`);
     h.size *= 0.6; deed(h, '주인을 잃고 흩어졌다');
     log('nature', 1, `${why}, ${J(tokW(h), '은')} 갈 곳을 잃고 흩어졌다.`, { x: h.x, y: h.y });

@@ -2,6 +2,7 @@
 import { G } from './state.js';
 import { hashStr } from './rng.js';
 import { DOMAIN } from './data.js';
+import { DRAGON_KINDS } from './dragons.js';
 import { moonAngle } from './sky.js';
 
 // 그림 목록은 한 번만 읽습니다. 실패하면 아래의 기존 SVG 그림을 그대로 사용합니다.
@@ -304,4 +305,25 @@ export function hordePortrait(h) {
   if (h.master) o += `<circle cx="100" cy="18" r="7" fill="none" stroke="#ffd34a" stroke-width="2"/>`;
   if (h.gone != null) o += `<rect width="120" height="120" fill="#000" opacity="0.45"/>`;
   return svg(o, hab);
+}
+
+// 드래곤 초상: 코덱스 그림(art/dragons/<속성>.webp)이 있으면 그것을, 없으면 SVG로 그린다
+export function dragonPortrait(d) {
+  const K = DRAGON_KINDS[d.from] || {};
+  const col = K.color || '#d0b060';
+  let ov = '';
+  if (!d.alive) ov += dim(0.48) + `<path d="M15 105 L105 15" stroke="#c4b6ad" stroke-width="3" opacity="0.75"/>`;
+  if ((d.wounds || []).length) ov += `<path d="M86 24 L70 54 M96 40 L84 66" fill="none" stroke="#8a1a14" stroke-width="3" opacity="0.8"/>`;
+  const art = artPortrait('dragons', d.from, ov);
+  if (art) return art;
+  const bg = BG(col, '#0a0c12');
+  const r = rnd('d' + d.id);
+  const wing = `<path d="M50 62 Q16 22 4 48 Q18 42 22 54 Q30 44 36 58 Q42 50 48 66Z" fill="${col}" opacity="0.85"/><path d="M70 62 Q104 22 116 48 Q102 42 98 54 Q90 44 84 58 Q78 50 72 66Z" fill="${col}" opacity="0.85"/>`;
+  const body = `<path d="M44 66 Q60 58 76 66 Q84 86 70 104 Q60 112 48 104 Q36 86 44 66Z" fill="${col}"/>`;
+  const neck = `<path d="M54 68 Q50 40 66 24 L88 12 L70 22 Q58 34 62 66Z" fill="${col}"/>`;
+  const head = `<path d="M62 22 Q74 8 94 10 L108 6 L96 16 Q90 26 74 28Z" fill="${col}"/><circle cx="84" cy="16" r="3" fill="${d.moral < -0.3 ? '#ff5230' : '#fff6d0'}"/>`;
+  const horn = `<path d="M70 14 L62 2 L74 10Z M78 10 L74 0 L84 8Z" fill="#efe2c4"/>`;
+  const tail = `<path d="M54 104 Q44 118 22 116 Q40 112 46 98Z" fill="${col}" opacity="0.9"/>`;
+  const glow = `<circle cx="100" cy="14" r="${8 + r() * 4}" fill="${col}" opacity="0.28"/>`;
+  return svg(`${glow}${wing}${tail}${body}${neck}${head}${horn}`, bg);
 }
