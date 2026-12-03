@@ -2250,6 +2250,168 @@
     "file": "art/dragons/song.webp"
   },
   {
+    "group": "dragons",
+    "key": "icon-sea",
+    "name": "모래의 드래곤 전신 아이콘",
+    "desc": "모래빛 비늘, 바람에 깎인 바위 같은 뿔, 사막의 열기가 아지랑이처럼 피어오르는 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#d9b46a",
+    "icon": true,
+    "file": "art/dragons/icon-sea.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-fire",
+    "name": "서리의 드래곤 전신 아이콘",
+    "desc": "빙하처럼 푸르고 투명한 비늘, 고드름 같은 가시, 입김마다 서리가 맺히는 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#a8dcf0",
+    "icon": true,
+    "file": "art/dragons/icon-fire.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-earth",
+    "name": "폭풍의 드래곤 전신 아이콘",
+    "desc": "먹구름빛 비늘 사이로 번개가 흐르고, 날개를 펴면 폭풍이 이는 거대한 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#8fa8e0",
+    "icon": true,
+    "file": "art/dragons/icon-earth.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-sky",
+    "name": "심연의 드래곤 전신 아이콘",
+    "desc": "날개가 퇴화한 듯 짧고, 자수정 결정이 등에 돋은, 땅속 깊은 동굴에 사는 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#7b6aa0",
+    "icon": true,
+    "file": "art/dragons/icon-sky.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-wild",
+    "name": "잿더미의 드래곤 전신 아이콘",
+    "desc": "숯처럼 검고 갈라진 비늘 틈으로 잿불이 비치며, 날갯짓마다 재가 흩날리는 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#9a8a7a",
+    "icon": true,
+    "file": "art/dragons/icon-wild.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-beast",
+    "name": "강철의 드래곤 전신 아이콘",
+    "desc": "갑옷처럼 겹친 강철 비늘, 칼날 같은 등지느러미, 몸에서 쇠 냄새가 나는 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#a9b0b8",
+    "icon": true,
+    "file": "art/dragons/icon-beast.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-death",
+    "name": "영생의 드래곤 전신 아이콘",
+    "desc": "비늘마다 이끼와 꽃이 자라고, 뿔에 덩굴이 감긴 푸른 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#7fd07a",
+    "icon": true,
+    "file": "art/dragons/icon-death.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-dream",
+    "name": "깨어남의 드래곤 전신 아이콘",
+    "desc": "감기지 않는 수많은 눈이 비늘에 박힌 금빛 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#f0e08a",
+    "icon": true,
+    "file": "art/dragons/icon-dream.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-time",
+    "name": "찰나의 드래곤 전신 아이콘",
+    "desc": "움직일 때마다 잔상이 겹쳐 보이는, 유리처럼 빛을 쪼개는 비늘의 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#e08ad0",
+    "icon": true,
+    "file": "art/dragons/icon-time.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-star",
+    "name": "공허의 드래곤 전신 아이콘",
+    "desc": "비늘이 빛을 반사하지 않아 몸의 윤곽만 보이고, 그 안에 아무 별도 없는 밤하늘이 들어 있는 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#5a5480",
+    "icon": true,
+    "file": "art/dragons/icon-star.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-light",
+    "name": "그림자의 드래곤 전신 아이콘",
+    "desc": "그림자처럼 일렁이는 검보랏빛 몸, 빛 속에서는 흐릿해지는 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#4a4466",
+    "icon": true,
+    "file": "art/dragons/icon-light.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-dark",
+    "name": "광휘의 드래곤 전신 아이콘",
+    "desc": "스스로 빛을 내는 하얀 금빛 비늘, 날개깃이 햇살처럼 퍼지는 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#fff0b0",
+    "icon": true,
+    "file": "art/dragons/icon-dark.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-war",
+    "name": "고요의 드래곤 전신 아이콘",
+    "desc": "잔잔한 호수 같은 청록빛 비늘, 느리고 조용한 움직임, 눈빛이 깊은 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#8ad0c0",
+    "icon": true,
+    "file": "art/dragons/icon-war.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-wisdom",
+    "name": "망각의 드래곤 전신 아이콘",
+    "desc": "바랜 양피지 같은 빛의 비늘에 지워진 글자들이 희미하게 남은 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#8a9a7a",
+    "icon": true,
+    "file": "art/dragons/icon-wisdom.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-frost",
+    "name": "화염의 드래곤 전신 아이콘",
+    "desc": "용암이 흐르는 듯 붉게 빛나는 비늘, 뿔 끝에서 불꽃이 피어오르는 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#ff6a2a",
+    "icon": true,
+    "file": "art/dragons/icon-frost.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-life",
+    "name": "역병의 드래곤 전신 아이콘",
+    "desc": "누런 독액이 비늘 틈에서 배어 나오고, 지나간 자리에 풀이 시드는 늪의 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#9aa840",
+    "icon": true,
+    "file": "art/dragons/icon-life.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-fate",
+    "name": "우연의 드래곤 전신 아이콘",
+    "desc": "볼 때마다 빛깔과 무늬가 바뀌는 비늘, 눈동자가 주사위처럼 반짝이는 드래곤. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#c070f0",
+    "icon": true,
+    "file": "art/dragons/icon-fate.webp"
+  },
+  {
+    "group": "dragons",
+    "key": "icon-song",
+    "name": "침묵의 드래곤 전신 아이콘",
+    "desc": "날갯짓에도 소리가 나지 않는 은빛 드래곤, 그 둘레만 눈이 내리는 듯 고요하다. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.",
+    "color": "#c8c8d8",
+    "icon": true,
+    "file": "art/dragons/icon-song.webp"
+  },
+  {
     "group": "sky",
     "key": "night",
     "name": "별이 흩뿌려진 밤하늘",

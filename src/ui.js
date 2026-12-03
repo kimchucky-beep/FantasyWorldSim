@@ -17,7 +17,7 @@ import { describeArch, likeOf, likePrefix } from './races.js';
 import { bestiaryCount } from './monsters.js';
 import { KINDS as HKINDS, hordeKind, rankOf, alignText } from './hordes.js';
 import { downloadAge } from './export.js';
-import { heroPortrait, beastPortrait, itemPortrait, sitePortrait, immPortrait, creatorPortrait, skyPortrait, hordePortrait, dragonPortrait } from './portraits.js';
+import { heroPortrait, beastPortrait, itemPortrait, sitePortrait, immPortrait, creatorPortrait, skyPortrait, hordePortrait, dragonPortrait, dragonFigure } from './portraits.js';
 import { emblemSVG } from './emblem.js';
 
 // 영웅이 이룬 주요 업적: 기록에 남은 것만 센다 (높은 공부터)
@@ -554,6 +554,7 @@ export function inspect(ref, center) {
       const slaves = (S.hordes || []).filter(w => w.gone == null && w.master && w.master.t === 'd' && w.master.id === x.id);
       const hoard = (S.items || []).filter(it => it.destroyed == null && it.holder.t === 'd' && it.holder.id === x.id);
       h = `<h2><span style="color:${k.color}">🐉</span> ${esc(x.name)}</h2><div class="sub">${esc(x.title)} · ${k.name}의 드래곤 · 다른 세계에서 왔다</div>
+      ${(() => { const fg = dragonFigure(x); return fg ? `<div class="dfig${x.alive ? '' : ' gone'}"><img src="${fg}" alt="${esc(x.name)}" loading="lazy"></div>` : ''; })()}
       <p>${esc(k.look)}. 숨결은 ${esc(k.breath)}.</p>
       <div class="kv"><span class="k">왔을 때</span><span>${yr(x.arrived)}</span><span class="k">나이</span><span>${x.alive ? dragonAge(x).toLocaleString() + '살' : `${dragonAge(x).toLocaleString()}살에 ${linkify(x.cause || '')}`} <span class="muted">(수명 ${DRAGON_LIFE.toLocaleString()}년)</span></span>
       <span class="k">힘</span><span>${statBar(Math.round(dragonPower(x)), 80)}</span>

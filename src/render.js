@@ -4,7 +4,7 @@ import { BIOMES, W, H } from './planet.js';
 import { featName, natName, heroName, townName } from './chron.js';
 import { wrapDx } from './civ.js';
 import { holderLoc } from './treasure.js';
-import { beastImage } from './portraits.js';
+import { beastImage, dragonImage } from './portraits.js';
 import { DRAGON_KINDS, dragonAlign } from './dragons.js';
 
 export const LAYERS = { terrain: '지형', politics: '정치', species: '종족', faith: '신앙', moral: '선악', temp: '기온', precip: '강수', life: '생물', mystic: '신비', treasure: '보물' };
@@ -524,8 +524,10 @@ export class MapView {
         ctx.strokeStyle = al === 'evil' ? 'rgba(255,107,91,0.5)' : al === 'good' ? 'rgba(111,168,255,0.45)' : 'rgba(201,185,138,0.42)';
         ctx.lineWidth = 1.2 * dpr; ctx.setLineDash([5 * dpr, 5 * dpr]);
         ctx.beginPath(); ctx.arc(sx, sy, rr, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-        dragonMark(ctx, sx, sy, Math.max(7, Math.min(26, v.scale / dpr * 1.1)) * dpr, col, evil);
-        if (this.labels && big > 1.4) { ctx.font = `${11 * dpr}px sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3 * dpr; ctx.strokeText(dg.name, sx, sy + 20 * dpr); ctx.fillText(dg.name, sx, sy + 20 * dpr); ctx.textAlign = 'left'; }
+        const fig = drawDragonFigure(ctx, sx, sy, dg, dpr, v.scale / dpr);
+        if (!fig) dragonMark(ctx, sx, sy, Math.max(7, Math.min(26, v.scale / dpr * 1.1)) * dpr, col, evil);
+        const ly = (fig ? fig / 2 + 9 * dpr : 20 * dpr);
+        if (this.labels && big > 1.4) { ctx.font = `${11 * dpr}px sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = col; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3 * dpr; ctx.strokeText(dg.name, sx, sy + ly); ctx.fillText(dg.name, sx, sy + ly); ctx.textAlign = 'left'; }
       });
     }
     // 몬스터 무리의 부락: 작은 천막 (빨강 사악 · 회색 제 길 · 초록 선함, 금빛 고리는 주인을 섬김)
@@ -673,6 +675,19 @@ function drawBeastFace(ctx, sx, sy, b, dpr, ppc) {
   ctx.lineWidth = Math.max(1.6 * dpr, r * 0.1); ctx.strokeStyle = b.dormant ? '#8a8a8a' : '#e0342c'; ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.stroke();
   ctx.restore();
   return true;
+}
+
+// 드래곤: 전신 아이콘 (투명 배경). 그린 크기를 돌려주고, 그림이 없으면 0
+function drawDragonFigure(ctx, sx, sy, d, dpr, ppc) {
+  const im = dragonImage(d); if (!im) return 0;
+  const s = Math.max(20, Math.min(84, ppc * 2.8)) * dpr;
+  ctx.save();
+  ctx.globalAlpha = 0.96;
+  // 밝은 땅 위에서도 윤곽이 보이도록 어두운 그림자를 깐다
+  ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = Math.max(3 * dpr, s * 0.07);
+  ctx.drawImage(im, sx - s / 2, sy - s / 2, s, s);
+  ctx.restore();
+  return s;
 }
 
 // ── 지도 기호: 모양 하나는 분류 하나에만 쓴다. 색은 상태(나라 색·선악·잠듦)를 말한다 ──

@@ -44,6 +44,8 @@ for (const [name, info] of Object.entries(MYST_INFO)) add('mysteries', name, inf
 for (const [name, desc] of Object.entries(SHRINE_DESC)) add('shrines', name, desc);
 for (const d of DOMAINS) add('sanctums', `${d.name}의 은거처`, `${SANCTUM_DESC} ${d.name}의 영역(${d.concepts.join(', ')})과 ${d.site}의 풍경을 품은 닿을 수 없는 장소.`, {}, d.key);
 for (const [from, k] of Object.entries(DRAGON_KINDS)) add('dragons', `${k.name}의 드래곤`, `${k.look}. 숨결은 ${k.breath}. 비늘은 ${k.scales}. 다른 세계에서 건너온 존재로, 이 세계의 「${DOMAINS.find(d => d.key === from).name}」 불멸자와 정반대의 속성을 지녔다. 머리와 목, 어깨까지 보이는 초상.`, { color: k.color }, from);
+// 지도와 도감에 쓰는 전신 아이콘: 18종이 같은 자세·구도, 투명 배경
+for (const [from, k] of Object.entries(DRAGON_KINDS)) add('dragons', `${k.name}의 드래곤 전신 아이콘`, `${k.look}. 뒷다리로 앉아 앞다리로 땅을 짚고, 한쪽 날개를 활짝 편 전신. 왼쪽을 향한 측면. 투명 배경. 18종이 모두 같은 자세와 구도.`, { color: k.color, icon: true }, `icon-${from}`);
 add('sky', '별이 흩뿌려진 밤하늘', '두 해와 세 달이 있는 세계의 깊고 어두운 밤하늘. 작고 섬세한 별빛이 흩뿌려져 있다.', {}, 'night');
 add('sky', '태양 표면 질감', '태양의 격렬한 표면과 불꽃 같은 입자. 색을 덧입히기 쉬운 회색조 질감.', {}, 'sun-texture');
 add('sky', '달 표면 질감', '달의 분화구와 오래된 암석 무늬. 색을 덧입히기 쉬운 회색조 질감.', {}, 'moon-texture');

@@ -121,6 +121,19 @@ export function beastImage(b) {
   if (!im) { im = new Image(); im.src = new URL(`beasts/${key}.webp`, artBase).href; mapImgs.set(path, im); }
   return im.complete && im.naturalWidth ? im : null;
 }
+// 지도에 띄울 드래곤 전신 아이콘 (투명 배경). 읽는 중이거나 그림이 없으면 null
+export function dragonImage(d) {
+  const path = `art/dragons/icon-${d.from}.webp`;
+  if (!artFiles.has(path)) return null;
+  let im = mapImgs.get(path);
+  if (!im) { im = new Image(); im.src = new URL(`dragons/icon-${d.from}.webp`, artBase).href; mapImgs.set(path, im); }
+  return im.complete && im.naturalWidth ? im : null;
+}
+// 도감에 쓰는 전신 그림의 주소 (없으면 null)
+export function dragonFigure(d) {
+  const path = `art/dragons/icon-${d.from}.webp`;
+  return artFiles.has(path) ? new URL(`dragons/icon-${d.from}.webp`, artBase).href : null;
+}
 export function beastPortrait(b) {
   const r = rnd('b' + b.id), k = (b.kind || b.title || '') + ' ' + (b.title || '');
   const beastKey = b.fallenImm != null ? 'fallen-immortal' : b.origin === 'species' ? 'species-born' : b.origin === 'war' ? 'battlefield-wraith' : artSlug(b.kind || b.title || '');
