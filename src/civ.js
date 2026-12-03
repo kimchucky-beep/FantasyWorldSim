@@ -113,10 +113,17 @@ function tenetsOf(im) {
   return t;
 }
 
+// 창조주 신앙: 섬길 불멸자가 없는 곳에서 사람들은 세상을 지은 이와 그가 남긴 규칙을 올려다본다.
+// deity가 null인 신앙이 그것이다
+export const isCreatorFaith = f => !!f && f.deity == null;
+const CREATOR_CONCEPTS = ['처음', '규칙', '말씀', '빈 자리', '하늘'];
+// 지은 이는 규칙을 지키는 이이니, 그 가르침은 약속과 진실을 가장 높이 둔다
+const creatorTenets = rng => ({ mercy: 0.3 + rng.gauss() * 0.12, honesty: 0.55 + rng.gauss() * 0.12, tolerance: 0.3 + rng.gauss() * 0.15, honor: 0.55 + rng.gauss() * 0.12 });
+
 function foundFaith(n, deity, parent, rng) {
-  const S = G.S, im = S.imms[deity], L = S.langs[n.lang];
-  const nm = nameFrom(L, rng, [rng.pick(DOMAIN[im.domain].concepts), rng.pick(['길', '노래', '약속', '빛', '불', '눈'])]);
-  let tenets = parent != null ? randMoral(rng, S.faiths[parent].tenets, 0.3) : tenetsOf(im);
+  const S = G.S, im = deity == null ? null : S.imms[deity], L = S.langs[n.lang];
+  const nm = nameFrom(L, rng, [rng.pick(im ? DOMAIN[im.domain].concepts : CREATOR_CONCEPTS), rng.pick(['길', '노래', '약속', '빛', '불', '눈'])]);
+  let tenets = parent != null ? randMoral(rng, S.faiths[parent].tenets, 0.3) : im ? tenetsOf(im) : creatorTenets(rng);
   if (parent != null) { const ps = moralScore(S.faiths[parent].tenets); for (const k of Object.keys(tenets)) tenets[k] = clamp(tenets[k] + (ps < 0 ? 0.12 : 0.02), -1, 1); }
   const f = { id: S.faiths.length, name: nm.name + '교', meaning: nm.meaning, deity, founded: S.year, nation: n.id, parent, tenets, schisms: 0 };
   S.faiths.push(f);
@@ -127,13 +134,31 @@ export const faithTok = f => `{{r:${f.id}|${f.name}}}`;
 function assignFaith(n, rng) {
   const S = G.S, sp = S.species[n.sp];
   const d = deityFor(sp, S.towns[n.capital].region);
-  if (d == null) { n.faith = null; return; }
+  if (d == null) { if (rng.chance(0.5)) takeCreatorFaith(n, rng, '섬길 불멸자가 가까이 없어'); else n.faith = null; return; }
   const existing = S.faiths.filter(f => f.deity === d && S.nations.some(m => m.fallen == null && m.faith === f.id));
   if (existing.length && rng.chance(0.85)) { n.faith = rng.pick(existing).id; return; }
   const f = foundFaith(n, d, null, rng);
   n.faith = f.id;
   const im = S.imms[d];
   log('civ', 2, `${J(R.n(n), '의')} 사람들은 불멸자 ${J(R.i(im), '을')} 신으로 섬기기 시작했다. 그 믿음은 ${faithTok(f)}(${f.meaning})${josa('교', '이라')} 불렸다.`, locR(S.towns[n.capital].region));
+}
+
+// 창조주 신앙을 받아들인다. 섬기는 얼굴이 없는 믿음이라 쉽게 갈라지지 않는다.
+// 이미 그런 믿음이 돌고 있으면 그것을 따르고, 아주 드물게만 새로 세운다
+function takeCreatorFaith(n, rng, why) {
+  const S = G.S, at = locR(S.towns[n.capital].region);
+  const all = (S.faiths || []).filter(isCreatorFaith);
+  const live = all.filter(f => S.nations.some(m => m.fallen == null && m.faith === f.id));
+  const join = live.length && rng.chance(0.88) ? rng.pick(live) : all.length && rng.chance(0.6) ? rng.pick(all) : null;
+  if (join) {
+    n.faith = join.id;
+    log('civ', 2, `${R.n(n)}에서는 ${why}, 사람들이 ${J(faithTok(join), '을')} 받아들였다. 불멸자가 아니라 세상을 지은 이 ${J(R.o(), '을')} 올려다보는 믿음이었다.`, at);
+    return join;
+  }
+  const f = foundFaith(n, null, null, rng);
+  n.faith = f.id;
+  log('civ', 3, `${R.n(n)}에서는 ${why}, 사람들이 불멸자들보다 먼저 계신 이 — 세상을 지은 ${J(R.o(), '을')} 섬기기로 했다. 신상도 신전의 불도 없이 그가 남긴 규칙만 읽는 그 믿음은 ${faithTok(f)}(${f.meaning})${josa('교', '이라')} 불렸다.`, at);
+  return f;
 }
 
 // ── 나라와 정착지 ─────────────────────────
@@ -474,6 +499,8 @@ function relTarget(a, b) {
     else {
       const fa = S.faiths[a.faith], fb = S.faiths[b.faith];
       if (fa.deity === fb.deity) t -= 10; // 같은 신을 다르게 섬긴다
+      // 창조주를 섬기는 쪽은 상대의 신을 「먼저 보내진 일꾼」으로 보니, 다투지도 손잡지도 않는다
+      else if (fa.deity == null || fb.deity == null) t -= 6;
       else { const ia = S.imms[fa.deity], bond = ia.bonds[fb.deity]; t += bond === 'enemy' ? -30 : bond === 'rival' ? -15 : bond === 'ally' || bond === 'sibling' ? 12 : -4; }
       t += Math.min(0, (a.moral.tolerance + b.moral.tolerance) * 10);
     }
@@ -1194,6 +1221,7 @@ function faithYear(rng) {
   const S = G.S;
   // 신이 물러난 뒤의 믿음은 세대를 거치며 사람의 얼굴을 닮아 간다
   for (const f of S.faiths || []) {
+    if (isCreatorFaith(f)) continue; // 지은 이는 처음부터 손대지 않기로 한 이이니, 떠난 것이 아니다
     const st = S.imms[f.deity]?.state;
     if (st !== 'withdrawn' && st !== 'sealed') continue;
     for (const k of Object.keys(f.tenets)) { const goal = k === 'tolerance' ? 0 : 0.08; f.tenets[k] += (goal - f.tenets[k]) * 0.001; }
@@ -1202,6 +1230,14 @@ function faithYear(rng) {
     if (n.faith == null) { if (rng.chance(0.02)) assignFaith(n, rng); continue; }
     // 같은 신앙끼리 칼을 겨누면 갈라진다
     const f = S.faiths[n.faith];
+    // 섬기던 불멸자가 봉인되거나 쓰러진 뒤, 응답 없는 세월이 길어지면 몇몇 나라는 그 위를 올려다본다
+    if (!isCreatorFaith(f)) {
+      const im0 = S.imms[f.deity];
+      if (im0 && ['sealed', 'fallen', 'withdrawn'].includes(im0.state) && rng.chance(im0.state === 'withdrawn' ? 0.0003 : 0.0012)) {
+        takeCreatorFaith(n, rng, `${J(R.i(im0), '이')} 오래 응답하지 않아`);
+        continue;
+      }
+    }
     for (const eid of n.wars) {
       const e = S.nations[eid];
       if (e.faith === n.faith && rng.chance(0.08)) {

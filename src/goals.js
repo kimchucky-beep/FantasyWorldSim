@@ -143,7 +143,7 @@ function setRevenge(h, gr, rng) {
   const S = G.S, v = S.heroes[gr.victim];
   h.grudge = null;
   swear(h, { kind: 'revenge', t: gr.t, id: gr.id, who: v ? v.name : gr.who, victim: gr.victim, since: S.year, state: 'open' }, rng,
-    `${J(R.h(h), '은')} ${v ? R.h(v) : gr.who}의 무덤 앞에서 ${nm(gr.t, gr.id)}에게 반드시 원한을 갚겠다고 맹세했다.`);
+    gr.line || `${J(R.h(h), '은')} ${v ? R.h(v) : gr.who}의 무덤 앞에서 ${nm(gr.t, gr.id)}에게 반드시 원한을 갚겠다고 맹세했다.`);
 }
 
 // 영웅이 쓰러지면, 남은 이들이 원한을 품는다

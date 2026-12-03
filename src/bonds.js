@@ -1,7 +1,7 @@
 // 불멸자와 필멸자 사이: 상처(죽지 않는다), 대립, 사랑과 교류, 성스러운 업적,
 // 불멸을 얻은 영웅(권속처럼 살다 물러난다), 늙지 않는 종족(느리게 늘고, 오래 조정자로 산다)
 import { G } from './state.js';
-import { log, R, J, placeOf, locR, natName } from './chron.js';
+import { log, R, J, placeOf, locR, natName, honor } from './chron.js';
 import { josa, personName } from './lang.js';
 import { DOMAIN } from './data.js';
 import { castBless, liftCurse } from './mystic.js';
@@ -61,12 +61,13 @@ function confrontMaybe(im, rng) {
     const hp = h.stats.str + h.stats.mag + h.fame * 0.5 + (h.lifespan === Infinity ? 4 : 0) + rng.range(0, 10);
     log('god', 3, `${im.state === 'fallen' ? '타락한 ' : ''}불멸자 ${J(immTok(im), '과')} ${J(R.h(h), '이')} ${placeOf(G.P.regionOf[Math.floor(h.y) * G.P.W + Math.floor(h.x) % G.P.W])}에서 맞섰다. 「물러서라, 필멸자여.」 「물러설 곳은 없다.」`, { x: h.x, y: h.y });
     if (hp > ip) {
-      h.fame += 6; h.epithet = h.epithet || '불멸자에게 상처 입힌 자';
+      h.fame += 6;
       woundImm(im, h.id, rng, `${R.h(h)}와의 싸움에서`);
+      honor(h, 3);
       if (im.state === 'fallen') fallenDefeated(im, rng, h.id);
       else if (im.state === 'active' && rng.chance(0.5)) G.hooks.withdrawImm && G.hooks.withdrawImm(im, rng);
     } else {
-      if (rng.chance(0.3)) woundImm(im, h.id, rng, `이겼지만 ${R.h(h)}의 마지막 일격에`);
+      if (rng.chance(0.3)) { woundImm(im, h.id, rng, `이겼지만 ${R.h(h)}의 마지막 일격에`); honor(h, 3); }
       if (rng.chance(0.6)) G.hooks.heroDies(h, `불멸자 ${R.i(im)}에게 맞서다 쓰러졌다`);
       else { h.stats.str = Math.max(1, h.stats.str - 3); log('hero', 2, `${J(R.h(h), '은')} 살아남았지만 다시는 예전처럼 칼을 쥐지 못했다.`); }
     }

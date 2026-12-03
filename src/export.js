@@ -2,7 +2,7 @@
 import { G, yearText } from './state.js';
 import { KINDS as KINDS_H } from './hordes.js';
 import { goalText } from './goals.js';
-import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE } from './dragons.js';
+import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE, BONDS } from './dragons.js';
 import { plain, spName, natName, heroName, featName, featLabel, skyName } from './chron.js';
 import { GOV, TECH, EFFECTS, ROLES, techTier, eraName, DOMAIN } from './data.js';
 import { BIOMES, W, H } from './planet.js';
@@ -59,7 +59,7 @@ export function buildData(age) {
     id: h.id, name: h.name, epithet: h.epithet, meaning: h.meaning, family: h.family, species: spName(S.species[h.sp]), nation: S.nations[h.nation]?.name, role: ROLES[h.role] || h.role,
     born: yr(h.born), died: yr(h.died), fate: h.cause ? T(h.cause) : h.away ? { depart: '세상 끝으로 떠남', under: '땅속으로', hermit: '은둔' }[h.away] : null,
     ageless: h.lifespan === Infinity, demigodOf: h.demigod != null ? S.imms[h.demigod].name : null, darkLord: h.darkLord != null,
-    goal: h.goal ? { kind: h.goal.kind, oath: plain(goalText(h.goal)), state: h.goal.state } : null, legend: !!h.legend, party: (h.party || []).map(i => S.heroes[i]?.name).filter(Boolean), companionOf: h.companionOf != null ? S.heroes[h.companionOf]?.name : h.exParty != null ? S.heroes[h.exParty]?.name : null,
+    goal: h.goal ? { kind: h.goal.kind, oath: plain(goalText(h.goal)), state: h.goal.state } : null, legend: !!h.legend, dragonBond: h.dragonBond ? { kind: BONDS[h.dragonBond.kind], dragon: S.dragons[h.dragonBond.d]?.name } : null, party: (h.party || []).map(i => S.heroes[i]?.name).filter(Boolean), companionOf: h.companionOf != null ? S.heroes[h.companionOf]?.name : h.exParty != null ? S.heroes[h.exParty]?.name : null,
     stats: { 힘: h.stats.str, 지혜: h.stats.wis, 마력: h.stats.mag, 매력: h.stats.cha, 야망: h.stats.amb }, traits: h.traits, moral: { label: moralLabel(h.moral), detail: moralDetail(h.moral), ...h.moral },
     portrait: T(portrait(h)), spells: h.spells.map(id => S.spells[id].name), items: (S.items || []).filter(it => it.holder.t === 'h' && it.holder.id === h.id).map(it => it.name), fame: Math.round(h.fame),
     deeds: (G.idx['h:' + h.id] || []).map(k => S.chron[k]).filter(e => e.y >= A && e.y <= B && e.imp >= 2).map(e => ({ year: yr(e.y), text: T(e.text) })),

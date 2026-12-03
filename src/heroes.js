@@ -1,6 +1,6 @@
 // 영웅과 괴수
 import { G } from './state.js';
-import { log, R, J, placeOf, locR, nameFeature, featLabel } from './chron.js';
+import { log, R, J, placeOf, locR, nameFeature, featLabel, honor } from './chron.js';
 import { personName, makeWord, josa, ADJS, nameFrom } from './lang.js';
 import { GOV, HERO_TRAITS, EFFECTS, SPELL_WORDS, ROLES, pickTraits, addTrait } from './data.js';
 import { roomFor, bfs, pathTo, spawnUnit, moveUnit, alive as aliveNations, setRuler, foundNation, learnSpell, atWar, shiftMoral, FACETS, wrapDx, spellPow, computeTerritory, seaRange, declareWar } from './civ.js';
@@ -15,7 +15,7 @@ import { servantAid, onDarkLordDeath } from './servants.js';
 import { makeMonster, miscastMonster } from './monsters.js';
 import { legendsYear, legendAim, partyPower, fallInstead, legendSpared, onLegendGone, partyOf } from './legends.js';
 import { goalsYear, goalAim, onSlain, onGoalDeath } from './goals.js';
-import { meetDragon, dragonFor, aliveDragons, isEvil as dragonEvil } from './dragons.js';
+import { meetDragon, dragonFor, aliveDragons, isEvil as dragonEvil, bondAim, bindLegend } from './dragons.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const rulerTitle = n => GOV[n.gov].ruler;
@@ -126,12 +126,28 @@ export function heroesYear(rng) {
   }
   goalsYear(rng);
   for (const h of S.heroes) if (h.alive && !h.unit && !h.ctrl && h.role !== 'ruler' && h.companionOf == null && heroAge(h) >= h.adult && rng.chance(h.legend ? 0.45 : 0.15)) {
+    if (h.legend && bondQuest(h, rng)) continue;
     if (h.goal?.state === 'open' && rng.chance(0.55) && goalQuest(h, rng)) continue;
     h.legend ? legendQuest(h, rng) : chooseQuest(h, rng);
   }
   for (const h of S.heroes) if (h.alive && h.role === 'ruler' && !h.unit) rulerAct(h, rng);
   legendsYear(rng);
   beastsYear(rng);
+}
+
+// 전설은 제 드래곤에게로 간다: 아직 맺지 못한 인연이 있으면 그 둥지로
+function bondQuest(h, rng) {
+  const a = bondAim(h); if (!a) return false;
+  const waited = G.S.year - (h.dragonBond.since || G.S.year);
+  if (!rng.chance(waited > 120 ? 0.9 : 0.5)) return false;
+  const before = G.S.chron.length;
+  questDragon(h, rng, 'visit', a.target);
+  if (G.S.chron.length > before) return true;
+  // 길이 닿지 않는 둥지라면, 닿을 수 있는 다른 드래곤과 인연이 맺힌다
+  const b2 = h.dragonBond;
+  b2.tries = (b2.tries || 0) + 1;
+  if (b2.tries >= 3) { const old = b2.d; (h.dragonAvoid ||= []).push(old); h.dragonBond = null; bindLegend(h, rng); }
+  return false;
 }
 
 // 목적을 좇는다: 길을 떠났거나 무언가를 했으면 true
@@ -171,8 +187,8 @@ function sealResolve(h, q, rng) {
   if (rng.chance(clamp(p, 0.02, 0.6))) {
     const first = !S.firsts.mortalSeal; S.firsts.mortalSeal = S.firsts.mortalSeal || S.year;
     im.state = 'sealed'; im.sealed = S.year; im.sealedBy = 'h:' + h.id; im.aid = null;
-    h.fame += 8; h.epithet = h.epithet || '불멸자를 묶은 자';
-    log('god', 3, `${J(R.h(h), '이')} ${placeOf(G.P.regionOf[Math.floor(h.y) * G.P.W + Math.floor(h.x) % G.P.W])}에서 불멸자 ${J(R.i(im), '을')} 봉인했다.${first ? ' 필멸자의 손이 불멸자를 묶은 것은 세상이 생긴 뒤 처음이었다.' : ''} 사람들은 그를 「${h.epithet}」${josa(h.epithet, '이라')} 불렀다.`, { x: h.x, y: h.y });
+    h.fame += 8; honor(h, 2);
+    log('god', 3, `${J(R.h(h), '이')} ${placeOf(G.P.regionOf[Math.floor(h.y) * G.P.W + Math.floor(h.x) % G.P.W])}에서 불멸자 ${J(R.i(im), '을')} 봉인했다.${first ? ' 필멸자의 손이 불멸자를 묶은 것은 세상이 생긴 뒤 처음이었다.' : ''} `, { x: h.x, y: h.y });
     if (dl && dl.alive) heroDies(dl, `${R.h(h)}의 손에 봉인되었다`);
     if (im.beast != null && S.beasts[im.beast]?.alive) { const b = S.beasts[im.beast]; b.alive = false; b.died = S.year; b.killer = h.id; }
     for (const c of S.curses) if (c.active && c.caster.t === 'i' && c.caster.id === im.id) liftCurse(c, 'h:' + h.id, `${josa(c.name, '은')} 그것을 건 이가 봉인되자 힘을 잃었다.`);
@@ -649,7 +665,7 @@ function raid(b, t, rng) {
   const loss = rng.range(0.1, 0.35);
   t.pop *= 1 - loss; b.kills++;
   if (t.pop < 40 && rng.chance(0.5)) { t.ruinWhy = `${R.b(b)}에게 짓밟혀 사라졌다`; G.hooks.ruinTown(t, `${J(R.b(b), '이')} ${J(R.t(t), '을')} 완전히 짓밟았다. 살아남은 이들은 흩어졌고, 무너진 돌담만 남았다.`); return; }
-  log('war', 2, `${J(R.b(b), '이')} ${R.t(t)}${josa(t.name, '을')} 덮쳤다. 사람들의 ${Math.round(loss * 100)}분의 1이 넘게 목숨을 잃었다.`.replace(/(\d+)분의 1이 넘게/, (m, p) => `${Math.round(100 / p)}분의 1`), { x: t.x, y: t.y });
+  log('war', 2, `${J(R.b(b), '이')} ${R.t(t)}${josa(t.name, '을')} 덮쳤다. 사람들의 ${Math.round(loss * 100)}분의 1이 넘게 목숨을 잃었다.`.replace(/(\d+)분의 1이 넘게/, (m, p) => `${Math.round(100 / p)}분의 1이`), { x: t.x, y: t.y });
 }
 
 // 예언의 아이

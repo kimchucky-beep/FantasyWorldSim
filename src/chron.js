@@ -70,6 +70,19 @@ export function placeOf(rid) {
   return r.land ? '어느 외딴 땅' : '어느 바다';
 }
 
+// 이름 뒤에 붙는 말: 더 높은 공을 세우면 앞서의 것을 갈아치운다 (1이 가장 높다)
+export const HONORS = {
+  1: '드래곤을 벤 자', 2: '불멸자를 봉인한 자',
+  3: '불멸자에게 상처를 입힌 자', 4: '드래곤에게 상처를 입힌 자',
+};
+export function honor(h, rank) {
+  if (!h || (h.honor != null && h.honor <= rank)) return false;
+  const had = h.epithet;
+  h.honor = rank; h.epithet = HONORS[rank];
+  log('hero', 2, `그날부터 사람들은 ${J(tok('h', h.id, h.name), '을')} ${had ? `「${had}」가 아니라 ` : ''}「${h.epithet}」${josa(h.epithet, '이라')} 불렀다.`, { x: h.x, y: h.y });
+  return true;
+}
+
 export function log(cat, imp, text, loc) {
   const S = G.S;
   if (imp <= 0) return null;

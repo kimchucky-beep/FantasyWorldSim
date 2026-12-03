@@ -22,7 +22,7 @@ import { CRAFT } from '../src/storycraft.js';
 import { nationOrder, NATION_ORDERS } from '../src/civ.js';
 import { heroOrder, HERO_ORDERS } from '../src/heroes.js';
 import { GOAL_NAMES, goalText } from '../src/goals.js';
-import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE, alignName } from '../src/dragons.js';
+import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE, alignName, BONDS } from '../src/dragons.js';
 
 export const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const CURRENT = path.join(ROOT, 'worlds', 'current.json');
@@ -182,7 +182,7 @@ export function list(kind, { alive = false, limit = 50, query = '' } = {}) {
     case 'site': out = S.sites.filter(s => has(s.name)).map(s => ({ ref: 'x:' + s.id, name: s.name, kind: s.kind, type: s.sanctum ? '은거처' : s.mystery ? '신비' : '성소' })); break;
     case 'curse': out = S.curses.filter(c => (!alive || c.active) && has(c.name)).map(c => ({ ref: 'c:' + c.id, name: c.name, kind: c.kind === 'bless' ? '축복' : '저주', active: c.active, text: plain(c.text) })); break;
     case 'prophecy': out = S.props.map(p => ({ ref: 'p:' + p.id, text: plain(p.text), state: p.fulfilled != null ? '이루어짐' : p.failed != null ? '빗나감' : '기다림', year: Y(p.year) })); break;
-    case 'faith': out = (S.faiths || []).filter(f => has(f.name)).map(f => ({ ref: 'r:' + f.id, name: f.name, meaning: f.meaning, deity: S.imms[f.deity].name })); break;
+    case 'faith': out = (S.faiths || []).filter(f => has(f.name)).map(f => ({ ref: 'r:' + f.id, name: f.name, meaning: f.meaning, deity: f.deity != null ? S.imms[f.deity].name : S.creator.name + '(창조주)' })); break;
     case 'dragon': out = (S.dragons || []).filter(d => (!alive || d.alive) && has(d.name)).sort((a, b) => (!a.alive) - (!b.alive) || dragonPower(b) - dragonPower(a)).map(d => ({ ref: 'd:' + d.id, name: d.name, title: d.title, kind: DRAGON_KINDS[d.from].name + '의 드래곤', opposite: S.imms[d.opp] ? `${S.imms[d.opp].name}(${DOMAIN[S.imms[d.opp].domain].name})의 정반대` : null, age: dragonAge(d), power: Math.round(dragonPower(d)), alignment: alignName(d), moral: +d.moral.toFixed(2), alive: d.alive, cause: d.alive ? null : plain(d.cause || ''), raids: d.raids, where: plain(placeOf(d.lair)) })); break;
     case 'age': out = (S.ages || []).map((a, i) => ({ index: i, name: a.name, from: Y(a.start), to: a.end != null ? Y(a.end) : '지금', why: plain(a.why) })); break;
     case 'saga': out = (S.sagas || []).map(s => ({ id: s.id, title: s.title, subtitle: s.subtitle, refs: s.refs })); break;
@@ -211,6 +211,7 @@ export function get(ref, { timeline = 60 } = {}) {
         ruled: n.ruler === h.id || h.reignStart != null ? natName(n) : null,
         legend: !!h.legend, party: (h.party || []).map(x => link('h:' + x)), companionOf: h.companionOf != null ? link('h:' + h.companionOf) : h.exParty != null ? link('h:' + h.exParty) : null,
         goal: h.goal ? { kind: GOAL_NAMES[h.goal.kind], oath: plain(goalText(h.goal)), state: { open: '좇는 중', done: '이룸', lost: '남이 먼저 이룸', failed: '이루지 못함' }[h.goal.state], since: Y(h.goal.since), end: h.goal.end != null ? Y(h.goal.end) : null } : null,
+        dragonBond: h.dragonBond ? { kind: BONDS[h.dragonBond.kind], dragon: S.dragons[h.dragonBond.d]?.name, ref: 'd:' + h.dragonBond.d, met: h.dragonBond.state === 'pending' ? '아직 만나지 못했다' : h.dragonBond.met ? Y(h.dragonBond.met) : '태어날 때부터' } : null,
         pastGoals: (h.pastGoals || []).map(g => `${plain(g.line).replace(/겠다는$/, '겠다')} — ${{ done: '이룸', lost: '남이 먼저 이룸', failed: '이루지 못함' }[g.state]}`) };
       break; }
     case 'i': { const i = S.imms[id];
@@ -268,7 +269,7 @@ export function get(ref, { timeline = 60 } = {}) {
       break; }
     case 'c': { const c = S.curses[id]; d = { kind: c.kind === 'bless' ? '축복' : '저주', name: c.name, text: plain(c.text), power: c.power, active: c.active, year: Y(c.year), lifted: Y(c.lifted), caster: c.caster.t === 'o' ? S.creator.name : link((c.caster.t === 'i' ? 'i:' : 'h:') + c.caster.id) }; break; }
     case 'p': { const p = S.props[id]; d = { kind: '예언', text: plain(p.text), year: Y(p.year), speaker: link((p.speaker.t === 'i' ? 'i:' : 'h:') + p.speaker.id), fulfilled: Y(p.fulfilled), failed: Y(p.failed), child: p.data.child != null ? link('h:' + p.data.child) : null }; break; }
-    case 'r': { const f = S.faiths[id]; d = { kind: '신앙', name: f.name, meaning: f.meaning, doctrine: doctrine(f), deity: link('i:' + f.deity), founded: Y(f.founded), parent: f.parent != null ? link('r:' + f.parent) : null, tenets: moralDetail(f.tenets), nations: S.nations.filter(n => n.fallen == null && n.faith === f.id).map(n => link('n:' + n.id)) }; break; }
+    case 'r': { const f = S.faiths[id]; d = { kind: '신앙', name: f.name, meaning: f.meaning, doctrine: doctrine(f), deity: f.deity != null ? link('i:' + f.deity) : { ref: 'o:0', name: S.creator.name, kind: '창조주' }, founded: Y(f.founded), parent: f.parent != null ? link('r:' + f.parent) : null, tenets: moralDetail(f.tenets), nations: S.nations.filter(n => n.fallen == null && n.faith === f.id).map(n => link('n:' + n.id)) }; break; }
     case 't': { const tw = S.towns[id]; d = { kind: '도시', name: tw.name, meaning: tw.meaning, nation: link('n:' + tw.nation), founded: Y(tw.founded), ruined: Y(tw.ruined), ruinWhy: tw.ruinWhy ? plain(tw.ruinWhy) : null, population: Math.round(tw.pop), place: plain(placeOf(tw.region)) }; break; }
     case 'o': { const c = S.creator; d = { kind: '세상을 지은 이', name: c.name, title: c.title, epithet: c.epithet, rules: c.rules, acts: c.acts }; break; }
     default: throw new Error('이 종류는 아직 자세히 볼 수 없습니다: ' + ref);

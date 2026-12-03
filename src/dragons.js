@@ -8,7 +8,7 @@
 // - 드래곤끼리는 싸우지 않는다. 불멸자와는 거의 싸우지 않지만, 싸우면 대개 진다.
 // - 죽으면 500년 뒤 같은 속성의 드래곤이 다른 세계에서 온다.
 import { G } from './state.js';
-import { log, R, J, placeOf, locR } from './chron.js';
+import { log, R, J, placeOf, locR, honor } from './chron.js';
 import { makeLanguage, makeWord, josa } from './lang.js';
 import { DOMAIN, EFFECTS } from './data.js';
 import { BI } from './planet.js';
@@ -110,7 +110,10 @@ function dragonGone(d, cause, killer, rng) {
   if (d.guardOf != null) { const n = S.nations[d.guardOf]; if (n && n.guardian === d.id) n.guardian = null; d.guardOf = null; }
   // 보물: 쓰러뜨린 이에게, 아니면 둥지에 남는다
   const to = killer && killer.t === 'h' && S.heroes[killer.id]?.alive ? { t: 'h', id: killer.id } : killer && killer.t === 'n' && S.nations[killer.id]?.fallen == null ? { t: 'n', id: killer.id } : { t: 'lost', region: d.lair };
-  for (const it of heldBy('d', d.id)) moveItem(it, to, to.t === 'lost' ? null : `{item}은(는) {from}의 둥지에서 {to}의 손으로 넘어갔다.`.replace('은(는)', josa(it.name, '은')).replace('의 손으로', to.t === 'n' ? '의 보물고로' : '의 손으로'));
+  const hoard = heldBy('d', d.id);
+  const many = hoard.length > 2 && to.t !== 'lost';
+  for (const it of hoard) moveItem(it, to, to.t === 'lost' || many ? null : `{item}은(는) {from}의 둥지에서 {to}의 손으로 넘어갔다.`.replace('은(는)', josa(it.name, '은')).replace('의 손으로', to.t === 'n' ? '의 보물고로' : '의 손으로'));
+  if (many) log('magic', 3, `${R.d(d)}의 둥지에 쌓여 있던 보물 ${hoard.length}가지가 ${to.t === 'n' ? `${R.n(S.nations[to.id])}의 보물고로` : `${R.h(S.heroes[to.id])}의 손으로`} 넘어갔다. ${hoard.slice(0, 3).map(it => R.q(it)).join(', ')}${hoard.length > 3 ? ' 그리고 그 밖의 것들' : ''}.`, locR(d.lair));
   if (to.t === 'n') { const n = S.nations[to.id]; const t = S.towns[n.capital]; if (t) t.pop *= 1; n.stability = Math.min(1, n.stability + 0.1); }
   const slot = S.dragonSlots.find(s => s.from === d.from); if (slot) { slot.due = S.year + 500; slot.cur = null; }
 }
@@ -264,6 +267,91 @@ function nationHunt(d, rng) {
   }
 }
 
+// ── 전설의 영웅은 반드시 드래곤과 인연을 맺는다 ───────────
+// 원한 / 배움 / 벗 / 기운을 타고남 / 드래곤의 피를 이음 — 다섯 가지 중 하나
+export const BONDS = {
+  grudge: '드래곤에게 품은 원한', taught: '드래곤에게 배운 사이', friend: '드래곤의 벗',
+  blood: '드래곤의 기운을 타고남', child: '드래곤의 피를 이음',
+};
+const bondTargets = h => {
+  const S = G.S, n = S.nations[h.nation];
+  return aliveDragons().map(d => ({
+    d,
+    near: n && S.towns[n.capital] ? dist(d, S.towns[n.capital]) < 420 * K() : true,
+    hurt: d.lastRaid && n && d.lastRaid.n === n.id,
+  }));
+};
+// 태어날 때 정해지는 것(blood·child)은 그 자리에서 이루어지고,
+// 사람과 사람 사이의 일(grudge·taught·friend)은 맹세와 길로 이어진다
+export function bindLegend(h, rng, avoid = []) {
+  const S = G.S;
+  if (h.dragonBond) return true;
+  const skip = [...avoid, ...(h.dragonAvoid || [])];
+  let ts = bondTargets(h).filter(t => !skip.includes(t.d.id));
+  if (!ts.length) ts = bondTargets(h);
+  if (!ts.length) return false;
+  // 찾아가서 맺는 인연(배움·벗)은 닿을 수 있는 둥지라야 한다.
+  // 바다 건너뿐이라면 태어날 때부터 지닌 인연이나 원한이 맺힌다
+  const reach = ts.some(t => t.near);
+  const kind = rng.wpick(['child', 'blood', 'grudge', 'taught', 'friend'], k => ({
+    child: ts.some(t => t.d.disguises > 0) ? 0.8 : 0,
+    blood: 1.6,
+    grudge: ts.some(t => t.hurt || isEvil(t.d)) ? 2 : 0.5,
+    taught: reach ? 2 : 0, friend: reach ? 2 : 0,
+  })[k]);
+  const near = ts.filter(t => t.near);
+  const pool = kind === 'child' ? ts.filter(t => t.d.disguises > 0)
+    : kind === 'grudge' ? (ts.filter(t => t.hurt || isEvil(t.d)).length ? ts.filter(t => t.hurt || isEvil(t.d)) : ts)
+      : kind === 'blood' ? ts
+        : near; // 배움·벗은 닿을 수 있는 둥지라야 한다
+  if (!pool.length) return false;
+  const d = rng.wpick(pool, t => (t.near ? 3 : 1) * (kind === 'friend' || kind === 'taught' ? (isGood(t.d) ? 2 : 1) : 1)).d;
+  h.dragonBond = { kind, d: d.id, since: S.year, state: kind === 'taught' || kind === 'friend' ? 'pending' : 'done' };
+  const D = R.d(d), H = R.h(h), kd = DRAGON_KINDS[d.from];
+  if (kind === 'blood') {
+    h.stats.mag = Math.min(24, h.stats.mag + rng.int(1, 3));
+    h.stats.str = Math.min(24, h.stats.str + rng.int(0, 2));
+    gainDragonSpell(h, d);
+    log('myth', 3, `${J(H, '이')} 태어나던 밤, ${R.n(S.nations[h.nation])}의 하늘에 ${kd.name}의 기운이 돌았다. 아이의 눈에는 ${J(D, '과')} 같은 빛이 있었고, 울음소리에 ${rng.pick(kd.words)}의 기운이 섞였다. 드래곤에게 배운 적 없이 드래곤의 말을 아는 아이였다.`, { x: h.x, y: h.y });
+  } else if (kind === 'child') {
+    h.stats.mag = Math.min(24, h.stats.mag + rng.int(2, 4));
+    h.stats.str = Math.min(24, h.stats.str + rng.int(1, 3));
+    h.dragonBlood = d.id;
+    gainDragonSpell(h, d);
+    if (!d.friends.includes(h.id)) d.friends.push(h.id);
+    log('myth', 3, `${J(H, '의')} 어머니는 몇 해 전 마을에 머물다 간 낯선 나그네를 말하곤 했다. 그 나그네가 ${J(D, '이')} 사람의 모습으로 걸은 것임을 아는 이는 세상에 없었다. 아이는 사람으로 태어났으나 ${kd.name}의 피를 반쯤 이었다.`, { x: h.x, y: h.y });
+  } else if (kind === 'grudge') {
+    h.grudge = { t: 'd', id: d.id, victim: null, who: null, line: `${J(H, '은')} ${rng.pick(['잿더미가 된 고향을 등지고', '하늘이 어두워지던 그날을 잊지 않고', '묻을 것조차 남지 않은 자리에서'])} ${J(D, '에게')} 반드시 원한을 갚겠다고 맹세했다.` };
+    log('hero', 2, `${J(H, '은')} 어려서부터 ${D}의 이름을 들으며 자랐다. 그 이름은 집집마다 다른 뜻으로 쓰였으나, 그에게는 하나였다.`, { x: h.x, y: h.y });
+  } else {
+    log('hero', 1, `${J(H, '은')} 어려서부터 ${D}의 이야기를 들으며 자랐다. 언젠가 그 둥지에 오르리라고, 그는 일찍부터 마음먹었다.`, { x: h.x, y: h.y });
+  }
+  return true;
+}
+// 핏줄로든 기운으로든, 드래곤의 말 하나를 태어날 때부터 안다
+function gainDragonSpell(h, d) {
+  const S = G.S, sid = d.spells.find(id => !h.spells.includes(id));
+  if (sid == null) return;
+  h.spells.push(sid);
+  const sp = S.spells[sid];
+  if (!sp.knownBy.includes('h:' + h.id)) sp.knownBy.push('h:' + h.id);
+  if (sp.firstLearned == null) sp.firstLearned = S.year;
+}
+// 찾아가 맺어지는 인연은 만남에서 이루어진다
+function settleBond(h, d, kind) {
+  const b = h.dragonBond;
+  if (!b || b.state !== 'pending' || b.d !== d.id) return;
+  b.kind = kind; b.state = 'done'; b.met = G.S.year;
+}
+// 전설이 아직 인연을 맺지 못했으면, 그 드래곤에게로 길을 돌린다
+export function bondAim(h) {
+  const b = h.dragonBond;
+  if (!b || b.state !== 'pending') return null;
+  const d = G.S.dragons[b.d];
+  if (!d || !d.alive) { b.state = 'lost'; return null; }
+  return { q: 'dragon', target: d.id };
+}
+
 // ── 영웅이 드래곤을 찾아간다 ────────────────
 // mode: visit 말벗·가르침·선물 / slay 쓰러뜨리기 / steal 보물 훔치기
 export function meetDragon(h, d, mode, rng) {
@@ -274,16 +362,7 @@ export function meetDragon(h, d, mode, rng) {
   if (mode === 'slay') {
     const hp = h.stats.str * 1.3 + h.stats.mag * 0.8 + h.spells.filter(id => S.spells[id].effect === 'war').length * 3 + (G.hooks.heroItemDuel ? G.hooks.heroItemDuel(h) : 0) + (G.hooks.partyPower ? G.hooks.partyPower(h, 'duel') * 0.5 : 0) + rng.range(0, 9);
     const dp = dragonPower(d) + rng.range(0, 12);
-    log('hero', 2, `${J(H, '이')} ${D}의 둥지 앞에서 칼을 뽑았다.`, { x: h.x, y: h.y });
-    if (hp > dp) {
-      h.fame += 12; h.epithet = h.epithet || '드래곤을 벤 자';
-      log('hero', 3, `${J(H, '이')} 마침내 ${J(D, '을')} 쓰러뜨렸다. 다른 세계에서 온 이를 필멸자의 손으로 베어 낸, 세상이 끝날 때까지 노래로 불릴 싸움이었다.`, { x: h.x, y: h.y });
-      dragonGone(d, `${R.h(h)}의 손에 쓰러졌다`, { t: 'h', id: h.id }, rng);
-      return;
-    }
-    if (hp > dp * 0.8 && rng.chance(0.3)) wound(d, { t: 'h', id: h.id }, `${J(H, '의')} 칼이 드래곤의 눈 하나를 앗아 갔다`.replace('의의', '의'));
-    if (rng.chance(0.75)) die(`${D}의 숨결에 쓰러졌다`);
-    else log('hero', 2, `${J(H, '은')} ${D}의 숨결을 피해 간신히 살아 도망쳤다.`, { x: h.x, y: h.y });
+    slayScene(h, d, rng, hp, dp, die);
     return;
   }
   if (mode === 'steal') {
@@ -302,38 +381,121 @@ export function meetDragon(h, d, mode, rng) {
   }
   // 말벗이 되러 찾아감
   const gifts = heldBy('h', h.id).filter(it => it.id !== d.item);
+  // 이 드래곤과 맺으려던 인연이 아직 남아 있으면, 그 만남은 빈손으로 끝나지 않는다
+  const owed = h.dragonBond && h.dragonBond.state === 'pending' && h.dragonBond.d === d.id ? 4 : 1;
   const W = {
-    eat: hates ? 5 : isEvil(d) ? 2 : 0.15,
-    talk: 3,
-    friend: isGood(d) ? 3 : isEvil(d) ? 0.4 : 1.5,
-    teach: d.spells.some(id => !h.spells.includes(id)) ? (h.stats.wis + h.stats.mag) / 6 * (isEvil(d) ? 0.5 : 1.2) : 0,
-    gift: d.gifts < 3 ? (isGood(d) ? 0.9 : 0.3) : 0,
+    eat: (hates ? 5 : isEvil(d) ? 2 : 0.15) / owed,
+    talk: 3 / owed,
+    friend: (isGood(d) ? 3 : isEvil(d) ? 0.4 : 1.5) * owed,
+    teach: d.spells.some(id => !h.spells.includes(id)) ? (h.stats.wis + h.stats.mag) / 6 * (isEvil(d) ? 0.5 : 1.2) * owed : 0,
+    gift: d.gifts < 3 ? (isGood(d) ? 0.9 : 0.3) * owed : 0,
     bless: isEvil(d) ? 0.3 : 1,
     tribute: isEvil(d) && gifts.length ? 3 : 0,
   };
-  const k = rng.wpick(Object.keys(W), x => W[x]);
+  let k = rng.wpick(Object.keys(W), x => W[x]);
+  // 맺기로 되어 있던 인연이라면, 그 만남은 벗이 되거나 배우거나 선물을 받는 것으로 끝난다
+  if (owed > 1 && !hates && k !== 'tribute') {
+    const opts = ['friend'];
+    if (d.spells.some(id => !h.spells.includes(id))) opts.push('teach');
+    if (d.gifts < 3) opts.push('gift');
+    k = rng.pick(opts);
+  }
   if (k === 'eat') return die(hates ? `${D}의 원한을 산 나라의 사람이라, 둥지 앞에서 불에 탔다` : `${D}의 둥지에서 돌아오지 못했다`.replace('돌아오지 못했다', '먹이가 되었다'));
   h.fame += 2; d.visits = (d.visits || 0) + 1;
   log('hero', 2, `${J(H, '이')} ${D}의 둥지를 찾아갔다.${isEvil(d) ? ' 금은보화 위에 똬리를 튼 드래곤은 한쪽 눈만 떴다.' : ' 드래곤은 오랜만의 손님을 내려다보았다.'}`, { x: h.x, y: h.y });
   if (k === 'tribute') {
     const it = rng.pick(gifts); moveItem(it, { t: 'd', id: d.id }, null);
     log('hero', 2, `${J(H, '은')} 가져간 ${J(R.q(it), '을')} 드래곤 앞에 내려놓았다. ${J(D, '은')} 그것을 발톱으로 끌어당기더니, 값을 치르겠다고 했다.`, { x: h.x, y: h.y });
-    return teach(h, d, rng) || bless(h, d, rng);
+    const got = teach(h, d, rng) || bless(h, d, rng);
+    settleBond(h, d, 'taught');
+    return got;
   }
   if (k === 'talk') return void log('hero', 1, `${J(D, '은')} ${J(H, '과')} 밤새 이야기를 나누었다. 이 세계에는 없는 별자리와 바다와 왕국의 이야기였다.`, { x: h.x, y: h.y });
   if (k === 'friend') {
     if (!d.friends.includes(h.id)) d.friends.push(h.id);
     h.dragonFriend = d.id;
+    settleBond(h, d, 'friend');
     return void log('hero', 3, `${J(D, '은')} ${J(H, '을')} 벗으로 삼았다. 다른 세계에서 온 이와 이 세계의 필멸자 사이에 우정이 맺혔다.`, { x: h.x, y: h.y });
   }
-  if (k === 'teach') return void teach(h, d, rng);
+  if (k === 'teach') { if (teach(h, d, rng)) settleBond(h, d, 'taught'); return; }
   if (k === 'gift') {
     d.gifts++;
+    settleBond(h, d, 'taught');
     makeItem({ t: 'd', id: d.id }, rng, { t: 'h', id: h.id }, `${R.h(h)}에게 주려고 둥지의 보물을 골라`);
     return;
   }
   bless(h, d, rng);
 }
+// ── 영웅과 드래곤의 싸움: 연대기에 장면으로 적는다 ───────────
+// 기록에 있는 것(마법·보물·일행·드래곤의 옛 상처)만 가지고 beat를 고른다
+const ROLE_BEAT = {
+  priest: '기도를 올려 무너지는 바위를 붙들었다', mage: '주문으로 드래곤의 눈앞을 흐렸다',
+  sage: '비늘이 겹치는 자리를 일러 주었다', hunter: '날개의 얇은 곳을 골라 화살을 박았다',
+  general: '방패를 들어 뒤를 막아 섰다', adventurer: '옆구리로 파고들어 발톱을 붙들었다',
+  seer: '다음 숨결이 올 자리를 먼저 외쳤다', ruler: '물러서는 이들을 제자리에 세웠다',
+};
+function slayScene(h, d, rng, hp, dp, die) {
+  const S = G.S, H = R.h(h), D = R.d(d), kind = DRAGON_KINDS[d.from];
+  const at = { x: h.x, y: h.y };
+  const party = (h.party || []).map(i => S.heroes[i]).filter(c => c && c.alive);
+  const war = h.spells.filter(id => S.spells[id].effect === 'war');
+  const guard = h.spells.filter(id => S.spells[id].effect === 'ward');
+  const items = heldBy('h', h.id);
+  const full = !!h.legend || h.fame >= 14;
+  const margin = hp - dp;
+
+  log('hero', 2, `${J(H, '이')} ${D}의 둥지 앞에서 칼을 뽑았다. 드래곤이 몸을 일으키자 ${rng.pick(['그림자가 골짜기를 모두 덮었다', '발밑의 돌이 울렸다', '쌓인 금붙이가 무너져 내렸다', '하늘빛이 한 번에 바뀌었다'])}. 비늘은 ${kind.scales}이었다.`, at);
+
+  // 첫 숨결을 무엇으로 받아 냈는가
+  if (full) {
+    const by = guard.length ? `${J(R.m(S.spells[guard[0]]), '을')} 외워 그 숨결을 받아 냈다`
+      : items.length ? `${J(R.q(items[0]), '이')} 그 숨결을 한 번 막아 냈다`
+        : war.length ? `${J(R.m(S.spells[war[0]]), '으로')} 숨결을 갈라 놓았다`
+          : '바위 뒤로 몸을 던져 간신히 숨을 돌렸다';
+    log('hero', 1, `첫 숨결은 ${kind.breath}이었다. ${J(H, '은')} ${by}. 그러나 두 번째 숨결이 곧 왔다.`, at);
+  }
+
+  // 일행이 빛나는 순간, 혹은 홀로인 자의 수
+  if (party.length && rng.chance(full ? 0.9 : 0.5)) {
+    const c = rng.pick(party);
+    log('hero', 1, `${J(R.h(c), '이')} ${ROLE_BEAT[c.role] || '제 자리를 지켰다'}. 그 틈에 ${J(H, '은')} 한 걸음 더 다가섰다.`, at);
+  } else if (full && war.length) {
+    log('hero', 1, `${J(H, '은')} 아는 말을 차례로 썼다. ${war.slice(0, 2).map(id => R.m(S.spells[id])).join(', ')}. 드래곤은 그 모두를 견뎠다.`, at);
+  }
+
+  // 드래곤의 옛 상처는 늘 노려진다
+  if (full && (d.wounds || []).length) log('hero', 1, `${J(H, '은')} ${D}의 몸에 남은 옛 상처를 보았다. 다른 누군가가 먼저 와서 남긴 자리였다.`, at);
+
+  // 판이 갈리는 순간
+  if (full) {
+    if (margin > 10) log('hero', 2, `숨결과 숨결 사이가 점점 길어졌다. 천 해를 산 몸에도 지치는 때가 있다는 것을, 그날 ${J(H, '은')} 알았다.`, at);
+    else if (margin > -4) log('hero', 2, `${rng.pick(['두 해가 서쪽으로 기울 때까지', '세 달이 모두 떠오를 때까지', '골짜기의 눈이 다 녹을 때까지'])} 싸움은 끝나지 않았다. 한 번은 ${J(H, '이')} 끝났다고 모두가 생각한 순간도 있었다.`, at);
+    else log('hero', 2, `${J(D, '은')} 날지도 않았다. 이 싸움에서 움직인 것은 사람 쪽뿐이었다.`, at);
+  }
+
+  if (hp > dp) {
+    h.fame += 12;
+    if (full) {
+      const spot = rng.pick(['숨을 들이켜느라 열린 목덜미', '비늘이 겹치지 않는 앞발 안쪽', '옛 상처가 아물다 만 자리', '날개가 몸에 붙는 자리']);
+      log('hero', 2, `마지막에 ${J(H, '이')} 들어간 곳은 ${spot}${josa(spot, '이었')}다.`, at);
+    }
+    log('hero', 3, `${J(H, '이')} 마침내 ${J(D, '을')} 쓰러뜨렸다. 다른 세계에서 온 이를 필멸자의 손으로 베어 낸, 세상이 끝날 때까지 노래로 불릴 싸움이었다.`, at);
+    if (full) log('god', 2, `${J(D, '이')} 쓰러진 자리에 서리가 걷혔다. ${kind.name}의 드래곤이 이 세계에 머문 것은 ${(S.year - d.arrived).toLocaleString()}해였다.`, locR(d.lair));
+    dragonGone(d, `${R.h(h)}의 손에 쓰러졌다`, { t: 'h', id: h.id }, rng);
+    honor(h, 1);
+    return;
+  }
+  if (hp > dp * 0.8 && rng.chance(0.3)) { wound(d, { t: 'h', id: h.id }, `${H}의 칼이 드래곤의 눈 하나를 앗아 갔다`); honor(h, 4); }
+  if (rng.chance(0.75)) die(`${D}의 숨결에 쓰러졌다`);
+  else {
+    if (party.length && rng.chance(0.4)) {
+      const c = rng.pick(party);
+      if (G.hooks.heroDies) G.hooks.heroDies(c, `${J(R.h(h), '을')} 끌어내다 ${D}의 숨결에 쓰러졌다`);
+    }
+    log('hero', 2, `${J(H, '은')} ${D}의 숨결을 피해 간신히 살아 도망쳤다.${full ? ' 그 뒤로 그는 드래곤의 이야기가 나올 때마다 말을 아꼈다.' : ''}`, at);
+  }
+}
+
 function teach(h, d, rng) {
   const S = G.S, sid = d.spells.find(id => !h.spells.includes(id));
   if (sid == null) return false;

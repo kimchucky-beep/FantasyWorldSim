@@ -174,7 +174,8 @@ function updateKey() {
     h = '<b>종족</b> — 그 땅에 사는 지성 종족의 색입니다.<br>' + sps.map(s => `${sw(`hsl(${speciesHue(s.id)},70%,50%)`)}${s.endonym}족`).join('<br>');
   } else if (m === 'faith') {
     const ds = [...new Set(S.nations.filter(n => n.fallen == null && n.faith != null).map(n => S.faiths[n.faith].deity))];
-    h = '<b>신앙</b> — 그 나라 사람들이 섬기는 불멸자의 색입니다. 회색은 섬기는 신이 없는 곳입니다.<br>' + ds.map(d => `${sw(S.imms[d].color)}${S.imms[d].name} (${S.imms[d].title || ''})`).join('<br>');
+    const cr = ds.includes(null) ? `${sw('#d9cfa6')}${S.creator.name} (${S.creator.title}) — 창조주 신앙<br>` : '';
+    h = '<b>신앙</b> — 그 나라 사람들이 섬기는 불멸자의 색입니다. 회색은 섬기는 신이 없는 곳입니다.<br>' + cr + ds.filter(d => d != null).map(d => `${sw(S.imms[d].color)}${S.imms[d].name} (${S.imms[d].title || ''})`).join('<br>');
   } else if (m === 'moral') h = '<b>선악</b> — 나라의 성향입니다. 파랑은 선(자비·정직·관용·명예), 빨강은 악. 색이 짙을수록 그 성향이 강합니다.<div class="grad" style="background:linear-gradient(90deg,#e63c32,#444,#5aaaff)"></div><div class="ends"><span>사악함</span><span>중립</span><span>성스러움</span></div>';
   else if (m === 'temp') h = '<b>기온</b> — 한 해 평균 기온입니다.<div class="grad" style="background:linear-gradient(90deg,rgb(0,80,255),rgb(128,140,128),rgb(255,80,0))"></div><div class="ends"><span>-25℃</span><span>2℃</span><span>30℃</span></div>';
   else if (m === 'precip') h = '<b>강수</b> — 땅에 내리는 비와 눈의 양입니다.<div class="grad" style="background:linear-gradient(90deg,rgb(200,120,60),rgb(100,160,155),rgb(0,200,250))"></div><div class="ends"><span>메마름</span><span>습함</span></div>';

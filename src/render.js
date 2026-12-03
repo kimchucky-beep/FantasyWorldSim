@@ -152,7 +152,7 @@ export class MapView {
         const n = S.nations[o];
         if (m === 'politics') regionColor[r.id] = [...hsl(n.hue, 60, 52), 95];
         else if (m === 'species') { const tid = G.townAtRegion[r.id]; const sp = tid != null ? S.towns[tid].sp : n.sp; regionColor[r.id] = [...hsl(speciesHue(sp), 70, 50), 130]; }
-        else if (m === 'faith') { if (n.faith == null) regionColor[r.id] = [120, 120, 120, 90]; else { const f = S.faiths[n.faith]; const im = S.imms[f.deity]; regionColor[r.id] = [...hexRgb(im.color), 140]; } }
+        else if (m === 'faith') { if (n.faith == null) regionColor[r.id] = [120, 120, 120, 90]; else { const f = S.faiths[n.faith]; const im = f.deity != null ? S.imms[f.deity] : null; regionColor[r.id] = [...hexRgb(im ? im.color : '#d9cfa6'), 140]; } }
         else { const s = (n.moral.mercy + n.moral.honesty + n.moral.tolerance + n.moral.honor) / 4; regionColor[r.id] = s >= 0 ? [90, 170, 255, 60 + 160 * Math.min(1, s * 1.8)] : [230, 60, 50, 60 + 160 * Math.min(1, -s * 1.8)]; }
       }
     } else if (m === 'mystic') {

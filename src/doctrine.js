@@ -1,7 +1,6 @@
 // 종교의 교리: 섬기는 신의 영역에서 신화·의식·금기·죽은 뒤의 세계를, 가르침의 선악(tenets)에서 계율을 엮는다.
 // 같은 신을 섬겨도 선한 신앙과 악한 신앙은 전혀 다른 말을 한다.
 import { G } from './state.js';
-import { DOMAIN } from './data.js';
 import { hashStr } from './rng.js';
 import { josa } from './lang.js';
 
@@ -30,6 +29,17 @@ const DOM = {
   song: { myth: '{g}가 처음 노래하자 그 메아리에서 세상의 모든 소리가 태어났다', rite: '태어날 때와 죽을 때 같은 노래를 부른다', holy: '노래가 그치지 않는 수확 축제', after: ['죽은 이는 신의 합창에 목소리를 보탠다', '노래를 빼앗은 자는 소리 없는 곳에 갇힌다'], taboo: ['노래하는 이를 막지 말라', '장례에서 침묵하지 말라'], good: '이야기꾼과 노래꾼에게 늘 자리를 내주어라', evil: '신의 노래 외의 노래는 모두 금하라' },
 };
 
+// 창조주 신앙: 섬기는 얼굴이 없는 믿음. 신화도 의식도 「남겨진 규칙」에서 나온다
+const CREATOR = {
+  myth: '{g}는 두 해를 걸고 세 달을 띄우고, 땅과 바다를 나눈 뒤 규칙 몇 줄만 남기고 물러났다. 불멸자들은 그 규칙 아래에서 일한 이들일 뿐이다',
+  rite: '신상도 신전의 불도 두지 않는다. 사람들은 빈 자리 앞에 둘러서서 남겨진 규칙을 차례로 소리 내어 읽는다',
+  holy: '두 해가 함께 떠 있고 세 달이 모두 보이는 드문 날',
+  after: ['죽은 이는 지은 이가 첫 숨을 들이켜던 고요로 돌아간다', '규칙을 어긴 자는 돌아갈 자리를 찾지 못해 세상의 끝을 헤맨다'],
+  taboo: ['지은 이의 얼굴을 그리거나 새기지 말라', '불멸자를 지은 이와 같은 자리에 놓지 말라'],
+  good: '누구의 수명도 네가 정하지 말라. 그것은 지은 이가 손대지 않기로 한 일이다',
+  evil: '규칙을 어기는 자는 세상을 어기는 자이니, 사람의 손으로 벌하라',
+};
+
 // 네 가지 성향마다 선·악의 계율
 const COMMAND = {
   mercy: ['약한 이를 거두고, 굶주린 이를 먹여라', '쓰러진 적에게도 물 한 모금은 주어라', '자비는 칼보다 오래 남는다'],
@@ -43,14 +53,14 @@ const COMMAND = {
 };
 
 export function doctrine(f) {
-  const S = G.S, im = S.imms[f.deity], d = DOMAIN[im.domain], D = DOM[im.domain] || DOM.star, t = f.tenets, sc = score(t);
-  const g = im.name;
+  const S = G.S, cf = f.deity == null, im = cf ? null : S.imms[f.deity], D = cf ? CREATOR : (DOM[im.domain] || DOM.star), t = f.tenets, sc = score(t);
+  const g = cf ? S.creator.name : im.name;
   const good = sc >= 0.1, evil = sc <= -0.15;
   const out = {};
   // 가르침의 성격
   out.nature = good ? '자비와 진실을 앞세우는 가르침' : evil ? '두려움과 복종을 앞세우는 가르침' : '엄격하지도 너그럽지도 않은, 질서를 앞세우는 가르침';
   // 신화
-  out.myth = `${D.myth.replace(/\{g\}(는|가)/, (m, p) => g + josa(g, p === '는' ? '은' : '이'))}. ${f.parent != null ? `이 믿음은 ${S.faiths[f.parent].name}에서 갈라져 나왔다. ${score(S.faiths[f.parent].tenets) < sc - 0.1 ? '옛 가르침의 가혹함을 버리고 더 너그러운 길을 택했다고 스스로 말한다' : score(S.faiths[f.parent].tenets) > sc + 0.1 ? '옛 가르침이 나약해졌다며 더 엄한 길로 돌아섰다' : '같은 신을 섬기지만, 의식과 해석이 달라 서로를 이단이라 부른다'}.` : `세상을 지은 이 ${S.creator.name}에 대해서는 「${g}보다 먼저 계신 이」라고만 가르친다.`}`;
+  out.myth = `${D.myth.replace(/\{g\}(는|가)/, (m, p) => g + josa(g, p === '는' ? '은' : '이'))}. ${f.parent != null ? `이 믿음은 ${S.faiths[f.parent].name}에서 갈라져 나왔다. ${score(S.faiths[f.parent].tenets) < sc - 0.1 ? '옛 가르침의 가혹함을 버리고 더 너그러운 길을 택했다고 스스로 말한다' : score(S.faiths[f.parent].tenets) > sc + 0.1 ? '옛 가르침이 나약해졌다며 더 엄한 길로 돌아섰다' : '같은 신을 섬기지만, 의식과 해석이 달라 서로를 이단이라 부른다'}.` : cf ? '불멸자들에 대해서는 「먼저 보내진 일꾼들」이라고만 가르친다.' : `세상을 지은 이 ${S.creator.name}에 대해서는 「${g}보다 먼저 계신 이」라고만 가르친다.`}`;
   // 계율: 성향마다 하나씩 (선하면 선한 계율, 악하면 악한 계율), 그리고 영역의 계율
   const cmd = [];
   const side = (k, pos, neg) => { const v = t[k]; if (v >= 0.15) cmd.push(pick(f, k, COMMAND[pos])); else if (v <= -0.15) cmd.push(pick(f, k, COMMAND[neg])); };
@@ -64,7 +74,7 @@ export function doctrine(f) {
   // 죽은 뒤의 세계: 선한 신앙은 구원을, 악한 신앙은 심판을 앞세운다
   out.afterlife = good ? `${D.after[0]}. 신을 모르고 죽은 이도 착하게 살았다면 그곳에 닿는다.` : evil ? `${D.after[1]}. 믿지 않는 자는 모두 그렇게 된다고 사제들은 가르친다.` : `${D.after[0]}. 그러나 ${D.after[1]}.`;
   // 사제
-  out.priests = good ? pick(f, 'pr', ['사제들은 마을마다 머물며 아픈 이를 돌보고 다툼을 중재한다', '사제는 누구나 될 수 있으며, 가장 낮은 이가 가장 먼저 섬긴다']) : evil ? pick(f, 'pr', ['사제들은 왕보다 높이 앉아, 신의 뜻이라며 세금과 제물을 거둔다', '사제의 말은 곧 신의 말이니, 의심하는 자는 혀를 잃는다']) : pick(f, 'pr', ['사제들은 의식을 지키고 달력을 셈한다', '사제는 대대로 한 가문에서 나온다']);
+  out.priests = cf ? pick(f, 'pr', ['사제가 따로 없고, 규칙을 외운 이가 돌아가며 「읽는 이」를 맡는다', '읽는 이는 제물을 받지 않는다. 지은 이는 아무것도 요구하지 않았다고 가르치기 때문이다']) : good ? pick(f, 'pr', ['사제들은 마을마다 머물며 아픈 이를 돌보고 다툼을 중재한다', '사제는 누구나 될 수 있으며, 가장 낮은 이가 가장 먼저 섬긴다']) : evil ? pick(f, 'pr', ['사제들은 왕보다 높이 앉아, 신의 뜻이라며 세금과 제물을 거둔다', '사제의 말은 곧 신의 말이니, 의심하는 자는 혀를 잃는다']) : pick(f, 'pr', ['사제들은 의식을 지키고 달력을 셈한다', '사제는 대대로 한 가문에서 나온다']);
   // 다른 신앙을 대하는 태도
   out.others = t.tolerance >= 0.15 ? '다른 신앙을 이웃으로 여긴다' : t.tolerance <= -0.2 ? '다른 신앙을 이단이라 부르며, 개종하지 않는 자와는 혼인하지 않는다' : '다른 신앙과 굳이 다투지 않으나 섞이지도 않는다';
   return out;

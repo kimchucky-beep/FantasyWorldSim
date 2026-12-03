@@ -7,6 +7,7 @@ import { josa } from './lang.js';
 import { GOV, ROLES } from './data.js';
 import { alive as aliveNations, wrapDx } from './civ.js';
 import { makeHero } from './heroes.js';
+import { bindLegend } from './dragons.js';
 
 export const LEGEND_LIFE = 300;
 const STATS = ['str', 'wis', 'mag', 'cha', 'amb'];
@@ -70,6 +71,8 @@ export function legendsYear(rng) {
     // 리더가 세상을 떠나 숨었으면 일행은 풀려난다
     if (h.companionOf != null && !S.heroes[h.companionOf]?.alive) { h.exParty = h.companionOf; h.companionOf = null; }
     if (!h.alive || !h.legend) continue;
+    // 태어날 때 드래곤이 하나도 없었으면, 올 때까지 기다렸다 인연을 맺는다
+    if (!h.dragonBond && rng.chance(0.3)) bindLegend(h, rng);
     // 동료 정리: 왕좌에 오른 이는 일행을 떠난다
     for (const c of partyOf(h)) if (c.role === 'ruler') {
       h.party = h.party.filter(id => id !== c.id); c.companionOf = null;
@@ -95,6 +98,7 @@ function birth(rng) {
   const EP = ['하늘이 내린 자', '새벽의 아이', '세 달의 아이', '두 해의 검', '별을 지고 난 자', '어둠을 가르는 자', '마지막 등불', '바람의 맏이'];
   const used = new Set(S.heroes.filter(x => x.legend && x !== h).map(x => x.epithet));
   h.epithet = rng.pick(EP.filter(e => !used.has(e)).length ? EP.filter(e => !used.has(e)) : EP);
+  bindLegend(h, rng);
   log('myth', 3, `두 해가 한낮에 겹치고 세 달이 한꺼번에 떠오른 그해, ${R.n(n)}에서 ${J(R.h(h), '이')} 태어났다. 아이는 울지 않고 하늘을 보았다. 훗날 사람들은 그를 「${h.epithet}」${josa(h.epithet, '을') === '을' ? '이라' : '라'} 부르게 된다.`, { x: h.x, y: h.y });
   return h;
 }

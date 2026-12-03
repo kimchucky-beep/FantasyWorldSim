@@ -9,7 +9,7 @@ import { moralLabel, moralDetail, FACETS, moralScore, techContext, foodOf } from
 import { BOND } from './gods.js';
 import { heroAge } from './heroes.js';
 import { GOAL_NAMES, goalText } from './goals.js';
-import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE, DRAGON_ALIGN, dragonAlign, alignName } from './dragons.js';
+import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE, DRAGON_ALIGN, dragonAlign, alignName, BONDS } from './dragons.js';
 import { phaseName, moonAngle } from './sky.js';
 import { WAYS } from './withdraw.js';
 import { KINDS, sagaHTML } from './sagas.js';
@@ -19,6 +19,36 @@ import { KINDS as HKINDS, hordeKind, rankOf, alignText } from './hordes.js';
 import { downloadAge } from './export.js';
 import { heroPortrait, beastPortrait, itemPortrait, sitePortrait, immPortrait, creatorPortrait, skyPortrait, hordePortrait, dragonPortrait } from './portraits.js';
 import { emblemSVG } from './emblem.js';
+
+// 영웅이 이룬 주요 업적: 기록에 남은 것만 센다 (높은 공부터)
+function heroFeats(x) {
+  const S = G.S, out = [];
+  const dSlain = (S.dragons || []).filter(d => d.killer && d.killer.t === 'h' && d.killer.id === x.id);
+  const dHurt = (S.dragons || []).filter(d => !dSlain.includes(d) && (d.wounds || []).some(w => w.by && w.by.t === 'h' && w.by.id === x.id));
+  const sealed = S.imms.filter(i => i.sealedBy === 'h:' + x.id);
+  const iHurt = S.imms.filter(i => !sealed.includes(i) && (i.wounds || []).some(w => w.by === x.id));
+  const beasts = (S.beasts || []).filter(b => b.killer === x.id);
+  const hordes = (S.hordes || []).filter(w => w.slainBy === x.id);
+  const made = (S.items || []).filter(it => it.maker && it.maker.t === 'h' && it.maker.id === x.id);
+  const held = (S.items || []).filter(it => it.destroyed == null && it.holder.t === 'h' && it.holder.id === x.id);
+  const nm = (arr, f) => arr.slice(0, 6).map(f).join(', ') + (arr.length > 6 ? ` 외 ${arr.length - 6}` : '');
+  if (dSlain.length) out.push(`<b>드래곤을 베었다</b> — ${nm(dSlain, d => L('d', d.id, d.name) + ` <span class="muted">(${yr(d.died)})</span>`)}`);
+  if (sealed.length) out.push(`<b>불멸자를 봉인했다</b> — ${nm(sealed, i => L('i', i.id, i.name) + ` <span class="muted">(${yr(i.sealed)})</span>`)}`);
+  if (iHurt.length) out.push(`<b>불멸자에게 상처를 입혔다</b> — ${nm(iHurt, i => L('i', i.id, i.name))}`);
+  if (dHurt.length) out.push(`<b>드래곤에게 상처를 입혔다</b> — ${nm(dHurt, d => L('d', d.id, d.name))}`);
+  if (beasts.length) out.push(`괴수를 쓰러뜨렸다 — ${nm(beasts, b => L('b', b.id, b.name))}`);
+  if (hordes.length) out.push(`몬스터 무리를 쓸어버렸다 — ${nm(hordes, w => L('w', w.id, `${w.name} ${w.kind}`))}`);
+  else if (x.slew) out.push(`몬스터 무리를 ${x.slew}번 쓸어버렸다`);
+  if (x.conquests) out.push(`다른 나라의 도시를 ${x.conquests}번 빼앗았다`);
+  if (x.role === 'ruler' && S.nations[x.nation]) out.push(`${L('n', x.nation, natName(S.nations[x.nation]))}의 ${GOV[S.nations[x.nation].gov].ruler} 자리에 올랐다`);
+  if (x.darkLord != null) out.push(`<b style="color:#e07a6a">어둠의 군주가 되었다</b> — ${L('i', x.darkLord, S.imms[x.darkLord].name)}${josa(S.imms[x.darkLord].name, '을')} 섬긴다`);
+  if (x.demigod != null) out.push(`${L('i', x.demigod, S.imms[x.demigod].name)}의 피를 이었다`);
+  if (made.length) out.push(`보물을 만들었다 — ${nm(made, it => L('q', it.id, it.name))}`);
+  if (held.length) out.push(`보물을 지녔다 — ${nm(held, it => L('q', it.id, it.name))}`);
+  const dn = (x.pastGoals || []).filter(g => g.state === 'done').length + (x.goal && x.goal.state === 'done' ? 1 : 0);
+  if (dn) out.push(`맹세를 ${dn}번 이루었다`);
+  return out;
+}
 import { siteInfo, siteDesc } from './mysteries.js';
 import { immCharacter } from './immlore.js';
 import { adventureSeeds, rumorsNear, SEED_KINDS } from './adventure.js';
@@ -296,10 +326,10 @@ export function renderCodex() {
     case 'imms':
       {
         const worshipN = im => S.nations.filter(n => n.fallen == null && n.faith != null && S.faiths[n.faith].deity === im.id).length;
-        const line = (i, sub) => row('i:' + i.id, `${sub ? '<span class="muted">└ 권속</span> ' : ''}<b>${esc(i.name)}</b> <span class="muted">${esc(i.title || '')}</span>`, `${DOMAIN[i.domain].name} · ${stateWord(i)}${worshipN(i) ? ` · 섬기는 나라 ${worshipN(i)}` : ''}`, i.state === 'sealed' || i.state === 'slain');
+        const line = (i, sub) => row('i:' + i.id, `<span class="nm"><span>${sub ? '<span class="muted">└ 권속</span> ' : ''}<b>${esc(i.name)}</b></span>${i.title ? `<span class="muted ttl">${esc(i.title)}</span>` : ''}</span>`, `${DOMAIN[i.domain].name} · ${stateWord(i)}${worshipN(i) ? ` · 섬기는 나라 ${worshipN(i)}` : ''}`, i.state === 'sealed' || i.state === 'slain');
         const elders = S.imms.filter(i => i.tier === 0 && i.state !== 'waiting');
         const orphans = S.imms.filter(i => i.tier === 1 && i.state !== 'waiting' && (i.lord == null || S.imms[i.lord].tier !== 0) && !elders.some(e => e.id === i.creator));
-        h = row('o:0', `<b>${esc(S.creator.name)}</b> <span class="muted">${esc(S.creator.title)}</span>`, '태초의 신 · 관조')
+        h = row('o:0', `<span class="nm"><span><b>${esc(S.creator.name)}</b></span><span class="muted ttl">${esc(S.creator.title)}</span></span>`, '태초의 신 · 관조')
           + `<h3 class="muted">불멸자 ${elders.length} · 권속 ${S.imms.filter(i => i.tier === 1).length}</h3>`
           + elders.map(e => line(e, false) + S.imms.filter(x => x.tier === 1 && (x.lord === e.id || (x.lord == null && x.creator === e.id))).map(x => line(x, true)).join('')).join('')
           + (orphans.length ? `<h3 class="muted">주인을 떠난 권속</h3>` + orphans.map(x => line(x, true)).join('') : '')
@@ -329,7 +359,7 @@ export function renderCodex() {
       break;
     }
     case 'faiths':
-      h = (S.faiths || []).map(f => row('r:' + f.id, `<b>${esc(f.name)}</b> <span class="muted">${esc(f.meaning)}</span>`, `${esc(S.imms[f.deity].name)} · ${S.nations.filter(n => n.fallen == null && n.faith === f.id).length}개 나라`)).join('') || '<p class="muted">아직 신앙이 없습니다.</p>';
+      h = (S.faiths || []).map(f => row('r:' + f.id, `<b>${esc(f.name)}</b> <span class="muted">${esc(f.meaning)}</span>`, `${esc(f.deity != null ? S.imms[f.deity].name : S.creator.name + ' (창조주)')} · ${S.nations.filter(n => n.fallen == null && n.faith === f.id).length}개 나라`)).join('') || '<p class="muted">아직 신앙이 없습니다.</p>';
       break;
     case 'beasts':
       h = `<p class="muted">살아 있는 괴수 ${S.beasts.filter(b => b.alive).length} · 쓰러진 괴수 ${S.beasts.filter(b => !b.alive).length} · 도감 ${bestiaryCount()}종</p>` + S.beasts.slice().sort((a, b) => (!a.alive) - (!b.alive) || b.power - a.power).map(b => row('b:' + b.id, esc(b.name), b.alive ? (b.dormant ? '잠듦' : `습격 ${b.kills}번`) : '죽음', !b.alive)).join('') || '<p class="muted">괴수가 없습니다.</p>';
@@ -337,7 +367,7 @@ export function renderCodex() {
     case 'dragons': {
       const ds = S.dragons || [], live = ds.filter(d => d.alive);
       h = `<p class="muted">다른 세계에서 건너온 드래곤. 태초의 불멸자 수만큼 있으며, 저마다 한 불멸자의 정반대 속성을 지닙니다. ${DRAGON_LIFE.toLocaleString()}년을 살고, 하나가 죽으면 500년 뒤 같은 속성의 드래곤이 옵니다.<br>살아 있는 드래곤 ${live.length} (${['good', 'neutral', 'evil'].map(a => `<b style="color:${DRAGON_ALIGN[a].color}">${DRAGON_ALIGN[a].name}</b> ${live.filter(d => dragonAlign(d) === a).length}`).join(' · ')}) · 떠난 드래곤 ${ds.length - live.length} · 아직 오지 않은 자리 ${(S.dragonSlots || []).filter(s => s.cur == null).length}</p>`
-        + (ds.length ? ds.slice().sort((a, b) => (!a.alive) - (!b.alive) || dragonPower(b) - dragonPower(a)).map(d => { const k = DRAGON_KINDS[d.from]; return row('d:' + d.id, `<span style="color:${k.color}">🐉</span> <b>${esc(d.name)}</b> <span class="muted">${esc(d.title)}</span>`, `${k.name}의 드래곤 · <b style="color:${DRAGON_ALIGN[dragonAlign(d)].color}">${alignName(d)}</b> · ${d.alive ? `${dragonAge(d).toLocaleString()}살 · 힘 ${Math.round(dragonPower(d))}` : linkify(d.cause || '떠났다')}`, !d.alive); }).join('') : '<p class="muted">아직 드래곤이 오지 않았습니다.</p>');
+        + (ds.length ? ds.slice().sort((a, b) => (!a.alive) - (!b.alive) || dragonPower(b) - dragonPower(a)).map(d => { const k = DRAGON_KINDS[d.from]; return row('d:' + d.id, `<span class="nm"><span><span style="color:${k.color}">🐉</span> <b>${esc(d.name)}</b></span><span class="muted ttl">${esc(d.title)}</span></span>`, `${k.name}의 드래곤 · <b style="color:${DRAGON_ALIGN[dragonAlign(d)].color}">${alignName(d)}</b> · ${d.alive ? `${dragonAge(d).toLocaleString()}살 · 힘 ${Math.round(dragonPower(d))}` : linkify(d.cause || '떠났다')}`, !d.alive); }).join('') : '<p class="muted">아직 드래곤이 오지 않았습니다.</p>');
       break;
     }
     case 'hordes': {
@@ -468,7 +498,7 @@ export function inspect(ref, center) {
       <div class="kv"><span class="k">세움</span><span>${yr(n.founded)}${n.parent != null ? ` (${L('n', n.parent, natName(S.nations[n.parent]))}에서 갈라짐)` : ''}</span>${n.fallen != null ? `<span class="k">무너짐</span><span>${yr(n.fallen)}</span>` : ''}
       <span class="k">${GOV[n.gov].ruler}</span><span>${r ? L('h', r.id, heroName(r)) : '없음'}</span><span class="k">수도</span><span>${cap ? L('t', cap.id, cap.name) : '-'}</span>
       <span class="k">인구</span><span>${n0(n.pop)}명 · ${n.towns.length}개 정착지</span><span class="k">안정</span><span>${statBar(Math.round(n.stability * 10))}${n.hunger > 0.03 ? ` · <b style="color:#d9822b">굶주림 ${Math.round(Math.min(1, n.hunger) * 100)}%</b>` : ''}</span>
-      <span class="k">신앙</span><span>${n.faith != null ? L('r', n.faith, S.faiths[n.faith].name) + ` (${L('i', S.faiths[n.faith].deity, S.imms[S.faiths[n.faith].deity].name)})` : '없음'}</span>
+      <span class="k">신앙</span><span>${n.faith != null ? L('r', n.faith, S.faiths[n.faith].name) + ` (${S.faiths[n.faith].deity != null ? L('i', S.faiths[n.faith].deity, S.imms[S.faiths[n.faith].deity].name) : esc(S.creator.name) + ' · 창조주'})` : '없음'}</span>
       <span class="k">전쟁 중</span><span>${n.wars.map(x => L('n', x, natName(S.nations[x]))).join(', ') || '없음'}</span>
       <span class="k">동맹</span><span>${n.allies.map(x => L('n', x, natName(S.nations[x]))).join(', ') || '없음'}</span>
       <span class="k">기술 단계</span><span>${eraName(techTier(n))}</span>
@@ -507,6 +537,8 @@ export function inspect(ref, center) {
       <span class="k">성격</span><span>${x.traits.map(t2 => `<span class="tag">${t2}</span>`).join('')}</span>
       <span class="k">힘</span><span>${statBar(x.stats.str, sm)}</span><span class="k">지혜</span><span>${statBar(x.stats.wis, sm)}</span><span class="k">마력</span><span>${statBar(x.stats.mag, sm)}</span><span class="k">매력</span><span>${statBar(x.stats.cha, sm)}</span><span class="k">야망</span><span>${statBar(x.stats.amb, sm)}</span>
       <span class="k">마법</span><span>${x.spells.map(s => L('m', s, S.spells[s].name)).join(', ') || '없음'}</span><span class="k">명성</span><span>${Math.round(x.fame)}</span>
+      ${(() => { const fs = heroFeats(x); return fs.length ? `<span class="k">업적</span><span>${fs.join('<br>')}</span>` : ''; })()}
+      ${x.dragonBond ? `<span class="k">드래곤과의 인연</span><span><b>${BONDS[x.dragonBond.kind]}</b> — ${L('d', x.dragonBond.d, S.dragons[x.dragonBond.d].name)} <span class="muted">(${DRAGON_KINDS[S.dragons[x.dragonBond.d].from].name}의 드래곤${x.dragonBond.state === 'pending' ? ' · 아직 만나지 못했다' : x.dragonBond.met ? ' · ' + yr(x.dragonBond.met) : ''})</span></span>` : ''}
       ${x.goal ? `<span class="k">목적</span><span><b>${GOAL_NAMES[x.goal.kind]}</b> — ${linkify(goalText(x.goal))} <span class="muted">(${yr(x.goal.since)}부터 · ${{ open: '좇는 중', done: '이룸', lost: '남이 먼저 이룸', failed: '이루지 못함' }[x.goal.state]})</span></span>` : ''}
       ${(x.pastGoals || []).length > (x.goal && x.goal.state !== 'open' ? 1 : 0) ? `<span class="k">지난 맹세</span><span>${x.pastGoals.slice(0, x.goal && x.goal.state !== 'open' ? -1 : undefined).map(g => `${linkify(g.line.replace(/겠다는$/, '겠다'))} <span class="muted">(${{ done: '이룸', lost: '남이 먼저 이룸', failed: '이루지 못함' }[g.state]})</span>`).join('<br>')}</span>` : ''}
       ${x.legend ? `<span class="k">일행</span><span>${party.map(i => L('h', i, heroName(S.heroes[i])) + ` (${ROLES[S.heroes[i].role] || ''})`).join(', ') || '아직 없음'}</span>` : ''}
@@ -533,6 +565,7 @@ export function inspect(ref, center) {
       ${hoard.length ? `<span class="k">둥지의 보물</span><span>${hoard.map(it => L('q', it.id, it.name)).join(', ')}</span>` : ''}
       ${x.guardOf != null ? `<span class="k">수호하는 나라</span><span>${L('n', x.guardOf, natName(S.nations[x.guardOf]))}</span>` : ''}
       ${slaves.length ? `<span class="k">노예로 삼은 무리</span><span>${slaves.map(w => L('w', w.id, w.name + ' ' + w.kind)).join(', ')}</span>` : ''}
+      ${(() => { const bs = S.heroes.filter(y => y.dragonBond && y.dragonBond.d === x.id); return bs.length ? `<span class="k">얽힌 전설</span><span>${bs.map(y => `${L('h', y.id, heroName(y))} <span class="muted">(${BONDS[y.dragonBond.kind]}${y.dragonBond.state === 'pending' ? ', 아직 만나지 못함' : ''})</span>`).join('<br>')}</span>` : ''; })()}
       ${x.friends.length ? `<span class="k">벗</span><span>${x.friends.filter(i => S.heroes[i]).map(i => L('h', i, heroName(S.heroes[i]))).join(', ')}</span>` : ''}
       <span class="k">한 일</span><span>습격 ${x.raids}번 · 마법을 가르친 일 ${x.taught}번 · 보물을 준 일 ${x.gifts}번 · 사람 모습으로 마을을 찾은 일 ${x.disguises}번</span>
       ${x.killer ? `<span class="k">쓰러뜨린 이</span><span>${x.killer.t === 'h' ? L('h', x.killer.id, heroName(S.heroes[x.killer.id])) : x.killer.t === 'n' ? L('n', x.killer.id, natName(S.nations[x.killer.id])) : L('i', x.killer.id, S.imms[x.killer.id].name)}</span>` : ''}</div>
@@ -545,7 +578,7 @@ export function inspect(ref, center) {
     case 'x': { const s = S.sites[id]; const info = siteInfo(s); const effs = [info ? info.text : null, s.spells.length ? `가까이 사는 이들이 이곳에 새겨진 마법을 익힐 수 있다` : null, S.curses.some(c => c.active && c.kind === 'bless' && c.target.t === 'region' && c.target.id === s.region) ? '둘레의 땅이 축복을 받았다' : null, (S.items || []).some(it => it.destroyed == null && it.holder.t === 'site' && it.holder.id === s.id) ? '보물이 잠들어 있어, 영웅들이 찾아온다' : null, s.sanctum ? '시련을 넘은 영웅만이 불멸자를 만날 수 있다' : null].filter(Boolean); h = `<h2>${esc(s.name)}</h2><div class="sub">${esc(s.kind)}${s.meaning ? ' · 뜻: ' + esc(s.meaning) : ''}${s.mystery ? ' · 신비' : s.sanctum ? ' · 은거처' : ' · 성소'}</div><p>${esc(siteDesc(s))}</p>${effs.length ? `<h3>이곳의 힘</h3>${effs.map(e => `<p>· ${esc(e)}</p>`).join('')}` : ''}<div class="kv"><span class="k">세운 이</span><span>${s.imm != null ? L('i', s.imm, S.imms[s.imm].name) : L('o', 0, S.creator.name)}</span>${(S.items || []).filter(it => it.destroyed == null && it.holder.t === 'site' && it.holder.id === s.id).map(it => `<span class="k">잠든 보물</span><span>${L('q', it.id, it.name)}</span>`).join('')}<span class="k">마법</span><span>${s.spells.map(x => L('m', x, S.spells[x].name)).join(', ') || '없음'}</span><span class="k">곳</span><span>${linkPlace(s.region)}</span></div>`; at = s; break; }
     case 'c': { const c = S.curses[id]; const bl = c.kind === 'bless'; h = `<h2>${esc(c.name)}</h2><div class="sub">${bl ? '축복' : '저주'} · 힘 ${'◆'.repeat(c.power || 3)}${c.power >= 3 ? ' (불멸자의 말 — 말한 이가 사라져도 남는다)' : c.power === 2 ? ' (깊은 힘)' : ' (필멸자의 말 — 말한 이와 함께 사라진다)'} · ${c.active ? '아직 살아 있다' : (bl ? '사라졌다 · ' : '풀렸다 · ') + yr(c.lifted)}</div><p>「${linkify(c.text)}」</p><div class="kv"><span class="k">말한 이</span><span>${c.caster.t === 'i' ? L('i', c.caster.id, S.imms[c.caster.id].name) : c.caster.t === 'o' ? L('o', 0, S.creator.name) : c.caster.t === 'h' ? L('h', c.caster.id, heroName(S.heroes[c.caster.id])) : '-'}</span><span class="k">걸린 해</span><span>${yr(c.year)}</span>${c.years ? `<span class="k">기한</span><span>${c.years}년</span>` : ''}</div>`; if (c.target.t === 'region') at = P.regions[c.target.id]; break; }
     case 'p': { const p = S.props[id]; h = `<h2>예언</h2><div class="sub">${p.fulfilled != null ? '이루어짐 · ' + yr(p.fulfilled) : p.failed != null ? '빗나감 · ' + yr(p.failed) : '기다리는 중'}</div><p>「${linkify(p.text)}」</p><div class="kv"><span class="k">말한 이</span><span>${p.speaker.t === 'i' ? L('i', p.speaker.id, S.imms[p.speaker.id].name) : L('h', p.speaker.id, heroName(S.heroes[p.speaker.id]))}</span><span class="k">말한 해</span><span>${yr(p.year)}</span>${p.data.child != null ? `<span class="k">예언의 아이</span><span>${L('h', p.data.child, heroName(S.heroes[p.data.child]))}</span>` : ''}</div>`; break; }
-    case 'r': { const f = S.faiths[id], im = S.imms[f.deity]; h = `<h2>${esc(f.name)}</h2><div class="sub">뜻: ${esc(f.meaning)} · ${L('i', im.id, im.name)}${josaI(im.name)} 섬긴다</div><div class="kv"><span class="k">생김</span><span>${yr(f.founded)} · ${L('n', f.nation, natName(S.nations[f.nation]))}</span>${f.parent != null ? `<span class="k">갈라져 나옴</span><span>${L('r', f.parent, S.faiths[f.parent].name)}</span>` : ''}<span class="k">믿는 나라</span><span>${S.nations.filter(n => n.fallen == null && n.faith === f.id).slice(0, 30).map(n => L('n', n.id, natName(n))).join(', ') || '없음'}</span></div><h3>교리</h3>${doctrineText(f).map(p => `<p>${esc(p)}</p>`).join('')}<h3>가르침의 성향</h3>${moralHtml(f.tenets)}`; break; }
+    case 'r': { const f = S.faiths[id], im = f.deity != null ? S.imms[f.deity] : null; h = `<h2>${esc(f.name)}</h2><div class="sub">뜻: ${esc(f.meaning)} · ${im ? L('i', im.id, im.name) + josaI(im.name) : `세상을 지은 이 ${esc(S.creator.name)}${josaI(S.creator.name)}`} 섬긴다</div><div class="kv"><span class="k">생김</span><span>${yr(f.founded)} · ${L('n', f.nation, natName(S.nations[f.nation]))}</span>${f.parent != null ? `<span class="k">갈라져 나옴</span><span>${L('r', f.parent, S.faiths[f.parent].name)}</span>` : ''}<span class="k">믿는 나라</span><span>${S.nations.filter(n => n.fallen == null && n.faith === f.id).slice(0, 30).map(n => L('n', n.id, natName(n))).join(', ') || '없음'}</span></div><h3>교리</h3>${doctrineText(f).map(p => `<p>${esc(p)}</p>`).join('')}<h3>가르침의 성향</h3>${moralHtml(f.tenets)}`; break; }
     case 'f': { const f = P.features[id]; h = `<h2>${esc(featLabel(id))}</h2><div class="sub">${SUFFIX[f.type]}</div><h3>이 땅을 부르는 이름들</h3>${namesTable(S.fnames[id] || [])}`; at = f; break; }
     case 'k': { const b = [...S.sky.suns, ...S.sky.moons].find(x => x.key === id); h = `<h2>${esc(skyName(id))}</h2><div class="sub">${esc(b.desc)}</div><h3>이름들</h3>${namesTable(S.skyNames[id] || [])}`; break; }
     case 'g': return inspectRegion(id, center);
