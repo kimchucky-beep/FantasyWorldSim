@@ -94,7 +94,7 @@ function arrive(slot, rng) {
     const sp = { id: S.spells.length, name: nm, native: makeWord(L, rng, 3), effect: eff, power: rng.int(4, 5), creator: { t: 'd', id: d.id }, dragon: true, year: S.year, site: null, knownBy: [], firstLearned: null };
     S.spells.push(sp); d.spells.push(sp.id);
   }
-  log('god', 3, `하늘이 찢어지는 소리와 함께, 다른 세계에서 ${kind.name}의 드래곤 ${J(R.d(d), '이')} 건너와 ${placeOf(r.id)}에 내려앉았다. 사람들은 그를 「${d.title}」${josa(d.title, '이라')} 불렀다. 그 비늘은 ${kind.scales}이었고, 숨결은 ${kind.breath}이었다.${im ? ` 그 힘은 마치 ${R.i(im)}의 ${DOMAIN[im.domain].name}을 거꾸로 비춘 듯했다.` : ''}`, locR(r.id));
+  log('god', 3, `하늘이 찢어지는 소리와 함께, 다른 세계에서 ${kind.name}의 드래곤 ${J(R.d(d), '이')} 건너와 ${placeOf(r.id)}에 내려앉았다. 사람들은 그를 「${d.title}」${josa(d.title, '이라')} 불렀다. 그 비늘은 ${kind.scales}${josa(kind.scales, '이었')}고, 숨결은 ${kind.breath}${josa(kind.breath, '이었')}다.${im ? ` 그 힘은 마치 ${R.i(im)}의 ${DOMAIN[im.domain].name}을 거꾸로 비춘 듯했다.` : ''}`, locR(r.id));
   const it = makeItem({ t: 'd', id: d.id }, rng, { t: 'd', id: d.id }, '자기 세계에서 가져온');
   d.item = it.id;
   return d;
@@ -211,7 +211,7 @@ function disguise(d, rng) {
   d.disguises++;
   const what = isEvil(d) ? rng.pick(['왕의 보물고가 어디인지 묻고는', '시장의 금붙이를 오래 들여다보고는', '성벽의 높이를 재듯 바라보고는'])
     : rng.pick(['아이들에게 먼 세계의 옛이야기를 들려주고는', '병든 노인의 머리맡에 앉았다가', '대장간에서 밤새 말없이 불을 바라보고는', '술집에서 노래 한 곡을 듣고는']);
-  log('god', 1, `${R.t(t)}에 ${sp.name} 모습의 낯선 나그네가 찾아왔다. 그는 ${what} 홀연히 떠났다. 그가 ${R.d(d)}${josa(d.name, '이라')}는 것은 아무도 몰랐다.`, { x: t.x, y: t.y });
+  log('god', 1, `${R.t(t)}에 ${R.s(sp)} 모습의 낯선 나그네가 찾아왔다. 그는 ${what} 홀연히 떠났다. 그가 ${R.d(d)}${josa(d.name, '이라')}는 것은 아무도 몰랐다.`, { x: t.x, y: t.y });
   if (isEvil(d)) d.mark = t.id;
   else if (rng.chance(0.15)) castBless('bounty', { t: 'd', id: d.id }, { t: 'region', id: t.region }, rng, '나그네의 모습으로 머물다 떠나며');
 }

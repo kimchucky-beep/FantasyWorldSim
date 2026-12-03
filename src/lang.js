@@ -28,6 +28,7 @@ export function josa(word, t) {
     case '이라': return f ? '이라' : '라';
     case '아': return f ? '아' : '야';
     case '이다': return f ? '이다' : '다';
+    case '이었': return f ? '이었' : '였';
     default: return t;
   }
 }
