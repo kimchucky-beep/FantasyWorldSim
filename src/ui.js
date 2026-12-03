@@ -9,7 +9,7 @@ import { moralLabel, moralDetail, FACETS, moralScore, techContext, foodOf } from
 import { BOND } from './gods.js';
 import { heroAge } from './heroes.js';
 import { GOAL_NAMES, goalText } from './goals.js';
-import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE } from './dragons.js';
+import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE, DRAGON_ALIGN, dragonAlign, alignName } from './dragons.js';
 import { phaseName, moonAngle } from './sky.js';
 import { WAYS } from './withdraw.js';
 import { KINDS, sagaHTML } from './sagas.js';
@@ -336,8 +336,8 @@ export function renderCodex() {
       break;
     case 'dragons': {
       const ds = S.dragons || [], live = ds.filter(d => d.alive);
-      h = `<p class="muted">다른 세계에서 건너온 드래곤. 태초의 불멸자 수만큼 있으며, 저마다 한 불멸자의 정반대 속성을 지닙니다. ${DRAGON_LIFE.toLocaleString()}년을 살고, 하나가 죽으면 500년 뒤 같은 속성의 드래곤이 옵니다.<br>살아 있는 드래곤 ${live.length} · 떠난 드래곤 ${ds.length - live.length} · 아직 오지 않은 자리 ${(S.dragonSlots || []).filter(s => s.cur == null).length}</p>`
-        + (ds.length ? ds.slice().sort((a, b) => (!a.alive) - (!b.alive) || dragonPower(b) - dragonPower(a)).map(d => { const k = DRAGON_KINDS[d.from]; return row('d:' + d.id, `<span style="color:${k.color}">🐉</span> <b>${esc(d.name)}</b> <span class="muted">${esc(d.title)}</span>`, `${k.name}의 드래곤 · ${d.moral < -0.3 ? '사악함' : d.moral > 0.3 ? '선함' : '제 길을 감'} · ${d.alive ? `${dragonAge(d).toLocaleString()}살 · 힘 ${Math.round(dragonPower(d))}` : linkify(d.cause || '떠났다')}`, !d.alive); }).join('') : '<p class="muted">아직 드래곤이 오지 않았습니다.</p>');
+      h = `<p class="muted">다른 세계에서 건너온 드래곤. 태초의 불멸자 수만큼 있으며, 저마다 한 불멸자의 정반대 속성을 지닙니다. ${DRAGON_LIFE.toLocaleString()}년을 살고, 하나가 죽으면 500년 뒤 같은 속성의 드래곤이 옵니다.<br>살아 있는 드래곤 ${live.length} (${['good', 'neutral', 'evil'].map(a => `<b style="color:${DRAGON_ALIGN[a].color}">${DRAGON_ALIGN[a].name}</b> ${live.filter(d => dragonAlign(d) === a).length}`).join(' · ')}) · 떠난 드래곤 ${ds.length - live.length} · 아직 오지 않은 자리 ${(S.dragonSlots || []).filter(s => s.cur == null).length}</p>`
+        + (ds.length ? ds.slice().sort((a, b) => (!a.alive) - (!b.alive) || dragonPower(b) - dragonPower(a)).map(d => { const k = DRAGON_KINDS[d.from]; return row('d:' + d.id, `<span style="color:${k.color}">🐉</span> <b>${esc(d.name)}</b> <span class="muted">${esc(d.title)}</span>`, `${k.name}의 드래곤 · <b style="color:${DRAGON_ALIGN[dragonAlign(d)].color}">${alignName(d)}</b> · ${d.alive ? `${dragonAge(d).toLocaleString()}살 · 힘 ${Math.round(dragonPower(d))}` : linkify(d.cause || '떠났다')}`, !d.alive); }).join('') : '<p class="muted">아직 드래곤이 오지 않았습니다.</p>');
       break;
     }
     case 'hordes': {
@@ -409,6 +409,12 @@ function moralHtml(m) {
     return `<div class="mbar"><span>${nn}</span><span class="bar"><i style="left:${left}%;width:${w}%;background:${v >= 0 ? '#6fa8ff' : '#ff6b5b'}"></i></span><span class="r">${p}</span></div>`;
   }).join('');
 }
+// 드래곤의 선악: 선함·중립·악함 셋 중 하나, 가운데를 기준으로 정도를 함께 보인다
+const alignBar = d => {
+  const A = DRAGON_ALIGN[dragonAlign(d)], v = Math.max(-1, Math.min(1, d.moral));
+  const left = v < 0 ? 50 + v * 50 : 50, w = Math.abs(v) * 50;
+  return `<span class="bar mb1"><i style="left:${left}%;width:${w}%;background:${A.color}"></i></span> <b style="color:${A.color}">${A.name}</b> <span class="muted">(${v.toFixed(2)})</span>`;
+};
 const statBar = (v, max = 10) => `<span class="bar"><i style="left:0;width:${v / max * 100}%;background:var(--gold)"></i></span> ${v}`;
 
 // 이야기꾼이 남긴 묘사
@@ -519,7 +525,7 @@ export function inspect(ref, center) {
       <p>${esc(k.look)}. 숨결은 ${esc(k.breath)}.</p>
       <div class="kv"><span class="k">왔을 때</span><span>${yr(x.arrived)}</span><span class="k">나이</span><span>${x.alive ? dragonAge(x).toLocaleString() + '살' : `${dragonAge(x).toLocaleString()}살에 ${linkify(x.cause || '')}`} <span class="muted">(수명 ${DRAGON_LIFE.toLocaleString()}년)</span></span>
       <span class="k">힘</span><span>${statBar(Math.round(dragonPower(x)), 80)}</span>
-      <span class="k">마음</span><span>${x.moral < -0.3 ? '사악하다' : x.moral > 0.3 ? '선하다' : '제 길을 간다'} <span class="muted">(${x.moral.toFixed(2)})</span></span>
+      <span class="k">선악</span><span>${alignBar(x)}</span>
       <span class="k">거꾸로 비춘 불멸자</span><span>${im ? L('i', im.id, im.name) + ` <span class="muted">(${DOMAIN[im.domain].name} ↔ ${k.name})</span>` : '없음'}</span>
       <span class="k">둥지</span><span>${linkPlace(x.lair)} <span class="muted">· 둘레를 제 영역으로 삼는다</span></span>
       <span class="k">쌓아 둔 금</span><span>${Math.round(x.gold).toLocaleString()}</span>

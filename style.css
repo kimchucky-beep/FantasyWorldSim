@@ -82,6 +82,7 @@ a.ref:hover { color: #fff3c8; }
 .bar { display: inline-block; height: 7px; background: #2b3444; border-radius: 4px; width: 120px; position: relative; vertical-align: middle; }
 .bar i { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
 .mbar { display: grid; grid-template-columns: 70px 140px 70px; gap: 4px; align-items: center; font-size: 11px; color: var(--muted); }
+.bar.mb1::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: #556; }
 .mbar .bar { width: 140px; } .mbar .r { text-align: right; } .mbar .bar::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: #556; }
 .row-item { padding: 5px 2px; border-bottom: 1px solid #222a37; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
 .row-item:hover { background: #1b2230; }

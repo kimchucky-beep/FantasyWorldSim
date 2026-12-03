@@ -5,7 +5,7 @@ import { featName, natName, heroName, townName } from './chron.js';
 import { wrapDx } from './civ.js';
 import { holderLoc } from './treasure.js';
 import { beastImage } from './portraits.js';
-import { DRAGON_KINDS } from './dragons.js';
+import { DRAGON_KINDS, dragonAlign } from './dragons.js';
 
 export const LAYERS = { terrain: '지형', politics: '정치', species: '종족', faith: '신앙', moral: '선악', temp: '기온', precip: '강수', life: '생물', mystic: '신비', treasure: '보물' };
 
@@ -518,10 +518,10 @@ export class MapView {
     for (const dg of S.dragons || []) {
       if (!dg.alive) continue;
       const col = DRAGON_KINDS[dg.from]?.color || '#d0b060';
-      const evil = dg.moral < -0.3;
+      const al = dragonAlign(dg), evil = al === 'evil';
       this.each(dg.x, dg.y, (sx, sy) => {
         const rr = 30 * (W / 1024) * v.scale / dpr;
-        ctx.strokeStyle = evil ? 'rgba(224,80,60,0.5)' : 'rgba(120,200,230,0.42)';
+        ctx.strokeStyle = al === 'evil' ? 'rgba(255,107,91,0.5)' : al === 'good' ? 'rgba(111,168,255,0.45)' : 'rgba(201,185,138,0.42)';
         ctx.lineWidth = 1.2 * dpr; ctx.setLineDash([5 * dpr, 5 * dpr]);
         ctx.beginPath(); ctx.arc(sx, sy, rr, 0, 7); ctx.stroke(); ctx.setLineDash([]);
         dragonMark(ctx, sx, sy, Math.max(7, Math.min(26, v.scale / dpr * 1.1)) * dpr, col, evil);

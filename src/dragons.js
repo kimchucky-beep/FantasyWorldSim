@@ -47,6 +47,10 @@ export const aliveDragons = () => dragons().filter(d => d.alive);
 export const dragonAge = d => G.S.year - d.born;
 export const isEvil = d => d.moral < -0.3;
 export const isGood = d => d.moral > 0.3;
+// 드래곤의 선악은 선함·중립·악함 셋 중 하나다. 정도는 moral(-1~1)이 말해 준다
+export const DRAGON_ALIGN = { good: { name: '선함', color: '#6fa8ff' }, neutral: { name: '중립', color: '#c9b98a' }, evil: { name: '악함', color: '#ff6b5b' } };
+export const dragonAlign = d => isEvil(d) ? 'evil' : isGood(d) ? 'good' : 'neutral';
+export const alignName = d => DRAGON_ALIGN[dragonAlign(d)].name;
 // 힘: 나이 들수록 조금 자라고(최대 +8), 회복할 수 없는 상처마다 4씩 깎인다
 export const dragonPower = d => d.power0 + Math.min(8, dragonAge(d) / 625) - (d.wounds || []).length * 4;
 const dist = (a, b) => Math.hypot(wrapDx(a.x - b.x), a.y - b.y);

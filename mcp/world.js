@@ -22,7 +22,7 @@ import { CRAFT } from '../src/storycraft.js';
 import { nationOrder, NATION_ORDERS } from '../src/civ.js';
 import { heroOrder, HERO_ORDERS } from '../src/heroes.js';
 import { GOAL_NAMES, goalText } from '../src/goals.js';
-import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE } from '../src/dragons.js';
+import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE, alignName } from '../src/dragons.js';
 
 export const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const CURRENT = path.join(ROOT, 'worlds', 'current.json');
@@ -183,7 +183,7 @@ export function list(kind, { alive = false, limit = 50, query = '' } = {}) {
     case 'curse': out = S.curses.filter(c => (!alive || c.active) && has(c.name)).map(c => ({ ref: 'c:' + c.id, name: c.name, kind: c.kind === 'bless' ? '축복' : '저주', active: c.active, text: plain(c.text) })); break;
     case 'prophecy': out = S.props.map(p => ({ ref: 'p:' + p.id, text: plain(p.text), state: p.fulfilled != null ? '이루어짐' : p.failed != null ? '빗나감' : '기다림', year: Y(p.year) })); break;
     case 'faith': out = (S.faiths || []).filter(f => has(f.name)).map(f => ({ ref: 'r:' + f.id, name: f.name, meaning: f.meaning, deity: S.imms[f.deity].name })); break;
-    case 'dragon': out = (S.dragons || []).filter(d => (!alive || d.alive) && has(d.name)).sort((a, b) => (!a.alive) - (!b.alive) || dragonPower(b) - dragonPower(a)).map(d => ({ ref: 'd:' + d.id, name: d.name, title: d.title, kind: DRAGON_KINDS[d.from].name + '의 드래곤', opposite: S.imms[d.opp] ? `${S.imms[d.opp].name}(${DOMAIN[S.imms[d.opp].domain].name})의 정반대` : null, age: dragonAge(d), power: Math.round(dragonPower(d)), alignment: d.moral < -0.3 ? '사악함' : d.moral > 0.3 ? '선함' : '제 길을 감', alive: d.alive, cause: d.alive ? null : plain(d.cause || ''), raids: d.raids, where: plain(placeOf(d.lair)) })); break;
+    case 'dragon': out = (S.dragons || []).filter(d => (!alive || d.alive) && has(d.name)).sort((a, b) => (!a.alive) - (!b.alive) || dragonPower(b) - dragonPower(a)).map(d => ({ ref: 'd:' + d.id, name: d.name, title: d.title, kind: DRAGON_KINDS[d.from].name + '의 드래곤', opposite: S.imms[d.opp] ? `${S.imms[d.opp].name}(${DOMAIN[S.imms[d.opp].domain].name})의 정반대` : null, age: dragonAge(d), power: Math.round(dragonPower(d)), alignment: alignName(d), moral: +d.moral.toFixed(2), alive: d.alive, cause: d.alive ? null : plain(d.cause || ''), raids: d.raids, where: plain(placeOf(d.lair)) })); break;
     case 'age': out = (S.ages || []).map((a, i) => ({ index: i, name: a.name, from: Y(a.start), to: a.end != null ? Y(a.end) : '지금', why: plain(a.why) })); break;
     case 'saga': out = (S.sagas || []).map(s => ({ id: s.id, title: s.title, subtitle: s.subtitle, refs: s.refs })); break;
     default: throw new Error('모르는 종류: ' + kind);
@@ -240,7 +240,7 @@ export function get(ref, { timeline = 60 } = {}) {
         opposite: im ? { immortal: link('i:' + im.id), domain: DOMAIN[im.domain].name } : null,
         look: k.look, breath: k.breath, arrived: Y(x.arrived), age: dragonAge(x), lifespan: DRAGON_LIFE, alive: x.alive, died: Y(x.died), cause: x.cause ? plain(x.cause) : null,
         killedBy: x.killer ? link((x.killer.t === 'h' ? 'h:' : x.killer.t === 'n' ? 'n:' : 'i:') + x.killer.id) : null,
-        power: Math.round(dragonPower(x)), alignment: x.moral < -0.3 ? '사악함' : x.moral > 0.3 ? '선함' : '제 길을 감',
+        power: Math.round(dragonPower(x)), alignment: alignName(x), moral: +x.moral.toFixed(2),
         lair: plain(placeOf(x.lair)), territory: '둥지에서 30 남짓한 거리의 땅을 제 영역으로 삼는다', gold: Math.round(x.gold),
         dragonSpells: x.spells.map(i => ({ ...link('m:' + i), effect: EFFECTS[S.spells[i].effect], note: '드래곤에게서만 배울 수 있는 마법' })),
         hoard: (S.items || []).filter(it => it.destroyed == null && it.holder.t === 'd' && it.holder.id === x.id).map(it => link('q:' + it.id)),
