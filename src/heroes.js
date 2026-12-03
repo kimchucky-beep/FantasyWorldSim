@@ -14,6 +14,7 @@ import { heroItemDuel, onHeroGone, treasureTargets, itemRegion, seekTreasure, na
 import { servantAid, onDarkLordDeath } from './servants.js';
 import { makeMonster, miscastMonster } from './monsters.js';
 import { legendsYear, legendAim, partyPower, fallInstead, legendSpared, onLegendGone, partyOf } from './legends.js';
+import { goalsYear, goalAim, onSlain, onGoalDeath } from './goals.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const rulerTitle = n => GOV[n.gov].ruler;
@@ -62,6 +63,8 @@ export function heroDies(h, cause) {
   const imp = h.fame >= 4 || h.destiny ? 3 : isRuler && GOV[n.gov].rank >= 2 ? 2 : h.fame >= 2 || isRuler ? 1 : 0;
   if (imp > 0 || isRuler) log('hero', Math.max(1, imp), `${isRuler ? `${R.n(n)}의 ${rulerTitle(n)} ` : ''}${J(R.h(h), '이')} ${cause}. ${heroAge(h)}살이었다.`, { x: h.x, y: h.y });
   if (h.destiny && h.destiny.prop != null) { const p = S.props[h.destiny.prop]; if (p.fulfilled == null && p.failed == null) fail(p, `예언의 아이 ${J(R.h(h), '은')} 뜻을 이루지 못하고 죽었다.`); }
+  onGoalDeath(h);
+  onSlain(h);
   onLegendGone(h);
   onHeroGone(h, far);
   onDarkLordDeath(h);
@@ -120,10 +123,62 @@ export function heroesYear(rng) {
     for (const sid of n.spells) if (rng.chance(h.stats.mag / 12)) h.spells.push(sid);
     log('hero', 1, `${R.n(n)}에서 ${ROLES[role]} ${J(R.h(h), '이')} 이름을 알리기 시작했다.`, { x: h.x, y: h.y });
   }
-  for (const h of S.heroes) if (h.alive && !h.unit && !h.ctrl && h.role !== 'ruler' && h.companionOf == null && heroAge(h) >= h.adult && rng.chance(h.legend ? 0.45 : 0.15)) h.legend ? legendQuest(h, rng) : chooseQuest(h, rng);
+  goalsYear(rng);
+  for (const h of S.heroes) if (h.alive && !h.unit && !h.ctrl && h.role !== 'ruler' && h.companionOf == null && heroAge(h) >= h.adult && rng.chance(h.legend ? 0.45 : 0.15)) {
+    if (h.goal?.state === 'open' && rng.chance(0.55) && goalQuest(h, rng)) continue;
+    h.legend ? legendQuest(h, rng) : chooseQuest(h, rng);
+  }
   for (const h of S.heroes) if (h.alive && h.role === 'ruler' && !h.unit) rulerAct(h, rng);
   legendsYear(rng);
   beastsYear(rng);
+}
+
+// 목적을 좇는다: 길을 떠났거나 무언가를 했으면 true
+function goalQuest(h, rng) {
+  const a = goalAim(h, rng); if (!a) return false;
+  const before = G.S.chron.length;
+  if (a.q === 'horde') {
+    const w = G.S.hordes?.[a.target]; if (!w || w.gone != null) return false;
+    if (sendHero(h, w.region, { kind: 'horde', horde: w.id }, 3, 80)) log('hero', 2, `${J(R.h(h), '이')} ${R.w(w)}${/무리$/.test(w.kind) ? '' : ' 무리'}를 치러 길을 떠났다.`, { x: h.x, y: h.y });
+  } else if (a.q === 'seal') questSeal(h, a.target, rng);
+  else chooseQuest(h, rng, a.q, a.target ?? null);
+  return !!h.unit || G.S.chron.length > before;
+}
+
+// 불멸자를 봉인하러 간다. target: 'i:3' (불멸자·권속) 또는 'h:5' (왕좌를 쥔 타락한 불멸자)
+function sealTarget(ref) {
+  const S = G.S, [t, id] = [ref[0], +ref.slice(2)];
+  if (t === 'h') { const dl = S.heroes[id]; if (!dl || !dl.alive || dl.darkLord == null) return null; const tw = S.towns[S.nations[dl.nation]?.capital]; return { im: S.imms[dl.darkLord], dl, region: tw ? tw.region : G.P.regionOf[Math.floor(dl.y) * G.P.W + Math.floor(dl.x)] }; }
+  const im = S.imms[id]; if (!im || ['sealed', 'slain', 'waiting'].includes(im.state)) return null;
+  if (im.hero != null && S.heroes[im.hero]?.alive) return sealTarget('h:' + im.hero);
+  const region = im.state === 'withdrawn' && im.sanctum ? im.sanctum.region : im.beast != null && S.beasts[im.beast]?.alive ? S.beasts[im.beast].region : im.home;
+  return region == null ? null : { im, dl: null, region };
+}
+function questSeal(h, ref, rng) {
+  const T = sealTarget(ref); if (!T) return;
+  if (!sendHero(h, T.region, { kind: 'seal', imm: T.im.id, dl: T.dl ? T.dl.id : null }, 30, 70)) return;
+  log('hero', 2, `${J(R.h(h), '이')} 불멸자 ${J(R.i(T.im), '을')} 봉인하러 ${placeOf(T.region)}${josa('곳', '로')} 길을 떠났다.`.replace('곳로', '로'), { x: h.x, y: h.y });
+}
+// 필멸자가 불멸자를 묶으려 한다. 이루면 그 불멸자가 건 저주도 힘을 잃는다
+function sealResolve(h, q, rng) {
+  const S = G.S, im = S.imms[q.imm];
+  if (!im || ['sealed', 'slain'].includes(im.state)) { log('hero', 1, `${J(R.h(h), '이')} 이르렀을 때 ${J(R.i(im), '은')} 이미 그곳에 없었다.`, { x: h.x, y: h.y }); return; }
+  const dl = q.dl != null ? S.heroes[q.dl] : null;
+  const ward = h.spells.filter(id => S.spells[id].effect === 'ward').length;
+  let p = 0.04 + (h.stats.mag + h.stats.wis) * 0.012 + ward * 0.1 + (h.legend ? 0.22 : 0) + partyPower(h, 'lift') + heroItemDuel(h) * 0.01 + (im.state === 'fallen' ? 0.12 : 0) + (im.tier === 1 ? 0.06 : 0) - (im.wounds ? 0 : 0.03);
+  if (servantAid(h, rng, 'lift')) p += 0.2;
+  if (rng.chance(clamp(p, 0.02, 0.6))) {
+    const first = !S.firsts.mortalSeal; S.firsts.mortalSeal = S.firsts.mortalSeal || S.year;
+    im.state = 'sealed'; im.sealed = S.year; im.sealedBy = 'h:' + h.id; im.aid = null;
+    h.fame += 8; h.epithet = h.epithet || '불멸자를 묶은 자';
+    log('god', 3, `${J(R.h(h), '이')} ${placeOf(G.P.regionOf[Math.floor(h.y) * G.P.W + Math.floor(h.x) % G.P.W])}에서 불멸자 ${J(R.i(im), '을')} 봉인했다.${first ? ' 필멸자의 손이 불멸자를 묶은 것은 세상이 생긴 뒤 처음이었다.' : ''} 사람들은 그를 「${h.epithet}」${josa(h.epithet, '이라')} 불렀다.`, { x: h.x, y: h.y });
+    if (dl && dl.alive) heroDies(dl, `${R.h(h)}의 손에 봉인되었다`);
+    if (im.beast != null && S.beasts[im.beast]?.alive) { const b = S.beasts[im.beast]; b.alive = false; b.died = S.year; b.killer = h.id; }
+    for (const c of S.curses) if (c.active && c.caster.t === 'i' && c.caster.id === im.id) liftCurse(c, 'h:' + h.id, `${josa(c.name, '은')} 그것을 건 이가 봉인되자 힘을 잃었다.`);
+    return;
+  }
+  if (rng.chance(0.5)) { const how = rng.pick(['돌이 되었다', '재가 되어 흩어졌다', '그림자에 삼켜져 사라졌다']); if (!fallInstead(h, `${R.i(im)}에게 맞서다 ${how}`, rng, heroDies)) heroDies(h, `${R.i(im)}에게 맞서다 ${how}`); }
+  else log('hero', 2, `${J(R.h(h), '은')} ${J(R.i(im), '을')} 묶으려 했으나 봉인의 말이 닿지 않았다. 그는 상처를 안고 물러났다.`, { x: h.x, y: h.y });
 }
 
 // 전설의 영웅은 가장 큰 위협부터 노린다
@@ -430,6 +485,7 @@ function resolve(h, u, rng) {
       break;
     }
     case 'horde': { if (G.hooks.heroAssault) G.hooks.heroAssault(h, q.horde, rng); break; }
+    case 'seal': sealResolve(h, q, rng); break;
     case 'travel':
     case 'explore': {
       if (q.kind === 'travel' && q.label) log('hero', 2, `${J(R.h(h), '이')} ${q.label}에 이르렀다.`, { x: h.x, y: h.y });
@@ -569,7 +625,7 @@ function beastsYear(rng) {
 function raid(b, t, rng) {
   const S = G.S;
   if (!t || t.ruined != null) return;
-  b.region = t.region;
+  b.region = t.region; b.lastRaid = { n: t.nation, y: S.year };
   const def = t.pop * 0.01 * (1 + 0.15 * spellPow(S.nations[t.nation], 'ward')) * (t.walls ? 1.5 : 1) * nationItemMods(S.nations[t.nation]).monster;
   if (def > b.power * 3 && rng.chance(0.15)) {
     b.alive = false; b.died = S.year;
@@ -616,7 +672,7 @@ export { heroDeed };
 
 // ── AI(또는 놀이하는 이)가 영웅에게 길을 정해 준다. 결과는 세계의 규칙대로 정해진다 ──
 const plainText = t => String(t).replace(/\{\{\w:[\w]+\|([^}]*)\}\}/g, '$1');
-export const HERO_ORDERS = { travel: '정한 곳으로 길 떠나기 (target g:지역 번호)', horde: '몬스터 무리 치기 (target w:무리)', hunt: '괴수 사냥 (target b:괴수)', pilgrim: '불멸자를 찾아감 (target i:불멸자)', treasure: '보물 찾기 (target q:보물)', learn: '마법을 배우러 감', explore: '먼 땅 탐험', liftcurse: '저주 풀기 (target c:저주, 없으면 나라에 걸린 것)', found: '새 나라를 세우러 떠남', usurp: '왕좌를 노림', invent: '새 마법 만들기', curse: '적국에 저주', bless: '축복 내리기', prophesy: '예언', hermit: '은자를 찾아감', withdraw: '세상을 떠나 숨어 삶' };
+export const HERO_ORDERS = { travel: '정한 곳으로 길 떠나기 (target g:지역 번호)', horde: '몬스터 무리 치기 (target w:무리)', hunt: '괴수 사냥 (target b:괴수)', pilgrim: '불멸자를 찾아감 (target i:불멸자)', treasure: '보물 찾기 (target q:보물)', learn: '마법을 배우러 감', explore: '먼 땅 탐험', liftcurse: '저주 풀기 (target c:저주, 없으면 나라에 걸린 것)', found: '새 나라를 세우러 떠남', usurp: '왕좌를 노림', invent: '새 마법 만들기', curse: '적국에 저주', bless: '축복 내리기', prophesy: '예언', hermit: '은자를 찾아감', seal: '불멸자 봉인 (target i:불멸자 또는 h:타락한 불멸자)', withdraw: '세상을 떠나 숨어 삶' };
 export function heroOrder(h, kind, target, rng) {
   if (!h.alive) return '이미 세상에 없다';
   if (h.unit) return '이미 길 위에 있다. 돌아온 뒤 다시 명하라';
@@ -632,6 +688,11 @@ export function heroOrder(h, kind, target, rng) {
     const ok = sendHero(h, w.region, { kind: 'horde', horde: w.id }, 3, 80);
     if (ok) log('hero', 2, `${J(R.h(h), '이')} ${R.w(w)}${/무리$/.test(w.kind) ? '' : ' 무리'}를 치러 길을 떠났다.`, { x: h.x, y: h.y });
     return ok ? '길을 떠났다' : '그곳까지 갈 길이 없다';
+  }
+  if (kind === 'seal') {
+    if (!target || !sealTarget(String(target))) return '봉인할 불멸자가 없다 (i:불멸자 또는 h:타락한 불멸자)';
+    questSeal(h, String(target), rng);
+    return h.unit ? '길을 떠났다' : '그곳까지 갈 길이 없다';
   }
   if (!HERO_ORDERS[kind]) return '모르는 명령: ' + kind;
   const before = G.S.chron.length;

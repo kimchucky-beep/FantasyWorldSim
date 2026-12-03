@@ -21,6 +21,7 @@ import { doctrine } from '../src/doctrine.js';
 import { CRAFT } from '../src/storycraft.js';
 import { nationOrder, NATION_ORDERS } from '../src/civ.js';
 import { heroOrder, HERO_ORDERS } from '../src/heroes.js';
+import { GOAL_NAMES, goalText } from '../src/goals.js';
 
 export const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const CURRENT = path.join(ROOT, 'worlds', 'current.json');
@@ -103,7 +104,7 @@ export function heroCommand({ ref, action, target }) {
   const h = G.S.heroes[+ref.split(':')[1]];
   if (!h) throw new Error('그런 영웅이 없습니다');
   const from = G.S.chron.length; dirty = true;
-  const result = heroOrder(h, action, target ? +target.split(':')[1] : null, G.rng);
+  const result = heroOrder(h, action, action === 'seal' ? target : target ? +target.split(':')[1] : null, G.rng);
   return { result, events: G.S.chron.slice(from).map(evOut), orders: HERO_ORDERS };
 }
 // AI가 움직인 세계를 파일로: 브라우저 이야기책 탭의 「AI가 움직인 세계 열기」로 연다
@@ -206,7 +207,9 @@ export function get(ref, { timeline = 60 } = {}) {
         fame: Math.round(h.fame), spells: (h.spells || []).map(x => S.spells[x].name), items: (S.items || []).filter(it => it.destroyed == null && it.holder.t === 'h' && it.holder.id === h.id).map(it => link('q:' + it.id)),
         lovedBy: S.imms.filter(i => i.lover && i.lover.t === 'h' && i.lover.id === h.id).map(i => link('i:' + i.id)), kin: S.heroes.filter(o => o !== h && o.family === h.family).slice(0, 12).map(o => link('h:' + o.id)), remembered: h.died != null || h.away ? plain(remembered(h)) : null,
         ruled: n.ruler === h.id || h.reignStart != null ? natName(n) : null,
-        legend: !!h.legend, party: (h.party || []).map(x => link('h:' + x)), companionOf: h.companionOf != null ? link('h:' + h.companionOf) : h.exParty != null ? link('h:' + h.exParty) : null };
+        legend: !!h.legend, party: (h.party || []).map(x => link('h:' + x)), companionOf: h.companionOf != null ? link('h:' + h.companionOf) : h.exParty != null ? link('h:' + h.exParty) : null,
+        goal: h.goal ? { kind: GOAL_NAMES[h.goal.kind], oath: plain(goalText(h.goal)), state: { open: '좇는 중', done: '이룸', lost: '남이 먼저 이룸', failed: '이루지 못함' }[h.goal.state], since: Y(h.goal.since), end: h.goal.end != null ? Y(h.goal.end) : null } : null,
+        pastGoals: (h.pastGoals || []).map(g => `${plain(g.line).replace(/겠다는$/, '겠다')} — ${{ done: '이룸', lost: '남이 먼저 이룸', failed: '이루지 못함' }[g.state]}`) };
       break; }
     case 'i': { const i = S.imms[id];
       d = { kind: i.tier === 1 ? '권속' : '불멸자', name: immLabel(i), character: immCharacter(i).join(' '), domain: DOMAIN[i.domain].name, temper: i.temper, goodness: pct(i.moral), state: STATE[i.state], power: pct(i.power), lord: i.lord != null ? link('i:' + i.lord) : null,

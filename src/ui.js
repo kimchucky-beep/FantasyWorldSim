@@ -8,6 +8,7 @@ import { DIET, speciesHere } from './life.js';
 import { moralLabel, moralDetail, FACETS, moralScore, techContext, foodOf } from './civ.js';
 import { BOND } from './gods.js';
 import { heroAge } from './heroes.js';
+import { GOAL_NAMES, goalText } from './goals.js';
 import { phaseName, moonAngle } from './sky.js';
 import { WAYS } from './withdraw.js';
 import { KINDS, sagaHTML } from './sagas.js';
@@ -493,6 +494,8 @@ export function inspect(ref, center) {
       <span class="k">성격</span><span>${x.traits.map(t2 => `<span class="tag">${t2}</span>`).join('')}</span>
       <span class="k">힘</span><span>${statBar(x.stats.str, sm)}</span><span class="k">지혜</span><span>${statBar(x.stats.wis, sm)}</span><span class="k">마력</span><span>${statBar(x.stats.mag, sm)}</span><span class="k">매력</span><span>${statBar(x.stats.cha, sm)}</span><span class="k">야망</span><span>${statBar(x.stats.amb, sm)}</span>
       <span class="k">마법</span><span>${x.spells.map(s => L('m', s, S.spells[s].name)).join(', ') || '없음'}</span><span class="k">명성</span><span>${Math.round(x.fame)}</span>
+      ${x.goal ? `<span class="k">목적</span><span><b>${GOAL_NAMES[x.goal.kind]}</b> — ${linkify(goalText(x.goal))} <span class="muted">(${yr(x.goal.since)}부터 · ${{ open: '좇는 중', done: '이룸', lost: '남이 먼저 이룸', failed: '이루지 못함' }[x.goal.state]})</span></span>` : ''}
+      ${(x.pastGoals || []).length > (x.goal && x.goal.state !== 'open' ? 1 : 0) ? `<span class="k">지난 맹세</span><span>${x.pastGoals.slice(0, x.goal && x.goal.state !== 'open' ? -1 : undefined).map(g => `${linkify(g.line.replace(/겠다는$/, '겠다'))} <span class="muted">(${{ done: '이룸', lost: '남이 먼저 이룸', failed: '이루지 못함' }[g.state]})</span>`).join('<br>')}</span>` : ''}
       ${x.legend ? `<span class="k">일행</span><span>${party.map(i => L('h', i, heroName(S.heroes[i])) + ` (${ROLES[S.heroes[i].role] || ''})`).join(', ') || '아직 없음'}</span>` : ''}
       ${x.companionOf != null ? `<span class="k">따르는 이</span><span>${L('h', x.companionOf, heroName(S.heroes[x.companionOf]))}의 일행 (${yr(x.joined)}부터)</span>` : x.exParty != null ? `<span class="k">옛 일행</span><span>${L('h', x.exParty, heroName(S.heroes[x.exParty]))}와 함께 걸었다</span>` : ''}</div>
       <h3>성향</h3>${moralHtml(x.moral)}`;

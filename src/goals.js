@@ -1,0 +1,273 @@
+// 영웅의 목적: 모든 영웅은 어른이 되면 무언가를 위해 산다.
+// 나라를 구하기 · 사랑하는 이를 되찾기 · 병든 이를 살리기 · 왕좌에 오르기 · 원한을 갚기 · 세계를 구하기 · 불멸자를 봉인하기
+// 목적은 영웅이 고르는 길(heroes.js chooseQuest)을 끌어당기고, 이루거나 잃거나 꺾이면 연대기에 남는다.
+import { G } from './state.js';
+import { log, R, J } from './chron.js';
+import { personName, josa } from './lang.js';
+import { GOV } from './data.js';
+import { wrapDx, atWar } from './civ.js';
+import { heldBy } from './treasure.js';
+
+export const GOAL_NAMES = { nation: '나라를 구하기', love: '사랑하는 이를 되찾기', heal: '병든 이를 살리기', throne: '왕좌에 오르기', revenge: '원한을 갚기', world: '세계를 구하기', seal: '불멸자를 봉인하기' };
+const age = h => G.S.year - h.born;
+const objOf = (t, id) => t === 'w' ? G.S.hordes[id] : G.S[{ b: 'beasts', c: 'curses', i: 'imms', h: 'heroes', n: 'nations' }[t]][id];
+const nm = (t, id) => ({ b: R.b, c: R.c, i: R.i, h: R.h, w: R.w, n: R.n })[t](objOf(t, id));
+const isOpen = g => g && g.state === 'open';
+const heroPow = h => h.stats.str * 1.3 + h.stats.mag * 0.8 + (G.hooks.partyPower ? G.hooks.partyPower(h, 'duel') : 0);
+const dist = (a, b) => Math.hypot(wrapDx(a.x - b.x), a.y - b.y);
+
+// 대상이 아직 세상에 있는가
+function targetLive(g) {
+  const S = G.S;
+  if (g.t === 'b') return S.beasts[g.id]?.alive && !S.beasts[g.id].dormant;
+  if (g.t === 'c') return !!S.curses[g.id]?.active;
+  if (g.t === 'h') return !!S.heroes[g.id]?.alive;
+  if (g.t === 'i') { const im = S.imms[g.id]; return !!im && im.state !== 'sealed' && im.state !== 'slain'; }
+  if (g.t === 'w') return S.hordes?.[g.id] && S.hordes[g.id].gone == null;
+  return true;
+}
+// 누가 끝냈는가: 영웅 자신, 그 일행이면 「스스로」
+function doneBy(h, g) {
+  const S = G.S, mine = id => id === h.id || (h.companionOf != null && id === h.companionOf) || (h.party || []).includes(id);
+  if (g.t === 'b') return mine(S.beasts[g.id].killer);
+  if (g.t === 'c') { const m = /^h:(\d+)$/.exec(S.curses[g.id].liftedBy || ''); return !!m && mine(+m[1]); }
+  if (g.t === 'i') { const m = /^h:(\d+)$/.exec(S.imms[g.id].sealedBy || ''); return !!m && mine(+m[1]); }
+  if (g.t === 'h') { const dl = S.heroes[g.id]; const sv = dl.darkLord != null ? S.imms[dl.darkLord] : null; const m = /^h:(\d+)$/.exec(sv?.sealedBy || ''); return !!m && mine(+m[1]); }
+  if (g.t === 'w') return S.hordes[g.id].slainBy != null && mine(S.hordes[g.id].slainBy);
+  return false;
+}
+
+// 나라를 괴롭히는 것들
+function nationThreats(n) {
+  const S = G.S, out = [];
+  if (!n || n.fallen != null) return out;
+  const regs = new Set(n.towns.map(t => S.towns[t].region));
+  for (const c of S.curses) if (c.active && (c.kind || 'curse') === 'curse' && ((c.target.t === 'nation' && c.target.id === n.id) || (c.target.t === 'region' && regs.has(c.target.id)) || (c.target.t === 'dynasty' && c.target.id === n.id))) out.push({ t: 'c', id: c.id, w: 2 });
+  for (const b of S.beasts) if (b.alive && !b.dormant && b.lastRaid && b.lastRaid.n === n.id && S.year - b.lastRaid.y < 20) out.push({ t: 'b', id: b.id, w: 2 + b.power / 15 });
+  for (const h of S.heroes) if (h.alive && h.darkLord != null && h.nation !== n.id && atWar(n, S.nations[h.nation])) out.push({ t: 'h', id: h.id, w: 3 });
+  return out;
+}
+// 세상 전체를 덮는 그늘
+function worldThreats() {
+  const S = G.S, out = [];
+  for (const b of S.beasts) if (b.alive && !b.dormant && !b.sea && b.power >= 26) out.push({ t: 'b', id: b.id, w: b.power - 20 });
+  for (const h of S.heroes) if (h.alive && h.darkLord != null) out.push({ t: 'h', id: h.id, w: 14 });
+  for (const w of S.hordes || []) if (w.gone == null && w.size >= 250 && w.moral < -0.2) out.push({ t: 'w', id: w.id, w: w.size / 40 });
+  return out;
+}
+// 이 영웅의 겨레에게 저주를 건 불멸자, 그리고 왕좌를 쥔 타락한 불멸자
+function immortalFoes(h) {
+  const S = G.S, n = S.nations[h.nation], out = [];
+  for (const c of S.curses) {
+    if ((c.kind || 'curse') !== 'curse' || c.caster.t !== 'i') continue;
+    const im = S.imms[c.caster.id]; if (!im || im.state === 'sealed' || im.state === 'slain' || im.state === 'waiting') continue;
+    const hit = (c.target.t === 'nation' && c.target.id === h.nation) || (c.target.t === 'dynasty' && c.target.family === h.family) || (c.target.t === 'species' && c.target.id === h.sp) || (c.target.t === 'hero' && c.target.id === h.id)
+      || (c.target.t === 'region' && n && n.towns.some(t => S.towns[t].region === c.target.id));
+    if (hit && !out.some(o => o.t === 'i' && o.id === im.id)) out.push({ t: 'i', id: im.id, w: c.active ? 3 : 1, curse: c.id });
+  }
+  for (const x of S.heroes) if (x.alive && x.darkLord != null && x.id !== h.id) out.push({ t: 'h', id: x.id, w: x.nation === h.nation ? 4 : 1.5 });
+  return out;
+}
+// 죽은 이의 원수: 사인에 남은 표식에서 읽는다
+const killerOf = cause => { const m = /\{\{([bh]):(\d+)\|/.exec(cause || ''); return m ? { t: m[1], id: +m[2] } : null; };
+
+const LOVE = ['연인', '정혼한 이', '평생의 짝', '어릴 적 벗'];
+const KIN = ['어머니', '아버지', '어린 동생', '늙은 스승', '어린 딸', '어린 아들', '누이'];
+
+function swear(h, g, rng, why) {
+  h.goal = g;
+  const big = h.legend || h.fame >= 6 || g.kind === 'world' || g.kind === 'seal';
+  log('hero', big ? 2 : 1, why, { x: h.x, y: h.y });
+}
+
+// 목적을 고른다
+export function pickGoal(h, rng) {
+  const S = G.S, n = S.nations[h.nation];
+  if (!n || h.darkLord != null) return;
+  // 미뤄 둔 원한이 먼저
+  if (h.grudge && targetLive(h.grudge) && (h.grudge.t !== 'h' || S.heroes[h.grudge.id].darkLord != null)) return setRevenge(h, h.grudge, rng);
+  h.grudge = null;
+  const nat = nationThreats(n), wld = worldThreats(), foes = immortalFoes(h);
+  const awake = S.beasts.filter(b => b.alive && !b.dormant && !b.sea);
+  const W = {
+    nation: nat.length && h.role !== 'ruler' ? 3 + (['general', 'priest', 'hunter'].includes(h.role) ? 1.5 : 0) : 0,
+    love: awake.length && h.role !== 'ruler' ? 1.2 : 0,
+    heal: h.role !== 'ruler' ? 1 + (['priest', 'sage', 'mage'].includes(h.role) ? 0.8 : 0) : 0,
+    throne: h.role !== 'ruler' && h.stats.amb >= 7 && n.fallen == null ? (h.stats.amb - 6) * 0.8 + (h.exiled ? 1.5 : 0) : 0,
+    world: wld.length ? (h.legend ? 14 : h.fame >= 12 ? 1.2 : h.fame >= 6 ? 0.2 : 0) : 0,
+    seal: foes.length && h.role !== 'ruler' ? 0.6 + (h.stats.mag + h.stats.wis >= 14 ? 1.2 : 0) + (h.legend ? 2 : 0) + (foes.some(f => f.w >= 3) ? 1 : 0) : 0,
+    nationRuler: h.role === 'ruler' && nat.length ? 1 : 0,
+  };
+  const k = rng.wpick(Object.keys(W), x => W[x]);
+  if (!k) return;
+  const since = S.year;
+  if (k === 'nation' || k === 'nationRuler') {
+    const t = rng.wpick(nat, x => x.w);
+    return swear(h, { kind: 'nation', t: t.t, id: t.id, n: n.id, since, state: 'open' }, rng,
+      `${J(R.h(h), '은')} ${J(R.n(n), '을')} 괴롭히는 ${J(nm(t.t, t.id), '을')} 몰아내고 고향을 구하겠다고 맹세했다.`);
+  }
+  if (k === 'love') {
+    const raiders = awake.filter(b => b.lastRaid && b.lastRaid.n === n.id);
+    const b = (raiders.length ? raiders : awake).slice().sort((a, c) => dist(a, h) - dist(c, h))[0];
+    const who = personName(S.langs[n.lang], rng).name, rel = rng.pick(LOVE);
+    return swear(h, { kind: 'love', t: 'b', id: b.id, who, rel, since, until: since + rng.int(15, 35), state: 'open' }, rng,
+      `${J(R.b(b), '이')} 마을을 덮친 밤, ${R.h(h)}의 ${rel} ${J(who, '이')} 그 발톱에 끌려갔다. ${J(R.h(h), '은')} 반드시 되찾아 오겠다고 맹세했다.`);
+  }
+  if (k === 'heal') {
+    const who = personName(S.langs[n.lang], rng).name, rel = rng.pick(KIN);
+    return swear(h, { kind: 'heal', who, rel, since, until: since + rng.int(10, 25), state: 'open', spells0: h.spells.length, visits0: S.imms.filter(i => i.visitors.includes(h.id)).length, items0: heldBy('h', h.id).length }, rng,
+      `${R.h(h)}의 ${rel} ${J(who, '이')} 아무 약도 듣지 않는 병에 걸렸다. ${J(R.h(h), '은')} 살릴 길을 찾아 세상 끝까지라도 가겠다고 맹세했다.`);
+  }
+  if (k === 'throne') return swear(h, { kind: 'throne', n: n.id, since, state: 'open' }, rng,
+    `${J(R.h(h), '은')} 언젠가 스스로 왕좌에 앉겠다는 뜻을 품었다.${n.stability < 0.5 ? ` 흔들리는 ${R.n(n)}의 왕좌가 그의 눈에 들어왔다.` : ''}`);
+  if (k === 'world') {
+    const t = rng.wpick(wld, x => x.w);
+    return swear(h, { kind: 'world', t: t.t, id: t.id, since, state: 'open' }, rng,
+      `${J(R.h(h), '은')} 한 나라가 아니라 온 세상을 ${nm(t.t, t.id)}의 그늘에서 건지겠다고 맹세했다.`);
+  }
+  if (k === 'seal') {
+    const f = rng.wpick(foes, x => x.w);
+    const why = f.t === 'i' && f.curse != null ? ` ${J(R.c(S.curses[f.curse]), '이')} 그의 겨레에게 내린 고통을 잊지 않았기 때문이다.` : ' 규칙을 어기고 필멸자의 왕좌를 쥔 자를 그대로 둘 수 없었다.';
+    return swear(h, { kind: 'seal', t: f.t, id: f.id, since, state: 'open' }, rng,
+      `${J(R.h(h), '은')} 불멸자 ${nm(f.t, f.id)}의 원수가 되어, 언젠가 그를 봉인하겠다고 맹세했다.${why}`);
+  }
+}
+const nmPlain = (t, id) => objOf(t, id)?.name || '';
+
+function setRevenge(h, gr, rng) {
+  const S = G.S, v = S.heroes[gr.victim];
+  h.grudge = null;
+  swear(h, { kind: 'revenge', t: gr.t, id: gr.id, who: v ? v.name : gr.who, victim: gr.victim, since: S.year, state: 'open' }, rng,
+    `${J(R.h(h), '은')} ${v ? R.h(v) : gr.who}의 무덤 앞에서 ${nm(gr.t, gr.id)}에게 반드시 원한을 갚겠다고 맹세했다.`);
+}
+
+// 영웅이 쓰러지면, 남은 이들이 원한을 품는다
+export function onSlain(v) {
+  const S = G.S, k = killerOf(v.cause);
+  if (!k) return;
+  if (k.t === 'h' && S.heroes[k.id]?.darkLord == null) return;
+  const near = S.heroes.filter(x => x.alive && x !== v && x.darkLord == null && (x.family === v.family || x.companionOf === v.id || v.companionOf === x.id || (v.party || []).includes(x.id) || (x.nation === v.nation && v.fame >= 8)));
+  for (const x of near.slice(0, 3)) {
+    const gr = { t: k.t, id: k.id, victim: v.id, who: v.name };
+    if (!isOpen(x.goal) || x.goal.kind === 'heal' || x.goal.kind === 'throne') { if (age(x) >= x.adult) setRevenge(x, gr, G.rng); else x.grudge = gr; }
+    else if (!x.grudge) x.grudge = gr;
+  }
+}
+
+// 죽으면서 남긴 뜻
+export function onGoalDeath(h) {
+  const g = h.goal; if (!isOpen(g)) return;
+  g.state = 'failed'; g.end = G.S.year;
+  if (h.fame >= 4 || h.legend) log('hero', 1, `${J(R.h(h), '은')} ${goalLine(g)} 맹세를 이루지 못한 채 눈을 감았다.`, { x: h.x, y: h.y });
+}
+
+// 목적을 한 줄로 (연대기·화면용, 토큰 포함)
+export function goalLine(g) {
+  const S = G.S, T = g.t ? nm(g.t, g.id) : '';
+  switch (g.kind) {
+    case 'nation': return `${J(R.n(S.nations[g.n]), '을')} ${T}에게서 구하겠다는`;
+    case 'love': return `${g.rel} ${J(g.who, '을')} ${T}에게서 되찾겠다는`;
+    case 'heal': return `병든 ${g.rel} ${J(g.who, '을')} 살리겠다는`;
+    case 'throne': return '왕좌에 오르겠다는';
+    case 'revenge': return `${J(g.who, '의')} 원수 ${T}에게 원한을 갚겠다는`.replace('의의', '의');
+    case 'world': return `세상을 ${T}의 그늘에서 건지겠다는`;
+    case 'seal': return `불멸자 ${J(T, '을')} 봉인하겠다는`;
+  }
+  return '';
+}
+export function goalText(g) { return goalLine(g).replace(/겠다는$/, '겠다'); }
+
+// 해마다: 목적을 정하고, 이루었는지 살핀다
+export function goalsYear(rng) {
+  const S = G.S;
+  for (const h of S.heroes) {
+    if (!h.alive || h.darkLord != null || age(h) < h.adult) continue;
+    if (isOpen(h.goal)) { checkGoal(h, rng); continue; }
+    const rest = h.goal ? S.year - (h.goal.end ?? h.goal.since) : 99;
+    if (!h.goal ? true : rest >= 3 && rng.chance(0.25)) pickGoal(h, rng);
+  }
+}
+
+function close(h, state, imp, text) {
+  const g = h.goal; g.state = state; g.end = G.S.year;
+  (h.pastGoals ||= []).push({ kind: g.kind, state, since: g.since, end: g.end, line: goalLine(g) });
+  if (state === 'done') { h.fame += g.kind === 'world' || g.kind === 'seal' ? 4 : 2; }
+  if (text) log('hero', imp, text, { x: h.x, y: h.y });
+}
+
+function checkGoal(h, rng) {
+  const S = G.S, g = h.goal, H = R.h(h), big = h.legend || h.fame >= 8 ? 1 : 0;
+  const live = g.t ? targetLive(g) : true, mine = g.t && !live ? doneBy(h, g) : false;
+  const T = g.t ? nm(g.t, g.id) : '';
+  switch (g.kind) {
+    case 'nation': {
+      const n = S.nations[g.n];
+      if (n.fallen != null) return close(h, 'failed', 1 + big, `${J(R.n(n), '이')} 무너지며 ${H}의 맹세도 함께 무너졌다.`);
+      if (live) return;
+      return mine ? close(h, 'done', 2 + big, `${J(H, '은')} 맹세대로 ${J(T, '을')} 몰아내고 ${J(R.n(n), '을')} 지켜 냈다. 고향 사람들은 그의 이름을 노래로 불렀다.`)
+        : close(h, 'lost', 1, `${J(R.n(n), '을')} 괴롭히던 ${J(T, '은')} 다른 이의 손에 사라졌다. ${J(H, '은')} 새 길을 찾아야 했다.`);
+    }
+    case 'love': {
+      if (!live) return mine ? close(h, 'done', 2 + big, `${J(H, '은')} ${T}의 소굴에서 ${g.rel} ${J(g.who, '을')} 데리고 돌아왔다. 둘은 다시는 헤어지지 않았다.`)
+        : close(h, 'lost', 1 + big, `${J(T, '이')} 쓰러지자 ${g.rel} ${J(g.who, '도')} 풀려나 ${H}의 곁으로 돌아왔다. 다만 그를 구한 손은 ${H}의 손이 아니었다.`);
+      if (S.year >= g.until) {
+        close(h, 'failed', 1 + big, `${J(H, '은')} 끝내 닿지 못했다. ${g.rel} ${J(g.who, '은')} ${T}의 소굴에서 숨을 거두었다.`);
+        h.grudge = { t: g.t, id: g.id, victim: null, who: g.who };
+        return setRevenge(h, h.grudge, rng);
+      }
+      return;
+    }
+    case 'heal': {
+      const healed = h.spells.length > g.spells0
+        || S.imms.filter(i => i.visitors.includes(h.id)).length > g.visits0 || heldBy('h', h.id).length > g.items0;
+      if (healed) return close(h, 'done', 1 + big, `${J(H, '이')} 먼 길 끝에 얻어 온 것으로 병든 ${g.rel} ${J(g.who, '이')} 자리를 털고 일어났다.`);
+      if (S.year >= g.until) return close(h, 'failed', 1 + big, `병든 ${g.rel} ${J(g.who, '은')} ${J(H, '이')} 돌아오기 전에 숨을 거두었다. ${J(H, '은')} 그 빈자리를 오래도록 안고 살았다.`);
+      return;
+    }
+    case 'throne': {
+      if (h.role === 'ruler') return close(h, 'done', 2 + big, `${J(H, '은')} 마침내 오래 품어 온 뜻대로 왕좌에 앉았다.`);
+      if (h.stats.amb < 6) return close(h, 'lost', 0, null);
+      return;
+    }
+    case 'revenge': {
+      if (live) return;
+      return mine ? close(h, 'done', 2 + big, `${J(H, '은')} 마침내 ${g.who}의 원수 ${J(T, '을')} 쓰러뜨려 원한을 갚았다.`)
+        : close(h, 'lost', 1, `${J(H, '이')} 노리던 ${J(T, '은')} 다른 이의 손에 쓰러졌다. 갚을 곳을 잃은 원한만 남았다.`);
+    }
+    case 'world': {
+      if (live) return;
+      if (mine) return close(h, 'done', 3, `${J(H, '이')} ${J(T, '을')} 쓰러뜨리자, 세상은 오랜 그늘에서 숨을 돌렸다. 사람들은 그를 세상을 건진 이라 불렀다.`);
+      // 다른 그늘로 눈을 돌린다
+      const wld = worldThreats();
+      if (!wld.length) return close(h, 'lost', 1, `세상을 덮던 그늘이 걷히자 ${J(H, '은')} 칼을 거두었다.`);
+      const t = rng.wpick(wld, x => x.w); g.t = t.t; g.id = t.id;
+      return;
+    }
+    case 'seal': {
+      if (live && !(g.t === 'h' && S.heroes[g.id].darkLord == null)) return;
+      return mine ? close(h, 'done', 3, null)
+        : close(h, 'lost', 1, `${J(H, '이')} 봉인하려던 ${J(T, '은')} 이미 다른 손에 의해 세상에서 사라졌다.`);
+    }
+  }
+}
+
+// 목적이 가리키는 다음 걸음: { q, target } (heroes.js가 실제로 보낸다)
+export function goalAim(h, rng) {
+  const S = G.S, g = h.goal;
+  if (!isOpen(g)) return null;
+  const prep = () => rng.chance(0.5) ? { q: 'learn' } : { q: 'treasure' };
+  const vsBeast = id => { const b = S.beasts[id]; if (!b || !b.alive || b.dormant) return null; return heroPow(h) + 9 < b.power * 0.85 && rng.chance(0.5) ? prep() : { q: 'hunt', target: id }; };
+  if (g.kind === 'heal') return rng.wpick([{ q: 'pilgrim' }, { q: 'learn' }, { q: 'treasure' }], x => ({ pilgrim: 3, learn: 2, treasure: 2 })[x.q]);
+  if (g.kind === 'throne') { const n = S.nations[h.nation]; return n && n.fallen == null && n.stability < 0.45 && h.moral.honor < 0.3 ? { q: 'usurp' } : h.stats.amb >= 8 ? { q: 'found' } : null; }
+  if (g.t === 'b') return vsBeast(g.id);
+  if (g.t === 'c') return { q: 'liftcurse', target: g.id };
+  if (g.t === 'w') return { q: 'horde', target: g.id };
+  if (g.t === 'h' || g.t === 'i') {
+    // 봉인은 큰일이다: 먼저 힘(봉인의 마법·보물·불멸자의 지혜)을 모은다
+    const ready = h.legend || h.spells.some(id => S.spells[id].effect === 'ward') || h.stats.mag + h.stats.wis >= 16;
+    return ready || rng.chance(0.25) ? { q: 'seal', target: g.t + ':' + g.id } : prep();
+  }
+  return null;
+}
+
+export { killerOf };
