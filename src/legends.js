@@ -76,6 +76,7 @@ export function legendsYear(rng) {
       log('hero', 2, `${J(R.h(c), '은')} 나라의 부름을 받고 ${R.h(h)}의 일행을 떠났다.`, { x: c.x, y: c.y });
     }
     h.party = (h.party || []).filter(id => S.heroes[id]?.alive);
+    for (const c of partyOf(h)) shareLife(h, c);
     if (age(h) >= h.adult && h.role !== 'ruler' && h.party.length < (h.partyMax || 3) && rng.chance(0.4)) recruit(h, rng);
   }
 }
@@ -124,12 +125,21 @@ function recruit(h, rng) {
   const up = rng.int(3, 5);
   for (const k of STATS) c.stats[k] += up;
   c.companionOf = h.id; c.joined = S.year; c.x = h.x; c.y = h.y; c.fame += 2;
+  shareLife(h, c);
   h.party.push(c.id);
   const lost = h.lost ? '잃은 벗의 자리를 채우려 ' : '';
   log('hero', 2, fresh
-    ? `${lost}${R.n(S.nations[c.nation])}의 이름 없던 ${ROLES[c.role]} ${J(R.h(c), '이')} ${R.h(h)}의 일행에 들었다. 함께 걷는 동안 그의 힘은 눈에 띄게 자랐다.`
-    : `${lost}${R.n(S.nations[c.nation])}의 ${ROLES[c.role]} ${J(R.h(c), '이')} ${J(R.h(h), '을')} 만나 그 일행이 되었다. 전설과 함께 걷는 동안 그의 힘은 눈에 띄게 자랐다.`, { x: h.x, y: h.y });
+    ? `${lost}${R.n(S.nations[c.nation])}의 이름 없던 ${ROLES[c.role]} ${J(R.h(c), '이')} ${R.h(h)}의 일행에 들었다. 함께 걷는 동안 그의 힘은 눈에 띄게 자랐고, 나이 듦은 더디어졌다.`
+    : `${lost}${R.n(S.nations[c.nation])}의 ${ROLES[c.role]} ${J(R.h(c), '이')} ${J(R.h(h), '을')} 만나 그 일행이 되었다. 전설과 함께 걷는 동안 그의 힘은 눈에 띄게 자랐고, 나이 듦은 더디어졌다.`, { x: h.x, y: h.y });
   h.lost = false;
+}
+
+// 전설의 곁에 선 동료는 그와 함께 늙는다: 적어도 전설이 사는 만큼은 산다
+function shareLife(h, c) {
+  if (c.lifespan === Infinity) return;
+  const end = h.lifespan === Infinity ? G.S.year + LEGEND_LIFE : h.born + h.lifespan;
+  const need = end - c.born + 5;
+  if (need > c.lifespan) c.lifespan = need;
 }
 
 // 전설의 영웅이 노릴 큰 과업
