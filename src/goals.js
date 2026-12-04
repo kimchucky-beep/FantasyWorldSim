@@ -198,6 +198,7 @@ function close(h, state, imp, text) {
   (h.pastGoals ||= []).push({ kind: g.kind, state, since: g.since, end: g.end, line: goalLine(g) });
   if (state === 'done') { h.fame += g.kind === 'world' || g.kind === 'seal' ? 4 : 2; }
   if (text) log('hero', imp, text, { x: h.x, y: h.y });
+  if (h.returned != null) G.hooks.afterReturnedGoal && G.hooks.afterReturnedGoal(h, state, G.rng);
 }
 
 function checkGoal(h, rng) {

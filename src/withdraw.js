@@ -7,6 +7,7 @@ import { suit } from './life.js';
 import { onHeroEnd, onRaceGone } from './sagas.js';
 import { archOf } from './races.js';
 import { onHeroGone } from './treasure.js';
+import { heroLearn } from './heroes.js';
 
 export const WAYS = { depart: '세상 끝으로 떠남', under: '땅속으로 내려감', hidden: '은둔', deep: '깊은 바다 밑' };
 const UNDER_DOMAINS = ['earth', 'dark', 'death', 'fire', 'frost'];
@@ -214,7 +215,7 @@ export function meetHermit(h, hm, rng) {
   hm.visitors = (hm.visitors || 0) + 1;
   h.stats.wis = Math.max(h.stats.wis, Math.min(10, h.stats.wis + 1)); h.fame += 1;
   const spell = hm.spells.find(id => !h.spells.includes(id));
-  if (spell != null && rng.chance(0.5)) h.spells.push(spell);
+  if (spell != null && rng.chance(0.5)) heroLearn(h, spell);
   log('hero', 2, `${J(R.h(h), '이')} 숲 속 오두막에 홀로 사는 은자 ${J(R.h(hm), '을')} 찾아냈다. 은자는 오래 말이 없다가, 몇 마디를 건넸다.${spell != null && h.spells.includes(spell) ? ` ${J(R.h(h), '은')} 그에게서 ${R.m(S.spells[spell])}${josa(S.spells[spell].name, '을')} 배웠다.` : ''}`, { x: hm.x, y: hm.y });
 }
 

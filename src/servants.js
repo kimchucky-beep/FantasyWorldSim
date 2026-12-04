@@ -109,6 +109,8 @@ function judgeFallen(sv, rng) {
   if ((h && !h.alive) || (b && !b.alive)) { fallenDefeated(sv, rng, b && b.killer != null ? b.killer : null); return; }
   const yrs = S.year - sv.fell;
   if (yrs > 20 && rng.chance(Math.min(0.06, yrs * 0.0006))) {
+    // 되풀이해 규칙을 어긴 자는 봉인으로 끝나지 않는다
+    if ((sv.sealed != null || (sv.trespass || 0) >= 6) && rng.chance(0.35)) { G.hooks.slayImm(sv, rng); return; }
     sv.state = 'sealed'; sv.sealed = S.year; sv.sealedBy = 'creator'; S.creator.acts++;
     if (h && h.alive) { G.hooks.heroDies(h, '세상을 지은 이의 손에 봉인되었다'); }
     if (b && b.alive) { b.alive = false; b.died = S.year; }

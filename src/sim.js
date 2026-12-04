@@ -13,6 +13,7 @@ import { mysticYear } from './mystic.js';
 import { withdrawYear, withdrawMonth } from './withdraw.js';
 import { treasureYear, makeItem, boonOf, heroItemDuel } from './treasure.js';
 import { servantsYear } from './servants.js';
+import { returnYear, afterReturnedGoal, slay as slayImm } from './return.js';
 import { monstersYear, monstersAncient } from './monsters.js';
 import { hordesYear, hordesAncient, heroAssault } from './hordes.js';
 import { dragonsYear } from './dragons.js';
@@ -29,7 +30,7 @@ import { heroDies } from './heroes.js';
 import { partyPower, fallInstead } from './legends.js';
 import { onItemSaga } from './sagas.js';
 
-G.hooks = { heroItemDuel, heroAssault, remember, ruinTown, withdrawImm: withdraw, endWar, milPower, goAway, fallAgain: fall, siteInfo, mysteryFert, makeItem, heroDies, itemSaga: onItemSaga, awaken, startMortal, chosenOne, riseLowly, heroDeed, founderArrives, forceRace, partyPower, fallInstead };
+G.hooks = { heroItemDuel, heroAssault, remember, ruinTown, withdrawImm: withdraw, endWar, milPower, goAway, fallAgain: fall, siteInfo, mysteryFert, makeItem, heroDies, itemSaga: onItemSaga, awaken, startMortal, chosenOne, riseLowly, heroDeed, founderArrives, forceRace, partyPower, fallInstead, afterReturnedGoal, slayImm };
 
 export function newWorld(seed) {
   const S = freshState(seed);
@@ -134,6 +135,7 @@ function yearly(rng) {
   heroesYear(rng);
   godsYear(rng);
   servantsYear(rng);
+  returnYear(rng);
   bondsYear(rng);
   monstersYear(rng);
   hordesYear(rng);

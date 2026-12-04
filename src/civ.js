@@ -1223,7 +1223,7 @@ function faithYear(rng) {
   for (const f of S.faiths || []) {
     if (isCreatorFaith(f)) continue; // 지은 이는 처음부터 손대지 않기로 한 이이니, 떠난 것이 아니다
     const st = S.imms[f.deity]?.state;
-    if (st !== 'withdrawn' && st !== 'sealed') continue;
+    if (!['withdrawn', 'sealed', 'slain'].includes(st)) continue;
     for (const k of Object.keys(f.tenets)) { const goal = k === 'tolerance' ? 0 : 0.08; f.tenets[k] += (goal - f.tenets[k]) * 0.001; }
   }
   for (const n of alive()) {

@@ -49,6 +49,39 @@ export function makeHero(n, o = {}) {
   return h;
 }
 
+// 한 영웅이 머릿속에 지닐 수 있는 마법: 마법사는 50, 그 밖은 20.
+// 꽉 찬 뒤에도 배울 수는 있다 — 제 목적에 맞는 마법이면 가진 것 가운데 가장 값없는 것을 버리고,
+// 이미 지닌 계열의 마법보다 뛰어나면 그 자리를 갈아치운다
+export const spellCap = h => h.role === 'mage' ? 50 : 20;
+const GOAL_EFFECT = {
+  nation: ['war', 'ward', 'heal'], love: ['heal', 'life', 'travel'], heal: ['heal', 'life', 'bounty'],
+  throne: ['sight', 'ward', 'bounty'], revenge: ['war', 'curse', 'travel'], world: ['war', 'ward', 'sight'],
+  seal: ['ward', 'curse', 'sight'],
+};
+const ROLE_EFFECT = { mage: { war: 1, ward: 1 }, sage: { sight: 1 }, seer: { sight: 2 }, priest: { heal: 2, ward: 1 }, general: { war: 2, ward: 1 }, hunter: { beast: 2, travel: 1 }, ruler: { ward: 1, bounty: 1 } };
+const fitsGoal = (h, sp) => !!h.goal && h.goal.state === 'open' && (GOAL_EFFECT[h.goal.kind] || []).includes(sp.effect);
+// 그 영웅에게 이 마법이 얼마나 값있는가: 위력에 쓰임새를 얹는다
+const spellWorth = (h, sp) => sp.power * 2 + (fitsGoal(h, sp) ? 3 : 0) + ((ROLE_EFFECT[h.role] || {})[sp.effect] || 0);
+
+export function heroLearn(h, sid, force) {
+  const S = G.S;
+  if (sid == null || h.spells.includes(sid)) return false;
+  const sp = S.spells[sid]; if (!sp) return false;
+  if (h.spells.length < spellCap(h)) { h.spells.push(sid); return true; }
+  const held = h.spells.map(id => S.spells[id]).filter(Boolean).sort((a, b) => spellWorth(h, a) - spellWorth(h, b));
+  const worth = spellWorth(h, sp);
+  // 같은 계열의 더 못한 마법이 있으면 그 자리를 갈아치운다
+  let drop = held.find(x => x.effect === sp.effect && spellWorth(h, x) < worth) || null;
+  // 목적에 맞는 마법이라면, 가진 것 가운데 가장 값없는 것을 버린다
+  if (!drop && (force || fitsGoal(h, sp)) && held.length && spellWorth(h, held[0]) < worth) drop = held[0];
+  if (!drop) return false;
+  h.spells = h.spells.filter(id => id !== drop.id);
+  h.spells.push(sid);
+  (h.forgot || (h.forgot = [])).push({ year: S.year, forgot: drop.id, learned: sid });
+  if (h.fame >= 8) log('magic', 1, `${J(R.h(h), '은')} 더는 머릿속에 자리가 없었다. ${J(R.m(drop), '을')} 잊고 ${J(R.m(sp), '을')} 들였다.`, { x: h.x, y: h.y });
+  return true;
+}
+
 export const heroAge = h => G.S.year - h.born;
 export function moralOfHero(h) { return h.moral; }
 
@@ -121,7 +154,7 @@ export function heroesYear(rng) {
     if (!rng.chance(Math.min(0.035, 0.002 + Math.sqrt(n.pop) / 9000))) continue;
     const role = rng.wpick(['general', 'mage', 'sage', 'seer', 'priest', 'adventurer', 'hunter'], r => ({ general: n.wars.length ? 4 : 1.5, mage: n.spells.length ? 3 : 0.3, sage: n.tech.includes('writing') ? 2 : 0.5, seer: 0.6, priest: n.faith != null ? 1.5 : 0, adventurer: 2, hunter: S.beasts.some(b => b.alive && !b.dormant) ? 2 : 0.3 })[r]);
     const h = makeHero(n, { role });
-    for (const sid of n.spells) if (rng.chance(h.stats.mag / 12)) h.spells.push(sid);
+    for (const sid of n.spells) if (rng.chance(h.stats.mag / 12)) heroLearn(h, sid);
     log('hero', 1, `${R.n(n)}에서 ${ROLES[role]} ${J(R.h(h), '이')} 이름을 알리기 시작했다.`, { x: h.x, y: h.y });
   }
   goalsYear(rng);
@@ -412,7 +445,7 @@ function invent(h, rng) {
   const m = h.moral;
   const eff = rng.wpick(Object.keys(EFFECTS), e => ({ heal: 1 + m.mercy, war: 1 - m.mercy, ward: 1, bounty: 1 + m.mercy * 0.5, weather: 0.6, life: 0.6, sight: h.stats.wis / 6, curse: Math.max(0, -m.mercy - m.honor) * 1.5, travel: 0.7, beast: 0.4, shape: h.stats.mag >= 9 ? 0.5 : 0, summon: h.stats.mag >= 9 ? 0.4 : 0 })[e]);
   const sp = makeSpell({ t: 'h', id: h.id }, eff, rng, spellName(eff, rng));
-  h.spells.push(sp.id); h.invented = (h.invented || 0) + 1; h.fame += h.invented <= 3 ? 2 : 0;
+  heroLearn(h, sp.id, true); h.invented = (h.invented || 0) + 1; h.fame += h.invented <= 3 ? 2 : 0;
   if (n.fallen == null) learnSpell(n, sp.id, `${R.h(h)}에게서`);
   log('magic', h.invented <= 2 ? 2 : 1, `${R.n(n)}의 ${J(R.h(h), '이')} 새로운 마법 ${R.m(sp)}(${sp.native}, ${EFFECTS[eff]})${josa(sp.name, '을')}` + ' 만들어 냈다.', { x: h.x, y: h.y });
   if (eff === 'summon') { if (rng.chance(0.3)) miscastMonster(h, heroStartRegion(h), rng); else summonLife(h, rng); }
@@ -499,8 +532,8 @@ function resolve(h, u, rng) {
     case 'learn': {
       const site = S.sites[q.site];
       const sid = site.spells.find(id => !h.spells.includes(id));
-      if (sid != null && rng.chance(0.3 + h.stats.mag * 0.06)) {
-        h.spells.push(sid); h.fame += 1;
+      if (sid != null && rng.chance(0.3 + h.stats.mag * 0.06) && heroLearn(h, sid)) {
+        h.fame += 1;
         const n = S.nations[h.nation];
         log('magic', 2, `${J(R.h(h), '이')} ${R.x(site)}에서 ${R.m(S.spells[sid])}${josa(S.spells[sid].name, '을')} 깨우쳤다.`, { x: h.x, y: h.y });
         if (n.fallen == null && !n.spells.includes(sid)) learnSpell(n, sid, `${R.h(h)}의 가르침으로`);

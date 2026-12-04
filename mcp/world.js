@@ -22,7 +22,7 @@ import { CRAFT } from '../src/storycraft.js';
 import { nationOrder, NATION_ORDERS } from '../src/civ.js';
 import { heroOrder, HERO_ORDERS } from '../src/heroes.js';
 import { GOAL_NAMES, goalText } from '../src/goals.js';
-import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE, alignName, BONDS } from '../src/dragons.js';
+import { DRAGON_KINDS, dragonPower, dragonAge, alignName, BONDS } from '../src/dragons.js';
 
 export const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const CURRENT = path.join(ROOT, 'worlds', 'current.json');
@@ -239,7 +239,7 @@ export function get(ref, { timeline = 60 } = {}) {
     case 'd': { const x = S.dragons[id], k = DRAGON_KINDS[x.from], im = S.imms[x.opp];
       d = { kind: '드래곤', name: x.name, title: x.title, element: k.name, otherWorld: true,
         opposite: im ? { immortal: link('i:' + im.id), domain: DOMAIN[im.domain].name } : null,
-        look: k.look, breath: k.breath, arrived: Y(x.arrived), age: dragonAge(x), lifespan: DRAGON_LIFE, alive: x.alive, died: Y(x.died), cause: x.cause ? plain(x.cause) : null,
+        look: k.look, breath: k.breath, arrived: Y(x.arrived), age: dragonAge(x), lifespan: '4,000~7,000년 사이. 미리 알 수 없다', alive: x.alive, died: Y(x.died), cause: x.cause ? plain(x.cause) : null,
         killedBy: x.killer ? link((x.killer.t === 'h' ? 'h:' : x.killer.t === 'n' ? 'n:' : 'i:') + x.killer.id) : null,
         power: Math.round(dragonPower(x)), alignment: alignName(x), moral: +x.moral.toFixed(2),
         lair: plain(placeOf(x.lair)), territory: '둥지에서 30 남짓한 거리의 땅을 제 영역으로 삼는다', gold: Math.round(x.gold),

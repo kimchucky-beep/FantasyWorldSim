@@ -1,6 +1,6 @@
 // 드래곤: 다른 세계에서 건너온 존재.
 // - 태초의 불멸자 수만큼 있고, 저마다 짝이 되는 불멸자 영역의 정반대 속성을 지닌다.
-// - 5000년을 살고, 나이를 먹을수록 조금씩 강해진다(태어날 때부터 강해서 크게 자라지는 않는다).
+// - 4000~7000년을 살고(어느 쪽인지는 아무도 미리 알지 못한다), 나이를 먹을수록 조금씩 강해진다(태어날 때부터 강해서 크게 자라지는 않는다).
 // - 속성에 맞는 땅에 둥지를 틀고 둘레를 제 영역으로 삼는다.
 // - 악한 드래곤은 둘레 몬스터 무리의 군주가 되고, 금은보화를 모으려 도시를 덮친다.
 // - 선하거나 중립인 드래곤은 지성체를 먼저 건드리지 않지만, 영역을 침범하면 쫓아낸다. 영웅의 벗이나 나라의 수호자가 되기도 한다.
@@ -13,10 +13,13 @@ import { makeLanguage, makeWord, josa } from './lang.js';
 import { DOMAIN, EFFECTS } from './data.js';
 import { BI } from './planet.js';
 import { wrapDx, milPower, remember } from './civ.js';
+import { heroLearn } from './heroes.js';
 import { makeItem, moveItem, heldBy } from './treasure.js';
 import { castBless } from './mystic.js';
 
-export const DRAGON_LIFE = 5000;
+// 드래곤의 자연 수명: 4,000~7,000년 사이에서 정규 분포로 정해진다. 아무도 미리 알지 못한다
+export const DRAGON_LIFE = { min: 4000, max: 7000, mid: 5500 };
+export const dragonLifespan = rng => Math.round(clamp(DRAGON_LIFE.mid + rng.gauss() * 620, DRAGON_LIFE.min, DRAGON_LIFE.max));
 // 불멸자 영역 → 드래곤 속성 (정반대)
 export const DRAGON_KINDS = {
   sea: { key: 'sand', name: '모래', color: '#d9b46a', lair: ['desert', 'shrub'], breath: '살을 말려 버리는 모래 폭풍', scales: '햇빛에 달군 사막의 빛', titles: ['사막의 군주', '물을 마시지 않는 자'], words: ['모래', '유리', '신기루'], spells: [['갈증의 바람', 'weather'], ['신기루 장막', 'ward']], look: '모래빛 비늘, 바람에 깎인 바위 같은 뿔, 사막의 열기가 아지랑이처럼 피어오르는 드래곤' },
@@ -88,7 +91,7 @@ function arrive(slot, rng) {
   const moral = clamp(-(im ? im.moral : 0) * 0.95 + rng.gauss() * 0.3, -1, 1);
   const d = {
     id: dragons().length, name, from: slot.from, kind: kind.key, opp: slot.imm, title: rng.pick(kind.titles), moral,
-    arrived: S.year, born: S.year - rng.int(100, 900), lifespan: DRAGON_LIFE, power0: rng.range(60, 68),
+    arrived: S.year, born: S.year - rng.int(100, 900), lifespan: dragonLifespan(rng), power0: rng.range(60, 68),
     alive: true, died: null, cause: null, killer: null, lair: r.id, x: r.x, y: r.y, gold: rng.int(200, 600),
     item: null, spells: [], friends: [], guardOf: null, grudges: [], wounds: [], disguises: 0, raids: 0, taught: 0, gifts: 0, lastRaid: null,
   };
@@ -128,7 +131,7 @@ export function dragonsYear(rng) {
   }
   for (const s of S.dragonSlots) if (s.cur == null && S.year >= s.due) { const d = arrive(s, rng); if (d) s.cur = d.id; else s.due = S.year + 50; }
   for (const d of aliveDragons()) {
-    if (dragonAge(d) >= d.lifespan) { log('god', 3, `${DRAGON_LIFE}년을 산 ${J(R.d(d), '은')} 마지막으로 하늘을 한 바퀴 돌고, 다시는 날아오르지 않았다.`, locR(d.lair)); dragonGone(d, '오랜 삶을 마쳤다', null, rng); continue; }
+    if (dragonAge(d) >= d.lifespan) { log('god', 3, `${dragonAge(d).toLocaleString('ko-KR')}년을 산 ${J(R.d(d), '은')} 마지막으로 하늘을 한 바퀴 돌고, 다시는 날아오르지 않았다.`, locR(d.lair)); dragonGone(d, '오랜 삶을 마쳤다', null, rng); continue; }
     if (isEvil(d)) evilYear(d, rng); else kindYear(d, rng);
     grudgeYear(d, rng);
     if (rng.chance(0.015)) disguise(d, rng);
@@ -332,7 +335,7 @@ export function bindLegend(h, rng, avoid = []) {
 function gainDragonSpell(h, d) {
   const S = G.S, sid = d.spells.find(id => !h.spells.includes(id));
   if (sid == null) return;
-  h.spells.push(sid);
+  if (!heroLearn(h, sid, true)) return;
   const sp = S.spells[sid];
   if (!sp.knownBy.includes('h:' + h.id)) sp.knownBy.push('h:' + h.id);
   if (sp.firstLearned == null) sp.firstLearned = S.year;
@@ -499,7 +502,8 @@ function slayScene(h, d, rng, hp, dp, die) {
 function teach(h, d, rng) {
   const S = G.S, sid = d.spells.find(id => !h.spells.includes(id));
   if (sid == null) return false;
-  const s = S.spells[sid]; h.spells.push(sid); d.taught++; h.fame += 3;
+  const s = S.spells[sid]; if (!heroLearn(h, sid)) return false;
+  d.taught++; h.fame += 3;
   if (!s.knownBy.includes('h:' + h.id)) s.knownBy.push('h:' + h.id);
   const first = s.firstLearned == null; if (first) s.firstLearned = S.year;
   log('magic', 3, `${J(R.d(d), '이')} ${R.h(h)}에게 드래곤의 마법 ${R.m(s)}(${EFFECTS[s.effect]})${josa(s.name, '을')} 가르쳤다.${first ? ' 인간도 불멸자도 알지 못하던 마법이었다. 이 마법은 드래곤에게서만 배울 수 있다.' : ''}`, { x: h.x, y: h.y });
