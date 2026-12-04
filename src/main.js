@@ -129,7 +129,8 @@ function hookLogs() {
 function updateHeader() {
   const S = G.S;
   $('worldName').textContent = S.worldName ? `${S.worldName.name}` : '이름 없는 행성';
-  $('worldName').title = S.worldName ? `뜻: ${S.worldName.meaning}` : '';
+  $('worldName').title = (S.worldName ? `뜻: ${S.worldName.meaning}
+` : '') + '눌러서 세상의 이름을 고칩니다';
   // 지성의 시대에는 역사의 시대 이름이 날짜 줄에 함께 나오므로, 이름 옆 표는 그 앞의 태초·강림 때만 쓴다
   $('era').textContent = S.era === 'mortal' ? '' : { dawn: '태초', descent: '강림의 시대' }[S.era];
   $('era').hidden = S.era === 'mortal';
@@ -313,6 +314,23 @@ $('btnNew').onclick = () => { st.playing = false; syncControls(); $('seedIn').va
 $('btnSave').onclick = async () => { try { const n = await saveWorld('auto'); toast(`저장했습니다 (${(n / 1048576).toFixed(1)}MB)`); } catch (e) { toast('저장하지 못했습니다: ' + e.message); } };
 $('btnExport').onclick = () => exportFile();
 $('btnImport').onclick = async () => { const S = await importFile(); if (S === null) return; if (S === undefined) return toast('파일을 읽지 못했습니다.'); if (openWorld(S)) toast('세계를 불러왔습니다.'); };
+// 세상의 이름을 손으로 고친다. 전에 불리던 이름은 「세상의 이름들」에 남는다
+$('worldName').style.cursor = 'pointer';
+$('worldName').onclick = () => {
+  const S = G.S; if (!S) return;
+  const was = S.worldName ? S.worldName.name : '';
+  const v = (prompt('세상의 이름', was) || '').trim();
+  if (!v || v === was) return;
+  if (S.worldName) {
+    if (was) (S.worldNames || (S.worldNames = [])).push({ ...S.worldName, note: '전에 불리던 이름' });
+    S.worldName = { ...S.worldName, name: v, latin: null, renamed: S.year };
+  } else S.worldName = { name: v, meaning: null, latin: null, by: null, year: S.year, renamed: S.year };
+  updateHeader();
+  if (document.getElementById('tab-codex').classList.contains('on')) renderCodex();
+  toast(`세상의 이름을 「${v}」로 고쳤습니다.`);
+  saveWorld('auto').catch(() => {});
+};
+
 window.addEventListener('resize', () => map.fit());
 window.addEventListener('beforeunload', () => { if (G.S) saveWorld('auto').catch(() => {}); });
 
