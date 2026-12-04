@@ -20,9 +20,14 @@ export class MapView {
     this.tiles = new Map(); this.genSpent = 0;
     this.hover = null; this.sel = null; this.alpha = 1;
     this.bindInput();
+    // 지도 칸의 크기가 달라지면 언제든 다시 맞춘다.
+    // 창이 최소화되었거나 탭이 숨어 있을 때 resize가 오면 가로세로가 0으로 읽혀,
+    // 그 뒤로 10×10짜리 지도가 되어 화면이 까맣게 남는 일이 있었다
+    if (window.ResizeObserver) new ResizeObserver(() => { const r = this.cv.getBoundingClientRect(); if (r.width > 0 && r.height > 0) this.fit(); }).observe(this.cv);
   }
   fit() {
     const r = this.cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    if (!(r.width > 0 && r.height > 0)) return; // 숨어 있을 때는 그대로 둔다
     this.cv.width = Math.max(10, r.width * dpr); this.cv.height = Math.max(10, r.height * dpr); this.dpr = dpr;
     const minScale = Math.max(this.cv.width / W, this.cv.height / H);
     if (!this.fitted) { this.view.scale = minScale; this.view.ox = 0; this.view.oy = (H - this.cv.height / minScale) / 2; this.fitted = true; }
