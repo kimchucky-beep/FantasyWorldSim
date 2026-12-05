@@ -15,7 +15,7 @@ import { heroItemDuel, onHeroGone, treasureTargets, itemRegion, seekTreasure, na
 import { servantAid, onDarkLordDeath } from './servants.js';
 import { makeMonster, miscastMonster } from './monsters.js';
 import { legendsYear, legendAim, partyPower, fallInstead, legendSpared, onLegendGone, partyOf } from './legends.js';
-import { goalsYear, goalAim, onSlain, onGoalDeath } from './goals.js';
+import { goalsYear, goalAim, onDeposed, onRestored, onSlain, onGoalDeath } from './goals.js';
 import { meetDragon, dragonFor, aliveDragons, isEvil as dragonEvil, bondAim, bindLegend } from './dragons.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -434,10 +434,13 @@ function usurp(h, rng) {
     h.family = h.family; n.dynasty = null;
     const capital = S.towns[n.capital];
     const place = backing ? R.t(capital) + '에서 ' : '';
-    log('hero', 3, `${J(R.h(h), '이')} ${place}${R.n(n)}의 ${rulerTitle(n)} ${J(R.h(r), '을')} ${kill ? '죽이고' : '몰아내고'} 왕좌를 빼앗았다.`, locR(capital.region), backing ? d.last : undefined);
+    log('hero', 3, `${J(R.h(h), '이')} ${place}${R.n(n)}의 ${rulerTitle(n)} ${J(R.h(r), '을')} ${kill ? '죽이고' : '몰아내고'} 왕좌를 빼앗았다.`, locR(capital.region), backing ? d.last : h.goal?.deposition != null ? h.goal.entry : undefined);
+    const accession = S.chron.length - 1;
     if (kill) { r.alive = false; r.died = S.year; r.cause = `${J(R.h(h), '의')} 손에 죽었다`.replace('의의', '의'); }
     else { r.role = 'adventurer'; r.exiled = true; }
-    setRuler(n, h); h.fame += 3;
+    setRuler(n, h); h.exiled = false; h.fame += 3;
+    onRestored(h, n, accession);
+    if (!kill) onDeposed(r, n, accession);
     n.stability = Math.max(0, n.stability - 0.15);
     shiftMoral(n.moral, 'honor', -0.05);
   } else {

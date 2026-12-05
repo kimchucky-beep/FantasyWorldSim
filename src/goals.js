@@ -79,10 +79,10 @@ const killerOf = cause => { const m = /\{\{([bh]):(\d+)\|/.exec(cause || ''); re
 const LOVE = ['연인', '정혼한 이', '평생의 짝', '어릴 적 벗'];
 const KIN = ['어머니', '아버지', '어린 동생', '늙은 스승', '어린 딸', '어린 아들', '누이'];
 
-function swear(h, g, rng, why) {
+function swear(h, g, rng, why, cause = oathCause(h, g)) {
   h.goal = g;
   const big = h.legend || h.fame >= 6 || g.kind === 'world' || g.kind === 'seal';
-  log('hero', big ? 2 : 1, why, { x: h.x, y: h.y }, oathCause(h, g));
+  log('hero', big ? 2 : 1, why, { x: h.x, y: h.y }, cause);
   G.S.chron.at(-1).oath = { hero: h.id, root: g.storyRoot ?? G.S.chron.length - 1 };
   g.entry = G.S.chron.length - 1; // 맹세를 적은 기록. 맹세가 끝나면 그 결말이 이 기록을 까닭으로 삼는다
 }
@@ -94,6 +94,27 @@ function oathCause(h, g) {
   tries.push([tgt]);
   for (const keys of tries) { const k = lastAbout(keys, 40); if (k != null) return k; }
   return null;
+}
+
+export function onRestored(h, n, accession) {
+  const g = h.goal;
+  if (isOpen(g) && g.deposition != null && g.n === n.id)
+    close(h, 'done', 2, J(R.h(h), '은') + ' 폐위 뒤 맹세했던 왕좌를 되찾았다.', [g.entry, accession]);
+}
+
+export function onDeposed(h, n, cause) {
+  const who = J(R.h(h), '은');
+  if (isOpen(h.goal)) {
+    log('hero', 1, who + ' 왕좌를 잃고도 먼저 한 맹세를 지키기로 했다.', null,
+      [cause, h.goal.entry]);
+    return;
+  }
+  if (h.stats.amb < 7) {
+    log('hero', 1, who + ' 쫓겨난 뒤 왕좌를 다시 요구하지 않기로 했다.', null, cause);
+    return;
+  }
+  swear(h, { kind: 'throne', n: n.id, since: G.S.year, state: 'open', deposition: cause },
+    G.rng, who + ' ' + R.n(n) + '의 왕좌를 되찾겠다고 맹세했다.', cause);
 }
 
 // 목적을 고른다
@@ -202,7 +223,7 @@ export function goalLine(g) {
     case 'nation': return `${J(R.n(S.nations[g.n]), '을')} ${T}에게서 구하겠다는`;
     case 'love': return `${g.rel} ${J(g.who, '을')} ${T}에게서 되찾겠다는`;
     case 'heal': return `병든 ${g.rel} ${J(g.who, '을')} 살리겠다는`;
-    case 'throne': return '왕좌에 오르겠다는';
+    case 'throne': return g.deposition != null ? '빼앗긴 왕좌를 되찾겠다는' : '왕좌에 오르겠다는';
     case 'revenge': return g.who ? `${J(g.who, '의')} 원수 ${T}에게 원한을 갚겠다는`.replace('의의', '의') : `원수 ${T}에게 원한을 갚겠다는`;
     case 'world': return `세상을 ${T}의 그늘에서 건지겠다는`;
     case 'seal': return `불멸자 ${J(T, '을')} 봉인하겠다는`;
@@ -232,11 +253,11 @@ function recordOutcome(goal, event) {
   if (event && oath) event.oath = { ...oath };
 }
 
-function close(h, state, imp, text) {
+function close(h, state, imp, text, cause = h.goal.entry) {
   const g = h.goal; g.state = state; g.end = G.S.year;
   (h.pastGoals ||= []).push({ kind: g.kind, state, since: g.since, end: g.end, line: goalLine(g) });
   if (state === 'done') { h.fame += g.kind === 'world' || g.kind === 'seal' ? 4 : 2; }
-  if (text) recordOutcome(g, log('hero', imp, text, { x: h.x, y: h.y }, g.entry));
+  if (text) recordOutcome(g, log('hero', imp, text, { x: h.x, y: h.y }, cause));
   if (h.returned != null) G.hooks.afterReturnedGoal && G.hooks.afterReturnedGoal(h, state, G.rng);
 }
 
@@ -279,6 +300,8 @@ function checkGoal(h, rng) {
       return;
     }
     case 'throne': {
+      if (g.deposition != null && (h.nation !== g.n || S.nations[g.n]?.fallen != null))
+        return close(h, 'lost', 1, J(H, '은') + ' 옛 왕좌를 되찾지 못했다.');
       if (h.role === 'ruler') return close(h, 'done', 2 + big, `${J(H, '은')} 마침내 오래 품어 온 뜻대로 왕좌에 앉았다.`);
       if (h.stats.amb < 6) return close(h, 'lost', 0, null);
       return;
@@ -312,6 +335,13 @@ export function goalAim(h, rng) {
   const prep = () => rng.chance(0.5) ? { q: 'learn' } : { q: 'treasure' };
   const vsBeast = id => { const b = S.beasts[id]; if (!b || !b.alive || b.dormant) return null; return heroPow(h) + 9 < b.power * 0.85 && rng.chance(0.5) ? prep() : { q: 'hunt', target: id }; };
   if (g.kind === 'heal') return rng.wpick([{ q: 'pilgrim' }, { q: 'learn' }, { q: 'treasure' }], x => ({ pilgrim: 3, learn: 2, treasure: 2 })[x.q]);
+  if (g.kind === 'throne' && g.deposition != null) {
+    const n = S.nations[g.n];
+    const supported = g.decision?.option === 'appeal' && g.decision.phase === 'done' &&
+      S.heroes[g.decision.targetState]?.alive;
+    return h.nation === g.n && n && n.fallen == null && n.ruler !== h.id &&
+      (n.stability < 0.45 || supported) ? { q: 'usurp' } : null;
+  }
   if (g.kind === 'throne') { const n = S.nations[h.nation]; return n && n.fallen == null && n.stability < 0.45 && h.moral.honor < 0.3 ? { q: 'usurp' } : h.stats.amb >= 8 ? { q: 'found' } : null; }
   if (g.t === 'd') { const d = S.dragons[g.id]; if (!d?.alive) return null; return heroPow(h) + 9 < dragonPower(d) * 0.75 && rng.chance(0.7) ? prep() : { q: 'dragonslay', target: g.id }; }
   if (g.t === 'b') return vsBeast(g.id);
