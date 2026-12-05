@@ -217,7 +217,7 @@ export function indexOathStories(chron) {
     const hero = Number(saga.refs?.[0]?.match(/^h:(\d+)$/)?.[1]);
     return Array.from(byHero.get(hero) || [], root => byRoot.get(root))
       .filter(events => events.length > 1)
-      .map(events => events.map(e => yearText(e.y) + ' · ' + e.text));
+      .map(events => events.map(e => yearText(e.y) + ' · ' + e.text.replace(new RegExp(String.raw`\{\{h:${hero}\|([^,}|]+), [^}|]*\}\}`, 'g'), '{{h:' + hero + '|$1}}')));   // 서사의 주인공은 별칭을 줄마다 되풀이하지 않는다
   };
 }
 
