@@ -534,7 +534,7 @@ export function godsYear(rng) {
       S.creator.acts++;
       log('god', 2, `${R.o()}의 규칙에 따라 ${J(immTok(im), '도')} 더는 세상에 머물 수 없었다.`.replace('도도', '도'));
       withdraw(im, rng);
-    } else if (im.state === 'active' && isDone(im)) withdraw(im, rng);
+    } else if (im.state === 'active' && isDone(im) && (im.tier === 1 || S.year - im.descended >= 6000)) withdraw(im, rng);   // act()와 같은 하한: 내려온 지 6000년이 차야 맡은 일을 마쳐도 물러난다
   }
   if (S.imms.some(i => i.state === 'waiting' && i.tier === 0) && rng.chance(0.02)) descend(S.imms.find(i => i.state === 'waiting' && i.tier === 0), rng);
   if (rng.chance(0.08)) heavenDrift(rng, 0.3);
