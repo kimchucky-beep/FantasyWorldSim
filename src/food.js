@@ -26,6 +26,37 @@ export function climateZone(r) {
   return '온대';
 }
 
+// ── 사냥감과 물고기: 그 둘레에 실제로 사는 동물 ──
+// 야생 생물의 개체 수는 S.pops[지역][종]에 있다. 동물 한 종의 몸무게는 개체 수 × (0.3 + 2·덩치)이고(생태 계산이 먹이 상한을 이 값으로 나눠 개체 수를 정한다),
+// 풀을 먹는 동물이 식물 수에 대해 채울 수 있는 몸무게의 상한이 0.12다(life.js의 Kh). 둘레의 동물이 그 상한의 몇 할을 채웠는가가 「풍성함」(0~1)이다.
+// 예전에는 이 장부를 읽지 않아, 세상의 짐승과 물고기가 모두 사라져도 사냥·어획이 그대로였다.
+// 다만 재어 보니 건강한 세계에서도 도시의 9할은 둘레에 동물이 한 마리도 없다(동물이 사는 땅은 3~7%).
+// 그래서 풍성함은 있던 몫을 깎는 데 쓰지 않고 **덧붙는 몫**으로 쓴다 — 동물이 사는 땅에서는 사냥감이 늘고, 그들이 사라지면 그 몫이 함께 사라진다.
+const FAUNA_FULL = 0.12;
+export const FAUNA_BONUS = 0.35;
+export function faunaOf(rid) {
+  const S = G.S, pops = S.pops[rid] || {};
+  let pb = 0, game = 0, fish = 0;
+  for (const k in pops) {
+    const sp = S.species[k]; if (!sp || sp.sentient || sp.extinct != null) continue;
+    if (sp.diet === 'producer') { pb += pops[k]; continue; }
+    const bm = pops[k] * (0.3 + 2 * sp.size);
+    if (sp.habitat === 'sea' || sp.habitat === 'deep') fish += bm;
+    else if (sp.habitat === 'amph') { game += bm * 0.5; fish += bm * 0.5; }
+    else game += bm;
+  }
+  return { pb, game, fish };
+}
+const fill = (bm, pb) => Math.max(0, Math.min(1, bm / (FAUNA_FULL * Math.max(pb, 5))));
+// 사냥감의 풍성함: 그 땅에 사는 짐승
+export const gameFill = r => { const f = faunaOf(r.id); return fill(f.game, f.pb); };
+// 물고기의 풍성함: 맞닿은 바다(없으면 그 땅의 강·호수)에 사는 물고기
+export function fishFill(r) {
+  const own = faunaOf(r.id); let fb = own.fish, pb = r.land ? 0 : own.pb;
+  for (const n of r.nbSea) { const f = faunaOf(n); fb += f.fish; pb += f.pb; }
+  return fill(fb, r.land && !r.nbSea.length ? own.pb : pb);
+}
+
 // 한 지역의 먹을거리 (종족·기술을 반영하기 전의 땅 몫). tk: { farming, herding, irrigation, boats, sailing }
 export function regionFood(r, tk, sp) {
   const P = G.P, k = biomeKey(r.biome) || 'forest';
@@ -40,10 +71,11 @@ export function regionFood(r, tk, sp) {
   const slope = Math.max(0.12, 1 - Math.max(0, r.elev - 0.12) * 2.4);
   const crop = tk.farming ? (SOIL[k] ?? 0.5) * water * season * slope * 1.35 : 0;
   const herd = tk.herding ? (PASTURE[k] ?? 0.2) * fit(r.temp, -12, 33, 8) * Math.max(0.4, slope + 0.2) * 0.7 : 0;
-  const wild = (WILD[k] ?? 0.2) * (0.6 + 0.4 * season);
+  const wild = (WILD[k] ?? 0.2) * (0.6 + 0.4 * season) * (1 + FAUNA_BONUS * gameFill(r));
   // 물가: 바닷가·큰 강·호수에서 물고기를 낚는다. 배가 있으면 더 멀리 나간다
   const sea = sp && (sp.habitat === 'amph' || sp.habitat === 'sea');
   let fish = (r.coast ? (sea ? 0.7 : 0.3) : 0) * (tk.sailing ? 1.45 : tk.boats ? 1.25 : 1) + (bigRiver ? 0.18 : stream ? 0.07 : 0) + (r.lakes ? 0.2 : 0);
+  if (fish > 0) fish *= 1 + FAUNA_BONUS * fishFill(r);
   // 먹는 버릇: 육식 종족은 곡식보다 가축과 사냥감, 초식 종족은 고기잡이·사냥을 덜 쓴다
   let c = crop, h = herd, w = wild;
   if (sp && sp.diet === 'hunter') { c *= 0.3; h *= 1.5; w *= 1.2; }
