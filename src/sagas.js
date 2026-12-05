@@ -122,13 +122,18 @@ function withVoices(entries, focus, budget = 7) {
 export function onHeroEnd(h) {
   styleFor('h:' + h.id);
   const S = S_();
-  const great = h.challengeCount > 0 || h.fame >= 11 || (h.destiny && h.fame >= 6) || h.darkLord;
+  // 이야기가 될 만한 일생: 이룬 맹세가 있거나, 명성이 높거나, 시련을 겪고도 이름이 알려진 이.
+  // (시련을 한 번 겪었다는 것만으로는 부족하다 — 이룬 것 없이 맹세를 접고 늙어 간 이까지 이야기가 되던 문제)
+  const oaths = [...(h.pastGoals || []), ...(h.goal ? [h.goal] : [])];
+  const oathDone = oaths.some(g => g.state === 'done');
+  const oathBroken = oaths.some(g => g.state === 'failed' || g.state === 'abandoned' || g.state === 'lost');
+  const great = oathDone || h.fame >= 11 || (h.destiny && h.fame >= 6) || h.darkLord || (h.challengeCount > 0 && h.fame >= 4);
   if (!great) return;
   const n = S.nations[h.nation], sp = S.species[h.sp];
   const died = h.died != null, age = (h.died ?? h.awayYear ?? S.year) - h.born;
   const young = died && h.lifespan !== Infinity && age < h.lifespan * 0.45;
   const failedDestiny = h.destiny && h.destiny.prop != null && S.props[h.destiny.prop].failed != null;
-  const tragic = young || failedDestiny || /처형|돌이 되었다|삼켜졌다/.test(h.cause || '');
+  const tragic = young || failedDestiny || /처형|돌이 되었다|삼켜졌다|나라 잃은/.test(h.cause || '') || (oathBroken && !oathDone);   // 맹세가 꺾이고 이룬 것이 없으면 비극
   const kind = tragic ? 'tragedy' : 'hero';
   const opening = `이것은 ${R.h(h)}의 이야기다. ${J(R.h(h), '은')} ${yearText(h.born)}, ${R.n(n)}의 ${h.family} 가문에서 태어났다.${h.meaning ? ` 그 이름은 「${h.meaning}」${josa(h.meaning, '이라')}는 뜻이었다.` : ''}${h.demigod != null ? ` 그의 핏속에는 불멸자 ${R.i(S.imms[h.demigod])}의 피가 흘렀다.` : ''}${h.destiny ? ' 세 달이 한 줄로 선 해에 태어난 그를, 사람들은 예언의 아이라 불렀다.' : ''}`;
   const prop = h.destiny && h.destiny.prop != null ? S.props[h.destiny.prop] : null;

@@ -11,7 +11,7 @@ newWorld('sagabody');
 while (G.S.era !== 'mortal') step();
 for (let i = 0; i < 12 * 40; i++) step();
 const S = G.S, n = S.nations.find(x => x.fallen == null && x.capital != null);
-const h = makeHero(n); h.born = S.year - h.adult - 40; h.fame = 5; h.challengeCount = 1; h.stats.str = 12;
+const h = makeHero(n); h.born = S.year - h.adult - 40; h.fame = 6; h.challengeCount = 1; h.stats.str = 12;
 
 // 1) 치유의 돌을 받은 일: 전투 장면(피 묻은 칼)이 붙지 않는다
 const stone = log('magic', 2, `${R.h(h)}에게 치유의 돌이 주어졌다. 그는 그것을 손에 넣었다.`);
