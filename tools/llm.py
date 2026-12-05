@@ -17,7 +17,7 @@ PROVIDERS = {
     'gemini':     {'name': 'Gemini API (Google)', 'kind': 'api', 'env': 'GEMINI_API_KEY', 'models': [], 'model': ''},
     'ollama':     {'name': 'Ollama (이 컴퓨터의 로컬 모델)', 'kind': 'local', 'models': [], 'model': ''},
 }
-FEATURES = {'saga': True, 'talk': True, 'epoch': True, 'desc': False}  # 묘사는 호출이 잦아 기본으로 꺼 둔다
+FEATURES = {'saga': True, 'epoch': True, 'desc': False}  # 묘사는 호출이 잦아 기본으로 꺼 둔다
 
 def load():
     try:

@@ -1,6 +1,6 @@
 // 불멸자: 강림, 창조, 서로의 관계, 은거
 import { G } from './state.js';
-import { log, R, J, placeOf, locR, nameFeature, featLabel } from './chron.js';
+import { log, R, J, placeOf, locR, nameFeature, featLabel, lastAbout } from './chron.js';
 import { DOMAINS, DOMAIN, TEMPERS, CREATE, EFFECTS, SPELL_WORDS } from './data.js';
 import { makeLanguage, nameFrom, makeWord, lex, josa, ADJS } from './lang.js';
 import { makeSpecies, suit, seedPop } from './life.js';
@@ -334,9 +334,29 @@ function quarrel(a, b, rng) {
   }
 }
 
+// 불멸자마다 다른 사명: 무엇을 이루었을 때 「할 일을 다 했다」고 느끼는가는 영역과 성정이 정한다.
+// 가중치의 합은 예전과 같게(9) 맞춰, 은거가 빨라지거나 늦어지는 것이 아니라 *누가 무엇으로 만족하는가*만 바뀐다.
+const CALL_BASE = { species: 1, spells: 1, beasts: 1, names: 0.5, servants: 1, races: 2, mysteries: 1, items: 1.5 };
+const CALL_DOMAIN = {
+  sea: { species: 2, beasts: 1.5 }, fire: { spells: 1.8, items: 1.5 }, earth: { items: 2, mysteries: 1.4 }, sky: { spells: 1.8, names: 2 },
+  wild: { species: 2.2, beasts: 1.4 }, beast: { beasts: 2.5, species: 1.4 }, death: { servants: 2, mysteries: 1.6 }, dream: { mysteries: 2.5, names: 2 },
+  time: { mysteries: 2, items: 1.5 }, star: { spells: 2, mysteries: 1.6 }, light: { races: 1.5, servants: 1.5 }, dark: { beasts: 1.8, mysteries: 1.8 },
+  war: { servants: 2, beasts: 1.5, items: 1.4 }, wisdom: { races: 1.8, names: 3, spells: 1.4 }, frost: { beasts: 1.6, items: 1.6 }, life: { species: 2, races: 1.5 },
+};
+const CALL_TEMPER = { kind: { servants: 1.5, races: 1.3 }, stern: { spells: 1.4, items: 1.3 }, cruel: { beasts: 1.6, servants: 0.7 }, calm: { names: 1.5, mysteries: 1.4 }, fickle: null };
+export function callingOf(im) {
+  const w = { ...CALL_BASE };
+  for (const [k, m] of Object.entries(CALL_DOMAIN[im.domain] || {})) w[k] *= m;
+  const t = CALL_TEMPER[im.temper];
+  if (t) for (const [k, m] of Object.entries(t)) w[k] *= m;
+  else for (const k of Object.keys(w)) w[k] *= 0.6 + 0.8 * (((im.id * 2654435761 + k.length * 40503) >>> 0) % 1000) / 1000;   // 변덕스러운 이는 불멸자마다 제멋대로
+  const sum = Object.values(w).reduce((a, b) => a + b, 0), f = 9 / sum;
+  for (const k of Object.keys(w)) w[k] *= f;
+  return w;
+}
 function isDone(im) {
-  const w = im.works;
-  const total = w.species + w.spells + w.beasts + w.names * 0.5 + w.servants + w.races * 2 + (im.mysteries || 0) + (im.items || 0) * 1.5;
+  const w = im.works, c = callingOf(im);
+  const total = w.species * c.species + w.spells * c.spells + w.beasts * c.beasts + w.names * c.names + w.servants * c.servants + w.races * c.races + (im.mysteries || 0) * c.mysteries + (im.items || 0) * c.items;
   return total >= im.goal && (!im.wantsRace || w.races > 0);
 }
 
@@ -366,7 +386,12 @@ export function withdraw(im, rng) {
   const stayed = S.mortalStart != null && S.year > S.mortalStart ? S.year - S.mortalStart : 0;
   const how = im.linger === 'ages' && stayed > 800 ? `${stayed}년 동안 필멸자들 사이를 거닐던 ` : im.linger === 'early' ? '맡은 일을 서둘러 마친 ' : '할 일을 다 마쳤다고 여긴 ';
   log('god', 3, `${how}${J(immTok(im), '은')} 누구도 닿을 수 없는 ${placeOf(target)}의 ${kind}${josa(kind, '로')} 물러났다. 그 뒤로 ${J(immTok(im), '은')} 세상을 내려다볼 뿐, 생명의 일에 손대지 않았다.`, locR(target));
-  for (const sv of S.imms) if (sv.tier === 1 && sv.lord === im.id && sv.state === 'active') withdraw(sv, rng);
+  // 남겨진 권속의 선택: 주인을 따라 은거하거나, 홀로 세상에 남는다(성정이 정한다)
+  for (const sv of S.imms) if (sv.tier === 1 && sv.lord === im.id && sv.state === 'active') {
+    const follow = { kind: 0.85, stern: 0.9, calm: 0.8, fickle: 0.5, cruel: 0.2 }[sv.temper] ?? 0.6;
+    if (rng.chance(follow)) withdraw(sv, rng);
+    else { sv.lord = null; log('god', 2, `${J(R.i(im), '이')} 세상을 등지고 물러나도, ${J(R.i(sv), '은')} 그를 따르지 않았다. 권속이던 ${J(R.i(sv), '은')} 홀로 이 땅에 남았다.`, null, lastAbout(['i:' + im.id], 3) ?? null); }
+  }
 }
 
 // 강림 시대: 한 걸음(2,000년)마다

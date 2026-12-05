@@ -91,8 +91,8 @@ function arrive(slot, rng) {
   for (let t = 0; t < 60; t++) { const w = makeWord(L, rng, rng.chance(0.5) ? 3 : 2); if (!dragons().some(x => x.name === w)) { name = w; break; } }
   if (!name) { const base = makeWord(L, rng, 2); name = base; while (dragons().some(x => x.name === name)) name += '르'; }
   L.used[name] = 1;
-  // 짝 불멸자와 반대의 마음을 지니는 경향이 있다
-  const moral = clamp(-(im ? im.moral : 0) * 0.95 + rng.gauss() * 0.3, -1, 1);
+  // 짝 불멸자와 반대의 마음을 지니는 경향이 있으나, 꼭 그렇지는 않다
+  const moral = clamp(-(im ? im.moral : 0) * 0.6 + rng.gauss() * 0.55, -1, 1);
   const d = {
     id: dragons().length, name, from: slot.from, kind: kind.key, opp: slot.imm, title: rng.pick(kind.titles), moral,
     arrived: S.year, born: S.year - rng.int(100, 900), lifespan: dragonLifespan(rng), power0: rng.range(60, 68),

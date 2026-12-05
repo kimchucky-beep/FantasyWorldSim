@@ -10,7 +10,7 @@ import { craftText } from './storycraft.js';
 
 const st = { direct: false, status: null, queue: [], busy: false, last: '', error: '', done: 0, seen: null, chronSeen: 0 };
 export const storyState = () => st;
-const box = () => { const S = G.S; S.llm = S.llm || {}; for (const k of ['sagas', 'notes', 'desc']) S.llm[k] = S.llm[k] || {}; S.llm.talk = S.llm.talk || []; return S.llm; };
+const box = () => { const S = G.S; S.llm = S.llm || {}; for (const k of ['sagas', 'notes', 'desc']) S.llm[k] = S.llm[k] || {}; return S.llm; };
 const on = f => st.status && st.status.config.provider !== 'off' && st.status.config.features[f];
 const world = () => (G.S.worldName ? G.S.worldName.name : '이름 없는 행성');
 
@@ -93,24 +93,6 @@ export function storyEpoch(e, idx) {
     save: t => { box().notes[idx] = { title: e.name, text: t }; } });
 }
 
-// ② 모험가 모드의 대화
-export function storyTalk(h, kind = 'town', extra = '') {
-  if (!on('talk') || !h) return false;
-  const S = G.S, n = S.nations[h.nation];
-  const here = G.P.regionOf[Math.floor(h.y) * G.P.W + (Math.floor(h.x) % G.P.W)];
-  const t = S.towns.find(t => t.ruined == null && Math.hypot(t.x - h.x, t.y - h.y) < 6) || null;
-  const tn = t ? S.nations[t.nation] : null;
-  const mem = tn ? Object.entries(tn.memory || {}).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3).map(([k, v]) => { const [ty, id] = k.split(':'); const who = ty === 'n' ? natName(S.nations[+id]) : ty === 'i' ? S.imms[+id]?.name : k; return `${who}에 대한 ${v < 0 ? '원한' : '고마움'}`; }).join(', ') : '';
-  const rum = (G.hooks.rumorsNear ? G.hooks.rumorsNear(h.x, h.y, 4) : []).map(r => r.rumor).join(' / ');
-  const key = `talk:${h.id}:${S.year}:${here}:${kind}`;
-  enqueue({ key, label: '모험가의 대화', max: 1500,
-    prompt: `모험가 ${heroName(h)}(${spName(S.species[h.sp])}, ${natName(n)} 출신, 성격: ${(h.traits || []).join(', ')})이(가) ${plain(placeOf(here))}에 있다.${t ? ` 가까운 마을은 ${tn ? natName(tn) : ''}의 「${t.name}」이다.` : ''}
-${kind === 'town' ? `그 마을 사람 한두 명이 모험가에게 말을 건다. 사람들 사이에 도는 소문은: ${rum || '(별다른 소문 없음)'}.${mem ? ` 이 나라 사람들이 품은 감정: ${mem}.` : ''} 주민들의 성격과 말투가 드러나게, 소문을 자기 말로 들려주게 하라.` : extra}
-대화 장면을 한국어 400~700자로 써라. 대사는 「」로 감싼다.`,
-    save: txt => { const L = box().talk; L.push({ hid: h.id, y: S.year, place: plain(placeOf(here)), kind, text: txt }); if (L.length > 60) L.splice(0, L.length - 60); } });
-  return true;
-}
-
 // ④ 새로 생긴 괴수·보물·종족·몬스터 무리의 묘사: 주기적으로 새 것을 살핀다
 function describeNew() {
   const S = G.S; if (!S) return;
@@ -123,25 +105,11 @@ function describeNew() {
   st.seen = { b: S.beasts.length, q: (S.items || []).length, s: S.species.length, w: (S.hordes || []).length };
 }
 
-// 내 모험가가 불멸자·은자를 만나거나 어딘가에 닿으면 그 장면을 쓴다
-function watchPlayer() {
-  const S = G.S; if (!S) return;
-  if (st.chronSeen > S.chron.length || !st.chronSeen) st.chronSeen = S.chron.length;
-  const h = S.player != null ? S.heroes[S.player] : null;
-  for (let k = st.chronSeen; k < S.chron.length; k++) {
-    const e = S.chron[k];
-    if (!h || !e.refs.includes('h:' + h.id) || !on('talk')) continue;
-    const t = plain(e.text);
-    if (/마주했다|은자|이르렀다|쓰러뜨렸다|찾아냈다|불태우고/.test(t)) storyTalk(h, 'event', `방금 이런 일이 있었다: 「${t}」. 이 순간을 모험가와 그 자리에 있던 이(불멸자·은자·주민·쓰러진 적 등)의 대화나 독백이 담긴 장면으로 써라.`);
-  }
-  st.chronSeen = S.chron.length;
-}
-
 export function storyReset() { st.seen = null; st.chronSeen = 0; st.queue.length = 0; }
 let started = false;
 export function startStoryteller() {
   if (started) return; started = true;
   refreshStatus();
-  setInterval(() => { if (G.S) { describeNew(); watchPlayer(); } }, 3000);
+  setInterval(() => { if (G.S) { describeNew(); } }, 3000);
   setInterval(refreshStatus, 60000);
 }

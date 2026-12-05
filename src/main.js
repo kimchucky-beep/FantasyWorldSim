@@ -4,7 +4,6 @@ import { newWorld, loadWorld, step } from './sim.js';
 import { checkWorld } from './worldcheck.js';
 import { MapView, LAYERS, drawSky, speciesHue } from './render.js';
 import { initUI, renderChron, renderCodex, inspect, skyText, linkify, ui, sagaArrived, renderSagas, openGuide, showTab, renderAdventure } from './ui.js';
-import { choosePlayer, playerAct, renderPlayer, playerWait } from './character.js';
 import { toggleMusic, setMood, moodFor, musicOn, moodName, setVolume } from './music.js';
 import { startStoryteller, storySaga, storyEpoch, storyReset } from './storyteller.js';
 import { openStorySettings, storyButtonText } from './storyui.js';
@@ -247,24 +246,14 @@ function tick(now) {
     while (st.acc >= 1) {
       const wasMortal = G.S.era === 'mortal';
       step(); ensureEmblems(); st.acc -= 1;
+      if (G.runUntil) { const r = G.runUntil, u = G.S.units.find(x => x.id === r.unit), h = G.S.heroes[r.hero];
+        if (!u || u.done || !h || !h.alive || G.S.year >= r.limit) { G.runUntil = null; st.playing = false; st.acc = 0; syncControls(); ui.dirtyChron = true; toast(h && !h.alive ? '여정은 영웅의 죽음으로 끝났습니다.' : '여정이 끝났습니다. 시간을 멈췄습니다.'); break; } }
       if (!wasMortal && G.S.era === 'mortal') { st.acc = 0; break; }
       if (performance.now() - t0 > 40) { st.acc = Math.min(st.acc, 1); break; }
     }
     map.alpha = G.S.era === 'mortal' ? Math.min(1, st.acc) : 1;
   } else map.alpha = 1;
   if (G.S) {
-    // 모험가 따라가기: 지도가 내 영웅(길 위면 걸어가는 자리)을 실시간으로 쫓는다
-    if (G.follow && G.S.player != null) {
-      const h = G.S.heroes[G.S.player];
-      if (!h || !h.alive) G.follow = false;
-      else {
-        const u = h.unit ? G.S.units.find(x => x.id === h.unit && !x.done) : null;
-        let x = h.x, y = h.y;
-        if (u) { const W = G.P.W; let dx = u.x - (u.px ?? u.x); if (dx > W / 2) dx -= W; else if (dx < -W / 2) dx += W; x = (u.px ?? u.x) + dx * map.alpha; y = (u.py ?? u.y) + (u.y - (u.py ?? u.y)) * map.alpha; }
-        // 세계 전체가 보일 만큼 멀리서는 가운데를 옮겨도 화면이 움직이지 않으니, 따라가는 동안은 적어도 이만큼은 당겨 본다
-        map.centerOn(x, y, 3.5); map.sel = { x, y };
-      }
-    }
     map.draw();
     if (frameN % 120 === 0) updateKey();
     if (frameN % 90 === 45 && musicOn()) { setMood(moodFor(G.S)); syncMusic(); }
@@ -296,7 +285,7 @@ $('btnGuide').onclick = () => openGuide();
 // 이야기꾼(LLM)
 G.hooks.storySaga = storySaga; G.hooks.storyEpoch = storyEpoch; G.hooks.rumorsNear = rumorsNear; G.hooks.itemSay = itemSay; G.hooks.openGuide = openGuide;
 G.hooks.storyStatus = () => { $('btnStory').textContent = storyButtonText(); };
-G.hooks.storyWritten = job => { ui.dirtyChron = true; if (job.key.startsWith('saga:')) toast(`✒ 이야기꾼이 ${job.label}을 마쳤습니다 — 「이야기책」에서 읽을 수 있습니다.`); if (ui.current && document.getElementById('tab-inspect').classList.contains('on')) inspect(ui.current, false); G.hooks.renderPlayer && G.hooks.renderPlayer(document.getElementById('advPlayer')); };
+G.hooks.storyWritten = job => { ui.dirtyChron = true; if (job.key.startsWith('saga:')) toast(`✒ 이야기꾼이 ${job.label}을 마쳤습니다 — 「이야기책」에서 읽을 수 있습니다.`); if (ui.current && document.getElementById('tab-inspect').classList.contains('on')) inspect(ui.current, false); };
 $('btnStory').onclick = openStorySettings;
 startStoryteller();
 // 배경음악: 누르면 켜고 끈다(브라우저는 누르기 전에는 소리를 낼 수 없다). 소리 크기는 기억한다
@@ -304,10 +293,9 @@ function syncMusic() { $('btnMusic').textContent = musicOn() ? `♪ ${moodName()
 try { const v = localStorage.getItem('nw_vol'); if (v != null) { $('musicVol').value = v; setVolume(v / 100); } else setVolume(0.5); } catch { setVolume(0.5); }
 $('btnMusic').onclick = () => { toggleMusic(moodFor(G.S)); syncMusic(); };
 $('musicVol').oninput = e => { setVolume(e.target.value / 100); try { localStorage.setItem('nw_vol', e.target.value); } catch { } };
-// 모험가 모드
-G.hooks.choosePlayer = choosePlayer; G.hooks.playerAct = playerAct; G.hooks.renderPlayer = renderPlayer;
+G.hooks.followStory = (unit, hero) => { map.trackUnit = unit; const u = G.S.units.find(x => x.id === unit); if (u) { map.centerOn(u.x, u.y, 3.5); map.sel = { x: u.x, y: u.y }; } };
+G.hooks.runStory = (unit, hero) => { G.runUntil = { unit, hero, limit: G.S.year + 60 }; map.trackUnit = unit; st.speed = Math.max(st.speed, 3); st.playing = true; syncControls(); };
 G.hooks.showTab = showTab; G.hooks.renderAdventure = renderAdventure;
-G.hooks.playerWait = done => playerWait(() => step(), () => { ui.dirtyChron = true; renderChron(true); done && done(); });
 G.hooks.centerOn = (x, y) => { map.centerOn(x, y, 3.5); map.sel = { x, y }; };
 // 이름 보기: 소리 ↔ 뜻
 try { G.nameMode = localStorage.getItem('nw_names') || 'sound'; } catch { G.nameMode = 'sound'; }

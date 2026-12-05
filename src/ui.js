@@ -1,6 +1,7 @@
 // 연대기·백과·살펴보기
 import { G, yearText } from './state.js';
-import { J, CATS, spName, natName, heroName, featLabel, featName, skyName, worldName, placeOf, nameMode, townName, causesOf, effectsOf } from './chron.js';
+import { lastAbout, R, J, CATS, spName, natName, heroName, featLabel, featName, skyName, worldName, placeOf, nameMode, townName, causesOf, effectsOf, plain } from './chron.js';
+import { scribeLine, KINDS as SCRIBE_KINDS } from './scribe.js';
 import { DOMAIN, GOV, TECH, TECHS, EFFECTS, ROLES, CURSE, techTier, eraName, NEED_TEXT } from './data.js';
 import { BIOMES } from './planet.js';
 import { SUFFIX, josa } from './lang.js';
@@ -70,7 +71,7 @@ const yr = y => yearText(y);
 const n0 = v => Math.round(v).toLocaleString('ko-KR');
 
 export const ui = {
-  filters: new Set(Object.keys(CATS)), minImp: 2, dirtyChron: true, codexTab: 'imms', current: null,
+  filters: new Set(Object.keys(CATS)), minImp: 2, viewNation: null, dirtyChron: true, codexTab: 'imms', current: null,
 };
 
 export function initUI(map) {
@@ -91,7 +92,7 @@ export function initUI(map) {
   }, true);
   const fl = document.getElementById('cfilters');
   fl.innerHTML = Object.entries(CATS).map(([k, v]) => `<button class="on cat-${k}" data-cat="${k}">${v}</button>`).join('') +
-    `<select id="impSel"><option value="3">큰 일만</option><option value="2" selected>중요한 일</option><option value="1">모든 일</option></select>`;
+    `<select id="impSel"><option value="3">큰 일만</option><option value="2" selected>중요한 일</option><option value="1">모든 일</option></select><select id="viewSel" title="누가 쓴 연대기인가: 창조주는 사실을, 나라의 기록자는 제 눈으로 본 것을 적는다"><option value="">창조주의 기록(사실)</option></select>`;
   fl.addEventListener('click', e => {
     const b = e.target.closest('button[data-cat]'); if (!b) return;
     const c = b.dataset.cat;
@@ -99,6 +100,7 @@ export function initUI(map) {
     else { ui.filters.has(c) ? ui.filters.delete(c) : ui.filters.add(c); b.classList.toggle('on'); }
     ui.dirtyChron = true; renderChron();
   });
+  document.getElementById('viewSel').addEventListener('change', e => { ui.viewNation = e.target.value === '' ? null : +e.target.value; ui.dirtyChron = true; renderChron(true); });
   document.getElementById('impSel').addEventListener('change', e => { ui.minImp = +e.target.value; ui.dirtyChron = true; renderChron(); });
   document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
   const CX = { ages: '시대', treasure: '보물', sites: '신비·성소', imms: '불멸자', races: '지성 종족', life: '생물', nations: '나라', heroes: '영웅', faiths: '신앙', beasts: '괴수', dragons: '드래곤', hordes: '몬스터 세력', spells: '마법', myth: '저주·예언', places: '지명', sky: '하늘' };
@@ -110,7 +112,6 @@ export function initUI(map) {
     const sg = e.target.closest('[data-saga]'); if (sg) { openSaga(+sg.dataset.saga); return; }
     const ai = e.target.closest('[data-ai]'); if (ai) { openAI(ai.dataset.ai); return; }
     const sw = e.target.closest('[data-sagasw]'); if (sw) { const id = +sw.dataset.sagasw; (ui.sagaRaw || (ui.sagaRaw = {}))[id] = !ui.sagaRaw[id]; openSaga(id); return; }
-    const pl = e.target.closest('[data-play]'); if (pl) { G.hooks.choosePlayer && G.hooks.choosePlayer(+pl.dataset.play); return; }
     const a = e.target.closest('[data-ref]'); if (!a) return;
     e.preventDefault();
     if (a.closest('#reader')) document.getElementById('reader').hidden = true;
@@ -124,7 +125,6 @@ export function initUI(map) {
   document.getElementById('advRefresh').onclick = renderAdventure;
   document.getElementById('advList').addEventListener('click', e => {
     const go = e.target.closest('[data-advgo]'); if (go) { const [x, y] = go.dataset.advgo.split(',').map(Number); ui.map.centerOn(x, y, 3); ui.map.sel = { x, y }; return; }
-    const act = e.target.closest('[data-advact]'); if (act) { G.hooks.playerAct && G.hooks.playerAct(act.dataset.advact, act.dataset.advtarget || null); return; }
     const card = e.target.closest('[data-advref]'); if (card && !e.target.closest('a')) inspect(card.dataset.advref, true);
   });
   document.getElementById('btnGuide2').onclick = openGuide;
@@ -158,32 +158,17 @@ export function showTab(t) {
 export function renderAdventure() {
   const S = G.S; if (!S) return;
   const kind = document.getElementById('advKind').value;
-  const me = S.player != null ? S.heroes[S.player] : null;
-  let list = adventureSeeds({ limit: kind ? 60 : 40, near: me && me.alive ? { x: me.x, y: me.y } : null });
+  let list = adventureSeeds({ limit: kind ? 60 : 40 });
   if (kind) list = list.filter(s => s.kind === kind);
   const stars = d => '★'.repeat(d) + '<span class="muted">' + '★'.repeat(5 - d) + '</span>';
   document.getElementById('advList').innerHTML = list.map(s => {
     const k = SEED_KINDS[s.kind];
-    const canAct = me && me.alive && !me.unit && s.action;
     return `<div class="adv-card" data-advref="${s.ref}"><div class="adv-h"><span class="adv-ic">${k.icon}</span><b>${esc(s.title)}</b><span class="adv-k">${k.name}</span></div>
       <div class="adv-t">${esc(s.text)}</div>
       <div class="adv-f"><span>난이도 ${stars(s.diff)}</span><span class="muted">${esc(s.where || '')}${s.dist != null ? ` · ${Math.round(s.dist)}칸` : ''}</span></div>
-      <div class="adv-f"><span class="muted">얻는 것: ${esc(s.reward || '')}</span><span><button data-advgo="${s.loc.x},${s.loc.y}">지도</button>${canAct ? ` <button class="primary" data-advact="${s.action}" data-advtarget="${s.target || s.ref}">이곳으로 떠나기</button>` : ''}</span></div></div>`;
+      <div class="adv-f"><span class="muted">얻는 것: ${esc(s.reward || '')}</span><span><button data-advgo="${s.loc.x},${s.loc.y}">지도</button></span></div></div>`;
   }).join('') || '<p class="muted">아직 찾아갈 만한 것이 없습니다. 세월이 흐르면 생겨납니다.</p>';
-  renderPlayer();
 }
-// 캐릭터 모드의 내 영웅 칸 (character.js가 채운다)
-// 모험 탭이 열려 있으면 내 영웅 칸을 자주 새로 그린다
-// 영웅이 길을 떠나거나 돌아오면(상태가 바뀌면) 카드 목록까지 다시 그려 「이곳으로 떠나기」를 맞춘다
-let lastPlayerState = null;
-setInterval(() => {
-  if (!G.S || G.S.player == null || !document.getElementById('tab-adv')?.classList.contains('on')) return;
-  const h = G.S.heroes[G.S.player];
-  const st = `${G.S.player}:${h && h.alive ? (h.unit ? 'busy' : 'idle') : 'gone'}`;
-  if (st !== lastPlayerState) { lastPlayerState = st; renderAdventure(); }
-  else renderPlayer();
-}, 1000);
-export function renderPlayer() { G.hooks.renderPlayer && G.hooks.renderPlayer(document.getElementById('advPlayer')); }
 export function renderSagas() {
   const list = (G.S.sagas || []).slice().reverse();
   const seen = ui.seenSagas || (ui.seenSagas = new Set());
@@ -311,20 +296,82 @@ export function openChain(k) {
   document.getElementById('reader').hidden = false;
 }
 
+function fillViewSel() {
+  const sel = document.getElementById('viewSel'), S = G.S; if (!sel || !S) return;
+  const list = S.nations.filter(n => n.capital != null).sort((a, b) => (a.fallen != null) - (b.fallen != null) || b.towns.length - a.towns.length).slice(0, 40);
+  const key = list.map(n => n.id).join(',');
+  if (sel.dataset.key === key) return;
+  sel.dataset.key = key;
+  sel.innerHTML = '<option value="">창조주의 기록(사실)</option>' + list.map(n => `<option value="${n.id}">${esc(plain(natName(n)))}의 기록자${n.fallen != null ? ' (멸망)' : ''}</option>`).join('');
+  sel.value = ui.viewNation == null ? '' : String(ui.viewNation);
+}
+// 지금 진행 중인 이야기: 길을 떠난 영웅 두세 명. 누르면 지도에서 길을 따라가고, 「결말까지 보기」는 그 여정이 끝나면 시간을 멈춘다
+// 한 곳의 수백 년: 같은 자리에 선 옛 도시와 새 도시, 그 도시들에 일어난 큰일을 한 줄기로 읽는다
+function placeHistory(tw) {
+  const S = G.S, C = S.chron;
+  const chain = new Set([tw.id]);
+  for (let t = tw; t && t.onRuinsOf != null && !chain.has(t.onRuinsOf); t = S.towns[t.onRuinsOf]) chain.add(t.onRuinsOf);
+  for (let t = tw; t && t.rebuiltAs != null && !chain.has(t.rebuiltAs); t = S.towns[t.rebuiltAs]) chain.add(t.rebuiltAs);
+  for (const t of S.towns) if (t.region === tw.region) chain.add(t.id);
+  const ev = new Map();
+  for (const id of chain) for (const k of (G.idx['t:' + id] || [])) { const e = C[k]; if (e.imp >= 2) ev.set(k, e); }
+  // 같은 괴수·무리가 거듭 덮친 일은 처음 한 줄과 횟수로 줄인다
+  const seenRaid = new Map(), rows = [];
+  for (const [k, e] of [...ev.entries()].sort((a, b) => a[0] - b[0])) {
+    const who = e.cat === 'war' ? e.refs.find(r => 'bdw'.includes(r[0])) : null;
+    if (who && /덮쳤다|하늘을 덮/.test(plain(e.text))) { const f = seenRaid.get(who); if (f) { f.n++; f.last = e.y; continue; } const row = [k, e, { n: 1, last: e.y }]; seenRaid.set(who, row[2]); rows.push(row); continue; }
+    rows.push([k, e]);
+  }
+  const keep = rows.length > 16 ? [...rows.slice(0, 5), null, ...rows.slice(-10)] : rows;
+  if (rows.length < 2) return '';
+  const towns = [...chain].map(i => S.towns[i]).sort((a, b) => a.founded - b.founded);
+  const head = towns.length > 1 ? `<p class="muted">이 자리에는 ${towns.map(t => L('t', t.id, t.name) + (t.ruined != null ? '(' + yr(t.ruined) + ' 몰락)' : '')).join(' → ')}${josaI(towns[towns.length - 1].name) === '을' ? '이' : '가'} 차례로 섰다.</p>` : '';
+  return `<div class="hist"><div class="live-h">이 땅의 역사</div>${head}${keep.map(r => r ? `<div class="pl-log"><span class="muted">${yr(r[1].y)}</span> ${linkify(r[1].text)}${r[2] && r[2].n > 1 ? ` <span class="muted">(이후 ${yr(r[2].last)}까지 ${r[2].n - 1}번 더)</span>` : ''}</div>` : '<div class="muted">…</div>').join('')}</div>`;
+}
+export function renderLive() {
+  const el = document.getElementById('liveStories'), S = G.S; if (!el || !S) return;
+  const us = S.units.filter(u => u.type === 'hero' && !u.done && S.heroes[u.hero]?.alive && u.quest && u.quest.kind !== 'return').sort((a, b) => S.heroes[b.hero].fame - S.heroes[a.hero].fame).slice(0, 3);
+  const key = us.map(u => u.id).join(',') + '|' + (G.runUntil ? G.runUntil.unit : '') + '|' + (ui.map && ui.map.trackUnit);
+  if (el.dataset.key === key) return; el.dataset.key = key;
+  el.innerHTML = us.length ? '<div class="live-h">지금 벌어지는 일</div>' + us.map(u => {
+    const h = S.heroes[u.hero], k = lastAbout(['h:' + h.id], 40, e => /떠났다|나섰|길을 떠/.test(plain(e.text)));
+    const say = k != null ? S.chron[k].text : `${J(R.h(h), '이')} 길을 가고 있다.`;
+    return `<div class="live"><span class="lt">${linkify(say)}</span><span class="lb"><button data-follow="${u.id}:${h.id}" title="지도에서 이 여정을 따라간다">⌖ 따라가기</button><button data-runto="${u.id}:${h.id}" title="이 여정이 끝날 때까지 시간을 흘리고, 끝나면 멈춘다">▶ 결말까지 보기</button></span></div>`;
+  }).join('') : '';
+}
 export function renderChron(force) {
   if (!ui.dirtyChron && !force) return;
   ui.dirtyChron = false;
   const el = document.getElementById('chronList');
   if (!el.offsetParent && !force) return;
-  const C = G.S.chron, out = [];
+  fillViewSel(); renderLive();
+  const C = G.S.chron, out = [], vn = ui.viewNation != null && G.S.nations[ui.viewNation] ? ui.viewNation : null;
+  // 되풀이되는 일(같은 분야에서 같은 대상들이 잇달아 나오는 기록 3번 이상)은 가장 새것 한 줄로 묶고, 「↻」를 누르면 펼친다
+  const runs = new Map(), skip = new Set(), ex = ui.expandRuns || (ui.expandRuns = new Set());
+  { const ks = []; for (let k = C.length - 1; k >= 0 && ks.length < 700; k--) { const e = C[k]; if (e.imp >= ui.minImp && ui.filters.has(e.cat)) ks.push(k); }
+    const key = k => C[k].cat + '|' + C[k].refs.slice().sort().join(',');
+    for (let i = 0; i < ks.length;) { let j = i + 1; const kk = key(ks[i]); while (j < ks.length && key(ks[j]) === kk) j++;
+      if (j - i >= 3 && C[ks[i]].refs.length >= 2 && !ex.has(ks[i])) { runs.set(ks[i], ks.slice(i, j)); for (let m = i + 1; m < j; m++) skip.add(ks[m]); } i = j; } }
   for (let k = C.length - 1; k >= 0 && out.length < 250; k--) {
     const e = C[k];
-    if (e.imp < ui.minImp || !ui.filters.has(e.cat)) continue;
+    if (e.imp < ui.minImp || !ui.filters.has(e.cat) || skip.has(k)) continue;
+    let shown = e.text, mark = '';
+    if (vn != null) {
+      const w = scribeLine(k, vn);
+      if (w.text == null) { if (w.kind === 'softened') { out.push(`<div class="ev imp${e.imp} scribe-gap"><div class="when"><span>${yr(e.y)}</span><span class="cat cat-${e.cat}">${CATS[e.cat]}</span><span class="gap" title="사실: ${esc(plain(e.text))}">⚖ 적지 않음</span></div></div>`); } continue; }
+      shown = w.text;
+      if (shown !== e.text) mark = `<span class="gap" title="사실: ${esc(plain(e.text))}">⚖ ${SCRIBE_KINDS[w.kind]}</span>`;
+    }
     const note = G.S.llm?.notes?.[k];
-    out.push(`<div class="ev imp${e.imp}"><div class="when"><span>${yr(e.y)}</span><span class="cat cat-${e.cat}">${CATS[e.cat]}</span>${e.x != null ? `<span class="goto" data-goto="${e.x},${e.yy}" title="지도에서 보기">⌖</span>` : ''}${e.c != null || (G.kids && G.kids[k]) ? `<span class="chain" data-chain="${k}" title="이 일의 까닭과 이어진 일">⛓</span>` : ''}</div><div class="txt">${linkify(e.text)}</div>${note ? `<div class="llm-note"><span class="muted">✒ 이야기꾼의 기록</span>${mdBody(note.text)}</div>` : ''}</div>`);
+    out.push(`<div class="ev imp${e.imp}"><div class="when"><span>${yr(e.y)}</span><span class="cat cat-${e.cat}">${CATS[e.cat]}</span>${mark}${runs.has(k) ? `<span class="run" data-run="${k}" title="같은 일이 ${runs.get(k).length}번 있었다: ${runs.get(k).map(x => yr(C[x].y)).reverse().join(', ')}. 눌러서 펼치기">↻ ×${runs.get(k).length}</span>` : ''}${e.x != null ? `<span class="goto" data-goto="${e.x},${e.yy}" title="지도에서 보기">⌖</span>` : ''}${e.c != null || (G.kids && G.kids[k]) ? `<span class="chain" data-chain="${k}" title="이 일의 까닭과 이어진 일">⛓</span>` : ''}</div><div class="txt">${linkify(shown)}</div>${note && vn == null ? `<div class="llm-note"><span class="muted">✒ 이야기꾼의 기록</span>${mdBody(note.text)}</div>` : ''}</div>`);
   }
   el.innerHTML = out.join('') || '<p class="muted">아직 기록이 없습니다.</p>';
 }
+document.addEventListener('click', e => {
+  const f = e.target.closest && e.target.closest('[data-follow]'); if (f) { const [u, h] = f.dataset.follow.split(':').map(Number); G.hooks.followStory && G.hooks.followStory(u, h); renderLive(); return; }
+  const g = e.target.closest && e.target.closest('[data-runto]'); if (g) { const [u, h] = g.dataset.runto.split(':').map(Number); G.hooks.runStory && G.hooks.runStory(u, h); renderLive(); return; }
+});
+document.addEventListener('click', e => { const r = e.target.closest && e.target.closest('.run'); if (r) { (ui.expandRuns || (ui.expandRuns = new Set())).add(+r.dataset.run); ui.dirtyChron = true; renderChron(true); } });
 
 // ── 백과 ─────────────────────────────
 function thumb(ref) {
@@ -538,13 +585,13 @@ export function inspect(ref, center) {
       <div class="kv"><span class="k">나라</span><span>${L('n', n.id, natName(n))}${n.capital === tw.id ? ' (수도)' : ''}</span><span class="k">사는 이들</span><span>${L('s', tw.sp, spName(S.species[tw.sp]))}</span>
       <span class="k">인구</span><span>${n0(tw.pop)}</span><span class="k">세움</span><span>${yr(tw.founded)}${tw.origNation !== tw.nation ? ` (처음엔 ${L('n', tw.origNation, natName(S.nations[tw.origNation]))})` : ''}</span>
       <span class="k">충성</span><span>${statBar(Math.round(tw.loyalty * 10))}</span><span class="k">곳</span><span>${linkPlace(tw.region)}</span>
-      ${tw.ruined == null && n.fallen == null ? foodLine(tw, n) : ''}</div>`;
+      ${tw.ruined == null && n.fallen == null ? foodLine(tw, n) : ''}</div>${placeHistory(tw)}`;
       at = tw; break;
     }
     case 'h': {
       const x = S.heroes[id], n = S.nations[x.nation], sm = Math.max(10, ...Object.values(x.stats)) > 10 ? 20 : 10;
       const party = (x.party || []).filter(i => S.heroes[i]?.alive);
-      h = `<h2>${x.legend ? '<span style="color:#7fe8ff">★</span> ' : ''}${esc(heroName(x))}</h2><div class="sub">${x.legend ? '<span style="color:#7fe8ff">전설의 영웅</span> · ' : ''}${x.meaning ? '이름의 뜻: ' + esc(x.meaning) + ' · ' : ''}${esc(x.family)} 가문 · ${ROLES[x.role] || ''}</div>${x.alive ? (S.player === x.id ? '<div class="muted">▶ 지금 당신이 이 영웅입니다 (「모험」 탭)</div>' : `<button class="primary" data-play="${x.id}">이 영웅으로 모험하기</button>`) : ''}
+      h = `<h2>${x.legend ? '<span style="color:#7fe8ff">★</span> ' : ''}${esc(heroName(x))}</h2><div class="sub">${x.legend ? '<span style="color:#7fe8ff">전설의 영웅</span> · ' : ''}${x.meaning ? '이름의 뜻: ' + esc(x.meaning) + ' · ' : ''}${esc(x.family)} 가문 · ${ROLES[x.role] || ''}</div>
       <div class="kv"><span class="k">종족</span><span>${L('s', x.sp, spName(S.species[x.sp]))}</span><span class="k">나라</span><span>${L('n', n.id, natName(n))}</span>
       <span class="k">나이</span><span>${x.alive ? heroAge(x) + '살' : x.away ? `${heroAge(x)}살 · ${awayWord(x.away)} (${yr(x.awayYear)})` : `${yr(x.born)} – ${yr(x.died)}`}${x.lifespan === Infinity ? ' · 늙지 않음' : ''}</span>
       ${!x.alive ? `<span class="k">죽음</span><span>${linkify(x.cause || '')}</span>` : ''}
@@ -759,3 +806,4 @@ export function skyText() {
   const S = G.S; const day = S.year * 384 + S.month * 32 + 16;
   return S.sky.moons.map(m => `<span style="color:${m.color}">●</span> ${esc(skyName(m.key))} — ${phaseName(moonAngle(m, day))}`).join('<br>');
 }
+setInterval(() => { if (G.S && document.getElementById('tab-chron')?.classList.contains('on')) renderLive(); }, 2000);

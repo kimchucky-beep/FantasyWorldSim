@@ -10,6 +10,7 @@ import { pickGoal, killerOf } from './goals.js';
 import { withdraw, ensureSanctum } from './gods.js';
 import { fall } from './servants.js';
 import { woundImm } from './bonds.js';
+import { alignmentDay } from './sky.js';
 import { castBless } from './mystic.js';
 import { aliveDragons, wound as woundDragon } from './dragons.js';
 import { wrapDx } from './civ.js';
@@ -272,7 +273,12 @@ function unsealYear(rng) {
     const yrs = S.year - (im.sealed ?? S.year);
     if (yrs < 50) continue;
     // 스스로 풀리는 일도 아주 드물게 있다
-    if (rng.chance(im.sealedBy === 'creator' ? 0.00025 : 0.0012)) { unseal(im, null, rng); continue; }
+    // 세 달이 실제로 한 줄로 서는 해에는 오래된 봉인이 흔들린다(평소의 15배)
+    const align = alignmentDay(S.sky, S.year) >= 0;
+    if (rng.chance((im.sealedBy === 'creator' ? 0.00025 : 0.0012) * (align ? 15 : 1))) {
+      if (align) log('myth', 2, `세 달이 한 줄로 선 해, ${J(R.i(im), '을')} 묶어 둔 봉인이 흔들렸다.`, im.sanctum ? locR(im.sanctum.region) : null);
+      unseal(im, null, rng); continue;
+    }
     // 야심에 눈먼 영웅이 봉인을 연다
     const at = im.sanctum ? G.P.regions[im.sanctum.region] : G.P.regions[im.home];
     if (!at) continue;

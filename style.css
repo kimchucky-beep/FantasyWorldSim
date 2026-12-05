@@ -156,19 +156,7 @@ a.ref:hover { color: #fff3c8; }
 .adv-t { font-size: 12.5px; line-height: 1.6; margin: 5px 0; }
 .adv-f { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; margin-top: 3px; }
 .adv-f button { font-size: 11px; padding: 2px 8px; }
-#advPlayer:empty { display: none; }
-#advPlayer { border-bottom: 1px solid var(--line); padding: 10px; font-size: 12.5px; }
 
-.pl { display: flex; gap: 10px; }
-.pl-pt { width: 78px; flex: none; } .pl-pt .pt { width: 100%; height: auto; border-radius: 8px; }
-.pl-main { flex: 1; line-height: 1.6; }
-.pl-name { font-family: 'Noto Serif KR', serif; color: var(--gold); font-size: 16px; }
-.pl-stats { font-size: 11.5px; }
-.pl-sec { margin: 10px 0 4px; font-size: 11px; color: var(--gold); letter-spacing: .05em; }
-.pl-rumor { font-style: italic; margin: 3px 0; line-height: 1.6; } .pl-rumor button { font-style: normal; font-size: 11px; padding: 1px 7px; }
-.pl-log { font-size: 12px; margin: 2px 0; line-height: 1.5; }
-.pl-intro .row, #advPlayer .row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-.pl-intro select { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font: inherit; max-width: 100%; }
 
 #musicVol { width: 70px; vertical-align: middle; accent-color: var(--gold); }
 #btnMusic.on { color: var(--gold); border-color: #6a5a30; }
@@ -186,8 +174,6 @@ a.ref:hover { color: #fff3c8; }
 .llmbox .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .llm-note { margin: 6px 0 2px; padding: 8px 10px; border-left: 3px solid rgba(200,170,110,0.55); background: rgba(200,170,110,0.06); border-radius: 4px; font-size: 13px; line-height: 1.7; }
 .llm-note p { margin: 4px 0; } .llm-note h2, .llm-note h3 { font-size: 14px; margin: 4px 0; }
-.pl-talk { font-size: 12.5px; line-height: 1.7; margin: 4px 0; padding: 6px 8px; background: rgba(255,255,255,0.03); border-radius: 6px; }
-.pl-talk .muted { display: block; font-size: 11px; }
 .sagasw { font-size: 11px; padding: 2px 8px; }
 #btnStory { white-space: nowrap; }
 .pbtip { position: fixed; z-index: 9999; max-width: 260px; padding: 6px 10px; background: #1a1410; color: #f0e4c8; border: 1px solid #d9b55d; border-radius: 8px; font-size: 13px; line-height: 1.45; box-shadow: 0 4px 14px rgba(0,0,0,0.5); pointer-events: none; }
@@ -205,3 +191,12 @@ a.ref:hover { color: #fff3c8; }
 .book .chn.now { border-left-color: #7a3d10; background: rgba(122,61,16,0.09); font-weight: 600; }
 .book .chn.effect { border-left-color: #b5a47c; }
 .book h3.chnh { font-size: 14px; color: #6a5a40; margin: 18px 0 8px; }
+.ev .gap { margin-left: 6px; font-size: 10.5px; color: #e0b06a; border: 1px solid #6a5230; border-radius: 3px; padding: 0 4px; cursor: help; }
+.ev.scribe-gap { opacity: 0.55; }
+.ev .run { margin-left: 6px; font-size: 10.5px; color: #9ad0ff; border: 1px solid #3a5a78; border-radius: 3px; padding: 0 4px; cursor: pointer; }
+#liveStories:empty { display: none; }
+#liveStories { padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+#liveStories .live-h { font-size: 11px; color: var(--gold); letter-spacing: 1px; margin-bottom: 4px; }
+#liveStories .live { margin: 4px 0; line-height: 1.55; } #liveStories .lb { display: flex; gap: 6px; margin-top: 3px; }
+#liveStories .lb button { font-size: 11px; padding: 1px 6px; }
+.hist { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 6px; } .hist .pl-log { font-size: 12px; margin: 2px 0; line-height: 1.5; }

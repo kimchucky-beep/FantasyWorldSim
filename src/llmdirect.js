@@ -5,7 +5,7 @@
 
 const KEY = 'newworld.llm.direct';
 const CALLS_KEY = 'newworld.llm.calls';
-const FEATURES = { saga: true, talk: true, epoch: true, desc: false };
+const FEATURES = { saga: true, epoch: true, desc: false };
 
 const PROVIDERS = {
   'off':         { name: '끄기 (코드가 만든 문장만)', kind: 'off' },

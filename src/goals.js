@@ -174,7 +174,23 @@ export function onSlain(v) {
 export function onGoalDeath(h) {
   const g = h.goal; if (!isOpen(g)) return;
   g.state = 'failed'; g.end = G.S.year;
-  if (h.fame >= 4 || h.legend) log('hero', 1, `${J(R.h(h), '은')} ${goalLine(g)} 맹세를 이루지 못한 채 눈을 감았다.`, { x: h.x, y: h.y });
+  if (h.fame >= 4 || h.legend) log('hero', 1, `${J(R.h(h), '은')} ${goalLine(g)} 맹세를 이루지 못한 채 눈을 감았다.`, { x: h.x, y: h.y }, g.entry ?? null);
+  inheritOath(h, g);
+}
+
+// 영웅이 죽어도 이야기는 이어진다: 이름난 영웅의 못 다 한 맹세(맞설 대상이 있는 것)를 곁에 있던 이나 핏줄이 잇는다
+function inheritOath(h, g) {
+  const S = G.S, rng = G.rng;
+  if (!['nation', 'revenge', 'world', 'seal'].includes(g.kind) || !(h.fame >= 3 || h.legend)) return;
+  const tgtGone = g.t === 'b' ? !S.beasts[g.id]?.alive : g.t === 'i' ? ['sealed', 'slain'].includes(S.imms[g.id]?.state) : false;
+  if (tgtGone || !rng.chance(0.8)) return;
+  const ok = x => x && x.alive && x !== h && x.unit == null && !isOpen(x.goal) && x.darkLord == null && G.S.year - x.born >= x.adult;
+  const kin = [...(h.party || []).map(i => S.heroes[i]), S.heroes[h.companionOf], ...S.heroes.filter(x => x.alive && x.nation === h.nation && x.family === h.family && x.sp === h.sp)].filter(ok);
+  const heir = kin[0]; if (!heir) return;
+  heir.goal = { ...g, since: S.year, state: 'open', end: null, until: S.year + Math.max(30, (g.until ?? g.since + 60) - g.since), inherited: h.id, entry: undefined };
+  const at = G.S.chron.length;
+  log('hero', 2, `${J(R.h(heir), '은')} 쓰러진 ${J(R.h(h), '의')} 맹세를 이어받았다. ${goalLine(g)} 뜻은 이제 그의 것이었다.`.replace('의의', '의'), { x: heir.x, y: heir.y }, g.entry ?? null);
+  heir.goal.entry = at;
 }
 
 // 목적을 한 줄로 (연대기·화면용, 토큰 포함)
@@ -185,7 +201,7 @@ export function goalLine(g) {
     case 'love': return `${g.rel} ${J(g.who, '을')} ${T}에게서 되찾겠다는`;
     case 'heal': return `병든 ${g.rel} ${J(g.who, '을')} 살리겠다는`;
     case 'throne': return '왕좌에 오르겠다는';
-    case 'revenge': return `${J(g.who, '의')} 원수 ${T}에게 원한을 갚겠다는`.replace('의의', '의');
+    case 'revenge': return g.who ? `${J(g.who, '의')} 원수 ${T}에게 원한을 갚겠다는`.replace('의의', '의') : `원수 ${T}에게 원한을 갚겠다는`;
     case 'world': return `세상을 ${T}의 그늘에서 건지겠다는`;
     case 'seal': return `불멸자 ${J(T, '을')} 봉인하겠다는`;
   }

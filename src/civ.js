@@ -11,7 +11,7 @@ import { warBegan, warBattle, warEnded, onNationFall } from './sagas.js';
 import { pickArch, archOf, archFeud, landAffinity, customsOf, archForm, likeOf, likePrefix } from './races.js';
 import { nationItemMods, onCapitalTaken, onNationGone, covet, covetWeight } from './treasure.js';
 import { epochMod } from './epochs.js';
-import { regionFood, harvest, climateZone } from './food.js';
+import { regionFood, harvest, climateZone, gameFill, fishFill } from './food.js';
 import { nationSiteMods } from './mysteries.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -382,6 +382,7 @@ export function civYear(rng) {
     for (const tid of n.towns) {
       const t = S.towns[tid];
       const K = capacity(t, n);
+      if ((S.year + t.id) % 6 === 0) foodChain(t, n);
       const lv = S.species[t.sp].leaving;
       if (lv && !t.remain) { if (t.founded > lv.start) t.remain = true; else { t.pop *= 0.97; pop += t.pop; continue; } }
       const g = 0.05 * (S.species[t.sp].ageless ? 0.3 : 1) * mods.growth * techMult(n, 'growth') * nationItemMods(n).growth * pol(n, 'growth') * epochMod('growth', t.region) * nationSiteMods(n).growth * archOf(S.species[t.sp]).growth * (1 + 0.1 * Math.min(3, spellPow(n, 'heal'))) * (S.species[t.sp].feral ? 0.5 : 1);
@@ -683,7 +684,7 @@ export function declareWar(a, b, rng, why) {
   for (const al of b.allies.map(i => S.nations[i])) {
     if (al.fallen != null || atWar(al, a)) continue;
     // 악한 동맹은 맹약보다 제 이익을 먼저 센다
-    const p = 0.3 + al.moral.honor * 0.4 + moralScore(al.moral) * 0.3 - (isEvil(al) ? 0.2 : 0);
+    const p = 0.35 + al.moral.honor * 0.4 + moralScore(al.moral) * 0.15 - (isEvil(al) ? 0.12 : 0);
     if (rng.chance(clamp(p, 0.03, 0.9))) { join(al, `${J(R.n(al), '은')} 동맹 ${J(R.n(b), '과')}의 맹약을 지켜 ${R.n(a)}에 맞섰다.`); shiftMoral(al.moral, 'honor', 0.04); }
     else if (al.moral.honor < 0 || isEvil(al)) { shiftMoral(al.moral, 'honor', -0.05); remember(b, 'n:' + al.id, -25); log('war', 1, `${J(R.n(al), '은')} 동맹 ${J(R.n(b), '을')} 외면했다.`); }
   }
@@ -740,8 +741,8 @@ function maybeAlly(a, b, rng) {
   const evilPair = isEvil(a) && isEvil(b), goodPair = isGood(a) && isGood(b);
   // 악한 이웃이 가까이 있으면 선한 나라들은 더 쉽게 손잡는다
   const evilNear = goodPair && [a, b].some(n => Object.keys(n.contact).some(i => { const o = G.S.nations[i]; return o.fallen == null && isEvil(o) && o.towns.length >= 4; }));
-  const need = evilPair ? 75 : evilNear ? 38 : goodPair ? 48 : 55;
-  if (a.allies.includes(b.id) || relOf(a, b) < need || !rng.chance(evilPair ? 0.02 : 0.06)) return;
+  const need = evilPair ? 68 : evilNear ? 38 : goodPair ? 48 : 55;
+  if (a.allies.includes(b.id) || relOf(a, b) < need || !rng.chance(evilPair ? 0.04 : 0.06)) return;
   a.allies.push(b.id); b.allies.push(a.id);
   log('civ', 2, `${J(R.n(a), '과')} ${J(R.n(b), '이')} 서로 돕기로 맹약을 맺었다.`);
 }
@@ -973,6 +974,22 @@ export function ruinTown(t, msg) {
 }
 
 // ── 기술 ─────────────────────────────
+// 먹이사슬이 도시를 흔든다: 둘레의 사냥감이나 물고기가 눈에 띄게 줄면 사냥꾼과 어부가 떠나고, 그 일이 기록에 남는다 (판정에 난수 없음)
+function foodChain(t, n) {
+  const S = G.S, r = G.P.regions[t.region]; if (!r || t.ruined != null || t.pop < 120) return;
+  for (const [key, f, what, text] of [
+    ['game', gameFill(r), '사냥감', '둘레의 사냥감이 씨가 말랐다. 사냥꾼들은 먼 땅으로 떠났고, 남은 이들은 곡식과 가축에 더 기대야 했다.'],
+    ['fish', fishFill(r), '물고기', '앞바다의 물고기가 눈에 띄게 줄었다. 어부들이 배를 접고 떠났고, 포구는 한산해졌다.'],
+  ]) {
+    const had = '_had' + key, lost = '_lost' + key;
+    if (f >= 0.35) { t[had] = true; t[lost] = false; }
+    else if (f < 0.08 && t[had] && !t[lost]) {
+      t[lost] = true; t[had] = false; t.pop *= 0.92;
+      log('civ', 2, `${J(R.t(t), '은')} ${text}`, { x: t.x, y: t.y }, lastAbout(['t:' + t.id], 40, e => e.imp >= 2) ?? null);
+    }
+  }
+}
+
 function techYear(n, rng) {
   const S = G.S;
   // 교역 상대: 싸우지 않고, 사이가 아주 나쁘지 않은 이웃

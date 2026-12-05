@@ -486,6 +486,13 @@ export class MapView {
       let x = u.px + wrapDx(u.x - u.px) * a, y = u.py + (u.y - u.py) * a;
       const n = S.nations[u.nation];
       this.each(x, y, (sx, sy) => {
+        if (u.id === this.trackUnit && u.path && u.pi < u.path.length) {
+          // 따라가는 여정의 남은 길(표시만: 난수 없음)
+          ctx.save(); ctx.setLineDash([6 * dpr, 4 * dpr]); ctx.strokeStyle = 'rgba(255,215,120,0.9)'; ctx.lineWidth = 1.6 * dpr; ctx.beginPath(); ctx.moveTo(sx, sy);
+          let px = x, py = y;
+          for (let i = u.pi; i < u.path.length; i++) { const r = P.regions[u.path[i]]; const nx = px + wrapDx(r.x - px), ny = r.y; ctx.lineTo(sx + (nx - x) * v.scale, sy + (ny - y) * v.scale); px = nx; py = ny; }
+          ctx.stroke(); ctx.restore();
+        }
         if (u.type === 'migrants') {
           ctx.fillStyle = n ? `hsl(${n.hue},60%,80%)` : '#ddd'; ctx.beginPath(); ctx.arc(sx, sy, 2.4 * dpr, 0, 7); ctx.fill();
           if (u.path && u.pi < u.path.length) { const r = P.regions[u.path[u.path.length - 1]]; const [tx, ty] = [sx + wrapDx(r.x - x) * v.scale, sy + (r.y - y) * v.scale]; ctx.setLineDash([3 * dpr, 3 * dpr]); ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1 * dpr; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke(); ctx.setLineDash([]); }

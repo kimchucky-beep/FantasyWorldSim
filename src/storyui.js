@@ -3,7 +3,7 @@ import { G } from './state.js';
 import { storyState, refreshStatus, saveConfig, testConnection } from './storyteller.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const FEAT = { saga: ['이야기책 각색', '큰 전쟁·영웅의 일생·나라의 흥망이 엮이면 신화체로 다시 씁니다'], talk: ['모험가 모드의 대화', '모험가가 닿은 곳에서 주민·은자·불멸자가 자기 말로 이야기합니다'], epoch: ['큰 사건의 선포문', '대역병·마왕군의 침공 같은 큰 사건이 시작되는 장면을 씁니다'], desc: ['새로 생긴 것의 묘사', '새 괴수·보물·종족·몬스터 무리를 목격담처럼 묘사합니다 (호출이 가장 잦습니다)'] };
+const FEAT = { saga: ['이야기책 각색', '큰 전쟁·영웅의 일생·나라의 흥망이 엮이면 신화체로 다시 씁니다'], epoch: ['큰 사건의 선포문', '대역병·마왕군의 침공 같은 큰 사건이 시작되는 장면을 씁니다'], desc: ['새로 생긴 것의 묘사', '새 괴수·보물·종족·몬스터 무리를 목격담처럼 묘사합니다 (호출이 가장 잦습니다)'] };
 const KIND = { off: '', cli: '구독으로 연결 (API 키 필요 없음)', api: 'API (쓴 만큼 요금)', local: '이 컴퓨터에서 (무료)' };
 
 export function storyButtonText() {

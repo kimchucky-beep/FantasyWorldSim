@@ -4,6 +4,7 @@ import { G, yearText } from './state.js';
 import { log, R, J, placeOf, locR, natName } from './chron.js';
 import { josa } from './lang.js';
 import { bfs, moralScore } from './civ.js';
+import { alignmentDay } from './sky.js';
 
 const live = () => { const e = G.S.epoch; return e && G.S.year < e.until ? e : null; };
 // 다른 모듈이 곱해 쓰는 값
@@ -24,6 +25,9 @@ export function epochsYear(rng) {
   const e = S.epoch;
   if (e && S.year === e.until) endEpoch(e);
   if (live()) return;
+  // 세 달의 겹침은 하늘이 실제로 정렬하는 해에만 온다: 뽑히면 다음 정렬을 기다린다
+  if (S.pendingConj && alignmentDay(S.sky, S.year) >= 0 && S.towns.filter(t => t.ruined == null).length >= 6) { S.pendingConj = false; conjunction('conjunction', rng); return; }
+  if (S.pendingConj) return;
   if (S.nextEpoch == null) S.nextEpoch = S.mortalStart + rng.int(800, 1500);
   if (S.year < S.nextEpoch) return;
   S.nextEpoch = S.year + rng.int(900, 2200);
@@ -35,6 +39,7 @@ export function epochsYear(rng) {
   const kinds = { conjunction: 1, plague: towns.length > 40 ? 1.2 : 0.6, volcano: 0.7, flood: 0.6, winter: 0.5, darkhost: beast && beast.power >= 18 && evil.length >= 3 ? 1.1 : 0 };
   for (const k of recent) kinds[k] *= 0.2;
   const k = rng.wpick(Object.keys(kinds), x => kinds[x]);
+  if (k === 'conjunction') { S.pendingConj = true; return; }
   ({ conjunction, plague, volcano: cataclysm, flood: cataclysm, winter, darkhost })[k](k, rng, { towns, beast, evil });
 }
 

@@ -186,7 +186,7 @@ export function ecologyTick(dt) {
     for (const k of Object.keys(pops)) {
       if (pops[k] < 5) continue;
       const s = SP[k];
-      const mob = s.fly ? 3 : s.diet === 'producer' ? 0.7 : s.habitat === 'sea' ? 2 : 1.4;
+      const mob = s.fly ? 3 : s.diet === 'producer' ? 0.7 : s.habitat === 'sea' ? 2 : 3;
       let nbs = s.habitat === 'sea' || s.habitat === 'deep' ? r.nbSea : s.habitat === 'land' || s.habitat === 'cave' ? r.nbLand : r.nb;
       if (!rng.chance(Math.min(1, dispP * mob * 3))) continue;
       const nb = rng.pick(nbs.length ? nbs : r.nb);
@@ -223,9 +223,16 @@ export function speciationTick(dt) {
     const regs = regionsOf(p.id); if (!regs.length) continue;
     speciate(p, rng.pick(regs));
   }
+  // 땅의 빈 자리 메우기: 땅에 사는 식물에 비해 풀먹이가 너무 적으면 땅 식물에서, 풀먹이에 비해 사냥꾼이 너무 적으면 풀먹이에서 새 종이 난다.
+  // (바다에서 물가를 거쳐 땅으로 올라오는 길이 너무 좁아, 땅의 동물이 시작부터 거의 없었다)
+  const landOf = (d, h) => alive.filter(s => s.diet === d && s.habitat === h);
+  const lp = landOf('producer', 'land'), lg = landOf('grazer', 'land'), lh = landOf('hunter', 'land');
+  const fill = (from, rid, kind) => { const regs = regionsOf(from.id); if (regs.length) speciate(from, rng.pick(regs), kind); };
+  if (lp.length >= 3 && lg.length < lp.length * 0.6 && rng.chance(Math.min(1, dt * 0.02))) fill(rng.wpick(lp, s => Math.sqrt(s.range)), 0, 'grazer');
+  else if (lg.length >= 3 && lh.length < lg.length * 0.4 && rng.chance(Math.min(1, dt * 0.012))) fill(rng.wpick(lg, s => Math.sqrt(s.range)), 0, 'hunter');
 }
 
-export function speciate(par, rid) {
+export function speciate(par, rid, force) {
   const S = G.S, P = G.P, rng = G.rng, r = P.regions[rid];
   const c = {
     habitat: par.habitat, diet: par.diet, fly: par.fly, size: par.size, intel: par.intel, magic: par.magic * rng.range(0.6, 1.1),
@@ -234,7 +241,9 @@ export function speciate(par, rid) {
   const hasAny = f => S.species.some(s => s.extinct == null && f(s));
   let innov = null, seedRegion = rid;
   const landNb = r.nbLand.length ? rng.pick(r.nbLand) : null;
-  if (par.diet === 'producer' && par.habitat === 'sea' && landNb != null && rng.chance(hasAny(s => s.diet === 'producer' && s.habitat === 'land') ? 0.05 : 0.6)) {
+  if (force === 'grazer') { c.diet = 'grazer'; c.size = rng.range(0.02, 0.35); innov = 'landanimal'; }
+  else if (force === 'hunter') { c.diet = 'hunter'; innov = 'hunter'; }
+  else if (par.diet === 'producer' && par.habitat === 'sea' && landNb != null && rng.chance(hasAny(s => s.diet === 'producer' && s.habitat === 'land') ? 0.05 : 0.6)) {
     c.habitat = 'land'; seedRegion = landNb; innov = 'landplant';
   } else if (par.diet === 'producer' && rng.chance(hasAny(s => s.diet !== 'producer' && s.habitat === par.habitat) ? 0.06 : 0.5)) {
     c.diet = 'grazer'; c.size = rng.range(0.02, 0.2); innov = par.habitat === 'sea' ? 'seaanimal' : 'landanimal';

@@ -81,6 +81,12 @@ export function snapshot() {
     year: S.year,
     nations: S.nations.filter(n => n.fallen == null).map(n => ({ id: n.id, towns: n.towns.slice(), ruler: n.ruler, gov: n.gov, tech: n.tech.slice(), wars: n.wars.slice(), allies: n.allies.slice(), faith: n.faith, capital: n.capital, moral: { ...n.moral }, pop: Math.round(n.pop) })),
     towns: Object.fromEntries(S.towns.filter(t => t.ruined == null).map(t => [t.id, Math.round(t.pop)])),
+    // 시대 자료를 나중에 그때의 값으로 내보내기 위한 것: 이름난 영웅의 명성·마법·보물·인연, 불멸자의 인연
+    heroes: Object.fromEntries(S.heroes.filter(h => h.alive && h.fame >= 2).map(h => [h.id, {
+      fame: Math.round(h.fame), spells: h.spells.slice(), items: (S.items || []).filter(it => it.holder.t === 'h' && it.holder.id === h.id).map(it => it.id),
+      dragonBond: h.dragonBond ? { kind: h.dragonBond.kind, d: h.dragonBond.d } : null, party: (h.party || []).slice(), companionOf: h.companionOf ?? h.exParty ?? null, legend: !!h.legend,
+    }])),
+    immBonds: Object.fromEntries(S.imms.filter(i => i.state !== 'waiting').map(i => [i.id, { ...i.bonds }])),
   };
 }
 

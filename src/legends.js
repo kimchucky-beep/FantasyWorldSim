@@ -9,7 +9,7 @@ import { alive as aliveNations, wrapDx } from './civ.js';
 import { makeHero } from './heroes.js';
 import { bindLegend } from './dragons.js';
 
-export const LEGEND_LIFE = 300;
+export const LEGEND_LIFE = 200;
 const STATS = ['str', 'wis', 'mag', 'cha', 'amb'];
 const age = h => G.S.year - h.born;
 
@@ -40,7 +40,7 @@ export function fallInstead(h, cause, rng, die) {
 }
 
 // 전설의 영웅은 이런 죽음으로는 쓰러지지 않는다
-export const legendSpared = (h, cause) => h.legend && (/소식이 끊겼다|시련을 넘지 못|돌아오지 못했다|삼켜졌다/.test(cause) || (/늙어/.test(cause) && age(h) < LEGEND_LIFE));
+export const legendSpared = (h, cause) => h.legend && (/소식이 끊겼다|시련을 넘지 못|돌아오지 못했다|삼켜졌다/.test(cause) || (/늙어/.test(cause) && age(h) < LEGEND_LIFE)) && G.rng.chance(0.6);
 
 // 죽음·떠남 뒤 정리
 export function onLegendGone(h) {
@@ -93,7 +93,7 @@ function birth(rng) {
   const h = makeHero(n, { role, age: 0 });
   for (const k of STATS) h.stats[k] = rng.int(17, 20);
   const sp = S.species[h.sp];
-  if (h.lifespan !== Infinity) h.lifespan = Math.max(h.lifespan, rng.int(LEGEND_LIFE, LEGEND_LIFE + 80));
+  if (h.lifespan !== Infinity) h.lifespan = Math.round(h.lifespan * rng.range(1.3, 1.6));   // 하한 대신 보너스: 오래 살 가능성은 주되, 요절도 남는다
   h.legend = { born: S.year }; h.party = []; h.partyMax = rng.int(3, 4); h.fame = 6;
   const EP = ['하늘이 내린 자', '새벽의 아이', '세 달의 아이', '두 해의 검', '별을 지고 난 자', '어둠을 가르는 자', '마지막 등불', '바람의 맏이'];
   const used = new Set(S.heroes.filter(x => x.legend && x !== h).map(x => x.epithet));
@@ -109,7 +109,7 @@ function recruit(h, rng) {
   const S = G.S;
   const have = new Set([ROLE_SLOT[h.role], ...partyOf(h).map(c => ROLE_SLOT[c.role])]);
   const W = G.P.W;
-  const pool = S.heroes.filter(x => x.alive && x !== h && !x.legend && x.companionOf == null && x.role !== 'ruler' && x.darkLord == null && !x.ctrl && S.player !== x.id && age(x) >= x.adult && x.nation != null)
+  const pool = S.heroes.filter(x => x.alive && x !== h && !x.legend && x.companionOf == null && x.role !== 'ruler' && x.darkLord == null && !x.ctrl && age(x) >= x.adult && x.nation != null)
     .map(x => {
       const d = Math.hypot(wrapDx(x.x - h.x), x.y - h.y);
       const lean = Object.keys(h.moral).reduce((s, k) => s + h.moral[k] * x.moral[k], 0);

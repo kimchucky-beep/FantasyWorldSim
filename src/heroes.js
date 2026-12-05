@@ -88,14 +88,20 @@ export function moralOfHero(h) { return h.moral; }
 export function heroDies(h, cause) {
   const S = G.S;
   if (!h.alive) return;
-  if (legendSpared(h, cause)) { log('hero', 2, `${J(R.h(h), '은')} 죽음의 문턱까지 갔으나 끝내 쓰러지지 않았다. 전설은 그렇게 끝나지 않는 법이었다.`, { x: h.x, y: h.y }); return; }
+  if (legendSpared(h, cause)) {
+    // 면한 죽음에는 대가가 따른다: 능력 하나가 꺾이고, 이름은 조금 닳는다
+    const keys = ['str', 'wis', 'mag', 'cha', 'amb'], k = keys[G.rng.int(0, keys.length - 1)], nm = { str: '힘', wis: '지혜', mag: '마력', cha: '매력', amb: '야망' }[k];
+    h.stats[k] = Math.max(8, h.stats[k] - 1); h.scars = (h.scars || 0) + 1; h.fame = Math.max(3, h.fame - 0.3);
+    log('hero', 2, `${J(R.h(h), '은')} 죽음의 문턱까지 갔으나 끝내 쓰러지지 않았다. 그러나 그날의 상처로 ${nm}${josa(nm, '이')} 꺾였다.`, { x: h.x, y: h.y }, causeFromText(cause, ['h:' + h.id]));
+    return;
+  }
   const far = !!h.unit || /전투|찾다가|시련|맞서다/.test(cause);
   h.alive = false; h.died = S.year; h.cause = cause;
   if (h.unit) { const u = S.units.find(x => x.id === h.unit); if (u) u.done = true; h.unit = null; }
   const n = S.nations[h.nation];
   const isRuler = n && n.ruler === h.id && n.fallen == null;
   const imp = h.fame >= 4 || h.destiny ? 3 : isRuler && GOV[n.gov].rank >= 2 ? 2 : h.fame >= 2 || isRuler ? 1 : 0;
-  if (imp > 0 || isRuler) log('hero', Math.max(1, imp), `${isRuler ? `${R.n(n)}의 ${rulerTitle(n)} ` : ''}${J(R.h(h), '이')} ${cause}. ${heroAge(h)}살이었다.`, { x: h.x, y: h.y }, causeFromText(cause, ['h:' + h.id]));
+  if (imp > 0 || isRuler) log('hero', Math.max(1, imp), `${isRuler ? `${R.n(n)}의 ${rulerTitle(n)} ` : ''}${J(R.h(h), '이')} ${cause}. ${heroAge(h)}살이었다.${h.legend && h.lifespan !== Infinity && heroAge(h) < h.lifespan * 0.6 ? ' 전설이 이토록 일찍 꺾일 줄은 아무도 몰랐다.' : ''}`, { x: h.x, y: h.y }, causeFromText(cause, ['h:' + h.id]));
   if (h.destiny && h.destiny.prop != null) { const p = S.props[h.destiny.prop]; if (p.fulfilled == null && p.failed == null) fail(p, `예언의 아이 ${J(R.h(h), '은')} 뜻을 이루지 못하고 죽었다.`); }
   onGoalDeath(h);
   onSlain(h);
