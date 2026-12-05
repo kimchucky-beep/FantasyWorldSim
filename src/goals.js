@@ -310,10 +310,15 @@ function checkGoal(h, rng) {
       // 병은 병을 고치는 것으로만 낫는다. 아무 마법이나 불멸자와의 만남만으로는 낫지 않는다
       if (S.year < g.until && treatPatient(h)) return;
       if (S.year >= g.until) {
-        // 불멸자를 찾아갔으나 고칠 길을 얻지 못했다면, 그 침묵이 이야기로 남는다
+        const remedy = healingRemedy(h);
         const met = visitedImms(h).filter(i => !(g.visited0 || []).includes(i.id)).pop();
-        const tail = met ? `${J(H, '은')} ${J(R.i(met), '을')} 찾아가 말을 나누었으나 병에 대해서는 끝내 아무 길도 얻지 못했다. ` : '';
-        return close(h, 'failed', 1 + big, `${tail}병든 ${g.rel} ${J(g.who, '은')} ${J(H, '이')} 돌아오기 전에 숨을 거두었다. ${J(H, '은')} 그 빈자리를 오래도록 안고 살았다.`);
+        let attempt = '';
+        if (g.returnEntry != null) attempt = J(H, '은') + ' 환자에게 돌아갈 길에 나섰다. ';
+        else if (remedy) attempt = J(H, '은') + ' ' + J(remedy, '을') + ' 구했다. ';
+        else if (met) attempt = J(H, '은') + ' ' + J(R.i(met), '을') + ' 찾아가 말을 나누었다. ';
+        const cause = g.returnEntry ?? g.decision?.last ?? g.entry;
+        return close(h, 'failed', 1 + big, attempt + '병든 ' + g.rel + ' ' +
+          J(g.who, '은') + ' 치료를 받기 전에 숨을 거두었다.', cause);
       }
       return;
     }

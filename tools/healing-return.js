@@ -39,4 +39,13 @@ G.S.year = late.goal.until;
 assert.equal(treatPatient(late),false);
 goalsYear(G.rng);
 assert.equal(late.goal.state,'failed');
+const outcome = G.S.chron.find(e => e.c === late.goal.returnEntry && e.text.includes('숨을 거두었다'));
+assert.ok(outcome?.text.includes('돌아갈 길에 나섰다'));
+loadWorld(JSON.parse(save));
+const waiting = G.S.heroes[hero.id];
+delete waiting.goal.returnEntry;
+G.S.year = waiting.goal.until;
+goalsYear(G.rng);
+assert.ok(G.S.chron.some(e => e.c === waiting.goal.entry &&
+  e.text.includes('시험 치유술') && e.text.includes('숨을 거두었다')));
 console.log('travel, treatment, replay and deadline passed');
