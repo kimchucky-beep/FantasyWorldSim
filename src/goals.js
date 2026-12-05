@@ -382,7 +382,7 @@ export function goalAim(h, rng) {
   if (!isOpen(g)) return null;
   if (g.confront) {
     const { t, id } = g.confront;
-    if (targetLive({ t, id })) return { b: { q: 'hunt', target: id }, d: { q: 'dragonslay', target: id }, w: { q: 'horde', target: id }, c: { q: 'liftcurse', target: id }, i: { q: 'seal', target: 'i:' + id }, h: { q: 'seal', target: 'h:' + id } }[t];
+    if (t === 'r' ? (S.nations[h.nation]?.fallen == null && S.nations[h.nation]?.ruler === id && S.heroes[id]?.alive) : targetLive({ t, id })) return t === 'r' ? { q: 'usurp' } : { b: { q: 'hunt', target: id }, d: { q: 'dragonslay', target: id }, w: { q: 'horde', target: id }, c: { q: 'liftcurse', target: id }, i: { q: 'seal', target: 'i:' + id }, h: { q: 'seal', target: 'h:' + id } }[t];
     g.confront = null;
   }
   const prep = () => rng.chance(0.5) ? { q: 'learn' } : { q: 'treasure' };
@@ -390,8 +390,7 @@ export function goalAim(h, rng) {
   if (g.kind === 'heal') return rng.wpick([{ q: 'pilgrim' }, { q: 'learn' }, { q: 'treasure' }], x => ({ pilgrim: 3, learn: 2, treasure: 2 })[x.q]);
   if (g.kind === 'throne' && g.deposition != null) {
     const n = S.nations[g.n];
-    const supported = g.decision?.option === 'appeal' && g.decision.phase === 'done' &&
-      S.heroes[g.decision.targetState]?.alive;
+    const supported = g.backing != null && S.heroes[g.backing]?.alive;
     return h.nation === g.n && n && n.fallen == null && n.ruler !== h.id &&
       (n.stability < 0.45 || supported) ? { q: 'usurp' } : null;
   }

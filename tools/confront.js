@@ -64,4 +64,16 @@ const hold = (fn) => { const w = G.rng.wpick; try { return fn(); } finally { del
   assert.ok(h.epithet);
   const last = S.chron.at(-1); assert.equal(last.challenge, 'failed'); assert.ok(last.oath); assert.ok(Number.isInteger(last.c));
 }
-console.log('confrontation: frontal, means, prepare, withdraw+heir, costs passed');
+// 5) 왕좌 맹세: 나라가 흔들릴 때만 기회가 열리고, 물러남은 맹세를 접으며 같은 길로 이어받을 수 있다
+{
+  S.challengeStarts = { year: S.year, count: 0 }; for (const x of S.heroes) { x.goal = null; delete x.pendingChallenge; }
+  const nn = S.nations.find(x => x.fallen == null && S.heroes[x.ruler]?.alive);
+  const h = makeHero(nn); h.born = S.year - h.adult - 5; h.unit = null; h.ctrl = null; h.role = 'general'; h.stats.amb = 9;
+  log('hero', 1, R.h(h) + '은 언젠가 스스로 왕좌에 앉겠다는 뜻을 품었다.', null, null);
+  h.goal = { kind: 'throne', n: nn.id, since: S.year, state: 'open', entry: S.chron.length - 1 }; S.chron[h.goal.entry].oath = { hero: h.id, root: h.goal.entry };
+  nn.stability = 0.8; month(); assert.equal(h.goal.decision, undefined);   // 안정된 나라에서는 기회가 없다
+  nn.stability = 0.2; hold(() => { G.rng.wpick = () => 'withdraw'; month(); });
+  const d = h.goal.decision; assert.equal(d.kind, 'confront'); assert.equal(d.t, 'r'); assert.ok(d.risk.includes('쌓은 이름'));
+  assert.ok(['frontal', 'means', 'withdraw'].includes(d.option));
+}
+console.log('confrontation: frontal, means, prepare, withdraw+heir, costs, throne passed');

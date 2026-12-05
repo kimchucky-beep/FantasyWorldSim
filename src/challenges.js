@@ -17,7 +17,8 @@ function record(h, g, d, phase, words, imp = 1) {
 // ── 맞서는 도전 (§40): 장애·수단·위험·대가. 괴수·드래곤·무리·저주·불멸자가 대상이다 ──
 const warSpells = h => h.spells.filter(id => G.S.spells[id].effect === 'war').length;
 const wound = h => { h.stats.str = Math.max(1, h.stats.str - 1); h.scars = (h.scars || 0) + 1; h.fame = Math.max(3, h.fame - 0.3); };
-const nameOf = (t, id) => { const S = G.S; return t === 'b' ? R.b(S.beasts[id]) : t === 'd' ? R.d(S.dragons[id]) : t === 'w' ? R.w(S.hordes[id]) : t === 'c' ? R.c(S.curses[id]) : t === 'i' ? R.i(S.imms[id]) : t === 'h' ? R.h(S.heroes[id]) : ''; };
+const nameOf = (t, id) => { const S = G.S; return t === 'b' ? R.b(S.beasts[id]) : t === 'd' ? R.d(S.dragons[id]) : t === 'w' ? R.w(S.hordes[id]) : t === 'c' ? R.c(S.curses[id]) : t === 'i' ? R.i(S.imms[id]) : (t === 'h' || t === 'r') ? R.h(S.heroes[id]) : ''; };
+export const confrontLive = (h, t, id) => t === 'r' ? (G.S.nations[h.nation]?.fallen == null && G.S.nations[h.nation]?.ruler === id && !!G.S.heroes[id]?.alive) : !!targetLive({ t, id });
 export function confrontOf(h, t, id) { const g = h.goal, d = g?.decision; return g?.confront && d?.kind === 'confront' && d.t === t && d.id === id && d.phase === 'execute' ? d : null; }
 export const confrontCause = h => h.goal?.decision?.last;
 export function confrontFall(h) { const d = h.goal.decision; d.phase = 'fell'; h.fame = Math.max(h.fame, 3); if (!h.epithet) h.epithet = '끝까지 맞선 자'; }
@@ -40,10 +41,24 @@ export function confrontEnd(h, t, id, result, margin) {
   }
 }
 
+// 왕좌 맹세: 장애는 왕좌를 쥔 군주와 흔들리는 나라, 수단은 얻어 둔 친족·동료의 지지다. 나라가 흔들리는 때에만 기회가 생긴다
+function throneCase(h, g) {
+  const S = G.S, n = S.nations[h.nation], r = n && S.heroes[n.ruler];
+  if (!n || n.fallen != null || !r?.alive || !r.stats || !h.stats || r === h || h.role === 'ruler' || !(n.stability < 0.45)) return null;
+  const backed = g.backing != null && S.heroes[g.backing]?.alive;
+  const p0 = 0.3 + (h.stats.str + h.stats.cha - r.stats.cha - 5) * 0.04 + (0.45 - n.stability), edge0 = (p0 - 0.4) * 20, edge = edge0 + (backed ? 1.6 : 0);
+  const means = backed ? ['친족과 동료의 지지'] : [], risk = ['목숨', '쌓은 이름'];
+  const base = { kind: 'confront', t: 'r', id: r.id, edge: Math.round(edge), underdog: edge0 < -4, means, risk };
+  if (edge0 >= 0) return { ...base, option: 'frontal', targetState: `r${r.id}:f` };
+  if (means.length && edge + 3 >= -2) return { ...base, option: 'means', targetState: `r${r.id}:m` };
+  return { ...base, option: 'weak', targetState: `r${r.id}:w${Math.floor(edge / 4)}` };
+}
+
 // 영웅이 아는 만큼의 장애와, 가진 것 가운데 맞는 수단, 걸린 위험
 function threatCase(h, g) {
   const S = G.S, t = g.t, id = g.id;
   if (S.year - h.born < h.adult) return null;
+  if (g.kind === 'throne' && g.t == null) return throneCase(h, g);
   const party = G.hooks.partyPower ? G.hooks.partyPower(h, 'duel') : 0, item = heroItemDuel(h), wars = warSpells(h);
   const ward = h.spells.filter(x => S.spells[x].effect === 'ward').length, aid = h.spells.filter(x => ['heal', 'ward', 'sight'].includes(S.spells[x].effect)).length;
   let edge0, edge, means = [];
@@ -95,7 +110,8 @@ function available(h, g, chosen) {
     const tied = new Set([h.companionOf, ...(h.party || []), ...S.heroes.filter(x => x.companionOf === h.id).map(x => x.id)].filter(i => i != null));
     const ok = x => x && x !== h && x.alive && x.nation === h.nation && S.year - x.born >= x.adult && ((x.family && x.family === h.family) || tied.has(x.id));
     const relative = chosen == null ? S.heroes.find(ok) : (ok(S.heroes[chosen]) ? S.heroes[chosen] : null);
-    if (relative) return { option: 'appeal', targetState: relative.id };
+    if (relative && (chosen != null || g.appealed !== relative.id)) return { option: 'appeal', targetState: relative.id };
+    const c = threatCase(h, g); if (c) return c;
   }
 }
 const tie = (h, x) => x.family && x.family === h.family ? '친족' : '동료';
@@ -140,6 +156,7 @@ export function challengesMonth() {
         record(h,g,d,'execute',who + ' ' + R.h(ally) + '에게' + (h.exiled ? ' 왕좌를 되찾도록' : ' 왕좌에 오르도록') + ' 지지해 달라고 청했다.');
         const accepted = ally.moral.honor < 0 || ally.exiled === true;
         record(h,g,d,accepted ? 'done' : 'failed',J(R.h(ally),'은') + (accepted ? ' 왕위 요구를 지지했다.' : ' 왕위 다툼에 끼기를 거절했다.'));
+        if (accepted) { g.backing = ally.id; g.backingEntry = d.last; }
       }
       continue;
     }
@@ -154,6 +171,7 @@ export function challengesMonth() {
       const love = g.kind === 'love';
       next.option = G.rng.wpick(['frontal', 'prepare', 'withdraw'], o => ({ frontal: Math.max(0.05, 0.25 + (h.stats.amb - 6) * 0.05) + (love ? 0.35 : 0), prepare: 1, withdraw: love ? 0.05 : 0.3 })[o]);
     }
+    if (next.option === 'appeal') g.appealed = next.targetState;
     const decision = g.decision = { ...next, at: [S.year,S.month], basis };
     S.challengeStarts ??= { year:S.year,count:0 };
     if (next.option !== 'prepare') { S.challengeStarts.count++; h.challengeCount = (h.challengeCount || 0) + 1; }
@@ -170,7 +188,7 @@ export function challengesMonth() {
 function confrontStart(h, g, d, who) {
   if (d.kind === 'beast') { d.kind = 'confront'; d.t = 'b'; d.id = d.beast; }   // 옛 저장
   const t = d.t, id = d.id, nm = nameOf(t, id);
-  if (!targetLive({ t, id })) { record(h, g, d, 'cancel', who + ' 맞서려던 상대가 사라져 길을 거두었다.'); return; }
+  if (!confrontLive(h, t, id)) { record(h, g, d, 'cancel', who + ' 맞서려던 상대가 사라져 길을 거두었다.'); return; }
   const means = d.means.length ? d.means.join('·') : '';
   if (d.option === 'withdraw') {
     record(h, g, d, 'withdraw', who + ' ' + J(nm, '은') + ' 자신이 감당할 상대가 아니라며 걸었던 것을 지키기로 했다.');

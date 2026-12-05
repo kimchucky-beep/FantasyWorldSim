@@ -197,6 +197,8 @@ function bondQuest(h, rng) {
 function goalQuest(h, rng) {
   const a = goalAim(h, rng); if (!a) return false;
   const before = G.S.chron.length;
+  const cf = a.q === 'usurp' ? confrontOf(h, 'r', h.goal.confront?.id) : null;
+  if (cf) cf.phase = 'fell';   // 반역이 실패해 처형되면 맞서다 쓰러진 것으로 기록된다
   try {
   if (a.q === 'horde') {
     const w = G.S.hordes?.[a.target]; if (!w || w.gone != null) return false;
@@ -204,6 +206,7 @@ function goalQuest(h, rng) {
   } else if (a.q === 'seal') questSeal(h, a.target, rng);
   else chooseQuest(h, rng, a.q, a.target ?? null);
   } finally { chainOath(h, before); }
+  if (cf) { if (h.alive) { cf.phase = 'execute'; if (G.S.chron.length > before) confrontEnd(h, 'r', cf.id, G.S.nations[h.nation].ruler === h.id ? 'won' : 'fled', cf.edge >= 0 ? 6 : 2); } }
   return !!h.unit || G.S.chron.length > before;
 }
 
@@ -433,8 +436,7 @@ const isOpenGoal = g => g && g.state === 'open';
 function usurp(h, rng) {
   const S = G.S, n = S.nations[h.nation], r = S.heroes[n.ruler];
   if (!r || !r.alive || r === h) return;
-  const d = h.goal?.decision;
-  const backing = d?.option === 'appeal' && d.phase === 'done' && S.heroes[d.targetState]?.alive ? 0.08 : 0;
+  const backing = h.goal?.backing != null && S.heroes[h.goal.backing]?.alive ? 0.08 : 0;
   const p = 0.3 + backing + (h.stats.str + h.stats.cha - r.stats.cha - 5) * 0.04 + (0.45 - n.stability);
   shiftMoral(h.moral, 'honor', -0.2); shiftMoral(h.moral, 'honesty', -0.15);
   if (rng.chance(clamp(p, 0.05, 0.85))) {
@@ -442,7 +444,7 @@ function usurp(h, rng) {
     h.family = h.family; n.dynasty = null;
     const capital = S.towns[n.capital];
     const place = backing ? R.t(capital) + '에서 ' : '';
-    log('hero', 3, `${J(R.h(h), '이')} ${place}${R.n(n)}의 ${rulerTitle(n)} ${J(R.h(r), '을')} ${kill ? '죽이고' : '몰아내고'} 왕좌를 빼앗았다.`, locR(capital.region), backing ? d.last : h.goal?.deposition != null ? h.goal.entry : undefined);
+    log('hero', 3, `${J(R.h(h), '이')} ${place}${R.n(n)}의 ${rulerTitle(n)} ${J(R.h(r), '을')} ${kill ? '죽이고' : '몰아내고'} 왕좌를 빼앗았다.`, locR(capital.region), backing ? h.goal.backingEntry : h.goal?.deposition != null ? h.goal.entry : undefined);
     const accession = S.chron.length - 1;
     if (kill) { r.alive = false; r.died = S.year; r.cause = `${J(R.h(h), '의')} 손에 죽었다`.replace('의의', '의'); }
     else { r.role = 'adventurer'; r.exiled = true; }
