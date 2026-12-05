@@ -32,7 +32,7 @@ function heroFeats(x) {
   const iHurt = S.imms.filter(i => !sealed.includes(i) && (i.wounds || []).some(w => w.by === x.id));
   const beasts = (S.beasts || []).filter(b => b.killer === x.id);
   const hordes = (S.hordes || []).filter(w => w.slainBy === x.id);
-  const made = (S.items || []).filter(it => it.maker && it.maker.t === 'h' && it.maker.id === x.id);
+  const made = (S.items || []).filter(it => it.maker && it.maker.t === 'h' && it.maker.id === x.id && !it.origin);
   const held = (S.items || []).filter(it => it.destroyed == null && it.holder.t === 'h' && it.holder.id === x.id);
   const nm = (arr, f) => arr.slice(0, 6).map(f).join(', ') + (arr.length > 6 ? ` 외 ${arr.length - 6}` : '');
   if (dSlain.length) out.push(`<b>드래곤을 베었다</b> — ${nm(dSlain, d => L('d', d.id, d.name) + ` <span class="muted">(${yr(d.died)})</span>`)}`);
@@ -56,7 +56,7 @@ import { siteInfo, siteDesc } from './mysteries.js';
 import { immCharacter } from './immlore.js';
 import { adventureSeeds, rumorsNear, SEED_KINDS } from './adventure.js';
 import { doctrineText } from './doctrine.js';
-import { kindOf, boonOf, boonSay, baneOf, holderLoc as holderLocUI } from './treasure.js';
+import { kindOf, boonOf, boonSay, baneOf, gradeOf, holderLoc as holderLocUI } from './treasure.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // 기록 속 이름: 「뜻」 보기에서는 나라·도시·땅 이름을 우리말 뜻으로 바꿔 보여 준다
@@ -660,9 +660,9 @@ export function inspect(ref, center) {
     case 'q': {
       const it = S.items[id], k = kindOf(it);
       const holder = it.destroyed != null ? '세상에 없다' : it.holder.t === 'n' ? L('n', it.holder.id, natName(S.nations[it.holder.id])) + '의 보물고' : it.holder.t === 'h' ? L('h', it.holder.id, heroName(S.heroes[it.holder.id])) + '의 손' : it.holder.t === 'site' ? L('x', it.holder.id, S.sites[it.holder.id].name) + '에 잠들어 있다' : linkPlace(it.holder.region) + ' 어딘가에 묻혀 있다';
-      const maker = it.maker.t === 'o' ? L('o', 0, S.creator.name) : it.maker.t === 'i' ? L('i', it.maker.id, S.imms[it.maker.id].name) : L('h', it.maker.id, heroName(S.heroes[it.maker.id]));
-      h = `<h2>${esc(it.name)}</h2><div class="sub">${esc(it.native)} · ${esc(it.kind)} · 힘 ${'◆'.repeat(it.power)}${baneOf(it) ? ' · <span style="color:#e07a6a">대가가 따르는 보물</span>' : ''}</div><p>${esc(boonSay(it))}.</p>${baneOf(it) ? `<p style="color:#e0a090">그러나 ${esc(baneOf(it).say)}.</p>` : ''}
-      <div class="kv"><span class="k">만든 이</span><span>${maker} · ${yr(it.year)}</span><span class="k">지금</span><span>${holder}</span><span class="k">거친 손</span><span>${it.moves}번</span>
+      const maker = it.maker.t === 'o' ? L('o', 0, S.creator.name) : it.maker.t === 'i' ? L('i', it.maker.id, S.imms[it.maker.id].name) : it.maker.t === 'd' ? L('d', it.maker.id, S.dragons[it.maker.id].name) : it.maker.t === 'b' ? L('b', it.maker.id, S.beasts[it.maker.id].name) : L('h', it.maker.id, heroName(S.heroes[it.maker.id]));
+      h = `<h2>${esc(it.name)}</h2><div class="sub">${esc(it.native)} · ${esc(it.kind)} · ${gradeOf(it)} 보물 ${'◆'.repeat(it.power)}${baneOf(it) ? ' · <span style="color:#e07a6a">대가가 따르는 보물</span>' : ''}</div><p>${esc(boonSay(it))}.</p>${baneOf(it) ? `<p style="color:#e0a090">그러나 ${esc(baneOf(it).say)}.</p>` : ''}
+      <div class="kv"><span class="k">${({ relic: '쓰던 이', part: '몸의 주인', heirloom: '물려받은 이' })[it.origin?.kind] || '만든 이'}</span><span>${maker} · ${yr(it.year)}</span><span class="k">지금</span><span>${holder}</span><span class="k">거친 손</span><span>${it.moves}번</span>
       ${S.curses.filter(c => c.target.t === 'item' && c.target.id === it.id).map(c => `<span class="k">${c.kind === 'bless' ? '축복' : '저주'}</span><span>${L('c', c.id, c.name)}${c.active ? '' : ' (사라짐)'}</span>`).join('')}</div>`;
       const ref = holderLocUI(it); if (ref) at = ref;
       break;

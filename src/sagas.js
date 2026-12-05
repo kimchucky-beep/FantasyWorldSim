@@ -172,7 +172,7 @@ export function warEnded(a, b) {
 // ── 보물의 내력 ──
 export function onItemSaga(it) {
   const S = S_();
-  const maker = it.maker.t === 'o' ? R.o() : it.maker.t === 'i' ? R.i(S.imms[it.maker.id]) : R.h(S.heroes[it.maker.id]);
+  const maker = it.maker.t === 'o' ? R.o() : it.maker.t === 'i' ? R.i(S.imms[it.maker.id]) : it.maker.t === 'd' ? R.d(S.dragons[it.maker.id]) : it.maker.t === 'b' ? R.b(S.beasts[it.maker.id]) : R.h(S.heroes[it.maker.id]);
   // 도입부는 기록으로 알 수 있는 것만 말한다. 누가 무엇을 했는지는 아래의 기록이 말한다
   const hands = it.moves >= 2 ? ` 그것은 ${it.moves}번 손을 바꾸었다.` : it.moves === 1 ? ' 그것은 한 번 손을 옮겼다.' : '';
   const intro = `${J(R.q(it), '은')} ${yearText(it.year)}에 ${J(maker, '이')} 만든 ${it.kind}${josa(it.kind, '이')}었다.${hands}`;

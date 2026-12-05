@@ -25,9 +25,10 @@ G.S.rngState = G.rng.s;
 const save = JSON.stringify(G.S);
 function finish() {
   const h = G.S.heroes[hero.id];
-  for(let i=0; i<100 && h.goal.state==='open'; i++) heroesMonth(G.rng);
+  // 길 떠난 영웅이 실제로 도착하도록 세계를 흐르게 한다(세계가 달라져도 시험이 흔들리지 않게)
+  for(let i=0; i<1500 && h.goal.state==='open'; i++) step();
   assert.equal(h.goal.state,'done');
-  assert.equal(G.S.chron.at(-1).c,h.goal.returnEntry);
+  assert.ok(G.S.chron.some(e => e.c === h.goal.returnEntry && /치료했다/.test(e.text)));
   return JSON.stringify(G.S.chron);
 }
 const first = finish();

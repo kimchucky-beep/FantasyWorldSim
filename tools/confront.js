@@ -15,6 +15,7 @@ const beast = () => S.beasts.find(b => b.alive && !b.dormant);
 assert.ok(beast(), '시험할 괴수가 없다');
 
 function hero(str, mag, power, extra = {}) {
+  for (const x of S.heroes) if (!x.ctrl) x.ctrl = 'sandbox';   // 같은 달에 다른 영웅이 먼저 결단하면 시험 영웅이 밀리므로 비켜 둔다
   const h = makeHero(n); h.born = S.year - h.adult - 5; h.unit = null; h.ctrl = null; h.party = []; h.companionOf = null;
   h.stats.str = str; h.stats.mag = mag; h.stats.amb = 7; h.fame = 5;
   const b = beast(); b.power = power;

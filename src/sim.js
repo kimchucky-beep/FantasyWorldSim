@@ -11,6 +11,7 @@ import { awaken, civYear, civMonth, rebuildCivIndex } from './civ.js';
 import { heroesYear, heroesMonth, chosenOne, riseLowly, heroDeed, founderArrives } from './heroes.js';
 import { mysticYear } from './mystic.js';
 import { withdrawYear, withdrawMonth } from './withdraw.js';
+import { relicsYear } from './relics.js';
 import { treasureYear, makeItem, boonOf, heroItemDuel } from './treasure.js';
 import { servantsYear } from './servants.js';
 import { revelationYear } from './revelation.js';
@@ -137,6 +138,7 @@ function yearly(rng) {
   civYear(rng);
   withdrawYear(rng);
   treasureYear(rng);
+  relicsYear(rng);
   heroesYear(rng);
   godsYear(rng);
   servantsYear(rng);

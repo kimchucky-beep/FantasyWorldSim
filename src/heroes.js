@@ -11,6 +11,7 @@ import { makeSpecies, suit, seedPop } from './life.js';
 import { applyEdit } from './planet.js';
 import { discoverHidden, hermits, meetHermit } from './withdraw.js';
 import { onHeroEnd } from './sagas.js';
+import { relicFromHero, relicFromBeast, heroLastStand } from './relics.js';
 import { heroItemDuel, onHeroGone, treasureTargets, itemRegion, seekTreasure, nationItemMods } from './treasure.js';
 import { servantAid, onDarkLordDeath } from './servants.js';
 import { makeMonster, miscastMonster } from './monsters.js';
@@ -111,7 +112,9 @@ export function heroDies(h, cause) {
   onGoalDeath(h);
   onSlain(h);
   onLegendGone(h);
+  heroLastStand(h, cause, G.rng);
   onHeroGone(h, far);
+  relicFromHero(h, G.rng);
   onDarkLordDeath(h);
   if (isRuler) succession(n);
   onHeroEnd(h);
@@ -583,7 +586,9 @@ function goHome(h) {
   if (!t || t.ruined != null) return;
   const res = bfs(here, 40, 60, c => c === t.region);
   if (!res.dist.has(t.region)) { if (!delivering) { h.x = t.x; h.y = t.y; } return; }
-  const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path: pathTo(res, t.region), tx: t.x, ty: t.y, speed: 4, quest: { kind: 'return' } });
+  const path = pathTo(res, t.region);
+  if (!path.length) { h.x = t.x; h.y = t.y; }   // 같은 지역 안이면 곧바로 마을에 닿는다(길이 비어 있어 제자리에서 맴돌던 문제)
+  const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path, tx: t.x, ty: t.y, speed: 4, quest: { kind: 'return' } });
   h.unit = u.id;
   if (delivering && g.returnEntry == null) {
     log('hero', 1, J(R.h(h), '은') + ' 병든 ' + g.rel + ' ' + J(g.who, '을') +
@@ -674,6 +679,7 @@ function duel(h, b, rng) {
     b.alive = false; b.died = S.year; b.killer = h.id;
     h.fame += 4; h.epithet = h.epithet || `${b.title}${josa(b.title, '을')} 벤 자`;
     log('hero', 3, `${J(R.h(h), '이')} ${placeOf(b.region)}에서 ${R.b(b)}${josa(b.name, '을')} 쓰러뜨렸다. 오래도록 노래로 불릴 싸움이었다.`, { x: h.x, y: h.y }, conf ? confrontCause(h) : undefined);
+    relicFromBeast(h, b, rng);
     if (conf) confrontEnd(h, 'b', b.id, 'won', hp - bp);
     if (h.destiny?.prop != null && S.props[h.destiny.prop].fulfilled == null) fulfill(S.props[h.destiny.prop], `${J(R.h(h), '이')} 예언대로 괴수를 쓰러뜨렸다.`);
   } else if (rng.chance(0.65)) {

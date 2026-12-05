@@ -54,7 +54,22 @@ export const ITEM_KINDS = [
   { kind: '잔', boons: ['bounty', 'healing', 'longlife'] },
   { kind: '씨앗 주머니', boons: ['harvest', 'healing', 'bounty'] },
   { kind: '망토', boons: ['swift', 'deflect', 'arcane'] },
+  // 괴수와 드래곤의 몸에서 나온 것(만들어지는 것이 아니라 남는 것): 무작위로 빚는 보물에는 쓰이지 않는다
+  { kind: '송곳니', part: 'beast', boons: ['valor', 'monsterbane', 'deflect'] },
+  { kind: '발톱', part: 'beast', boons: ['returning', 'valor', 'swift'] },
+  { kind: '가죽', part: 'beast', boons: ['deflect', 'bulwark', 'swift'] },
+  { kind: '뿔', part: 'beast', boons: ['monsterbane', 'healing', 'arcane'] },
+  { kind: '깃', part: 'beast', boons: ['swift', 'foresight', 'wisdom'] },
+  { kind: '심장', part: 'beast', boons: ['longlife', 'valor', 'healing'] },
+  { kind: '눈', part: 'beast', boons: ['foresight', 'wisdom', 'arcane'] },
+  { kind: '비늘', part: 'dragon', boons: ['bulwark', 'deflect', 'monsterbane'] },
+  { kind: '이빨', part: 'dragon', boons: ['valor', 'monsterbane', 'returning'] },
+  { kind: '용의 심장', part: 'dragon', boons: ['longlife', 'healing', 'arcane', 'youth'] },
+  { kind: '용의 눈', part: 'dragon', boons: ['foresight', 'wisdom', 'arcane'] },
 ];
+// 보물의 등급: 힘 0(허름한)에서 5(전설의)까지. 힘의 세기는 등급에 비례한다
+export const GRADES = ['허름한', '쓸 만한', '빼어난', '대단한', '진귀한', '전설의'];
+export const gradeOf = it => GRADES[it.power ?? 3] || '대단한';
 const KIND = Object.fromEntries(ITEM_KINDS.map(k => [k.kind, k]));
 // 예전 세계의 보물: 종류에서 결정적으로 힘을 정해 준다
 function ensureEff(it) {
@@ -68,14 +83,15 @@ export const itemSay = it => { const c = baneOf(it); return c ? `${boonSay(it)}.
 // 예전 코드와 맞추기: kindOf(it).say / .eff / 수치들
 export const kindOf = it => ({ ...boonOf(it), kind: it.kind, say: itemSay(it) });
 const fillT = (t, v) => t.replace(/\{(\w+)\}(이|은|을|과)?/g, (m, k, p) => p ? J(v[k], p) : v[k]);
-const K = p => ({ 1: 0.4, 2: 0.7, 3: 1 })[p || 3];
+const K = p => ({ 0: 0.2, 1: 0.4, 2: 0.7, 3: 1, 4: 1.4, 5: 1.8 })[p ?? 3];
 const items = () => (G.S.items || (G.S.items = []));
 export const holderTok = it => { const S = G.S, h = it.holder; return h.t === 'n' ? R.n(S.nations[h.id]) : h.t === 'h' ? R.h(S.heroes[h.id]) : h.t === 'd' ? R.d(S.dragons[h.id]) : h.t === 'site' ? R.x(S.sites[h.id]) : placeOf(h.region); };
 
 export function makeItem(maker, rng, holder, why) {
   const S = G.S;
-  const power = casterPower(maker);
-  const tpl = rng.pick(ITEM_KINDS);
+  // 만든 이의 힘이 곧 등급이지만, 솜씨가 늘 최고는 아니다: 평범한 물건에 그치는 것도 있다
+  const power = Math.max(0, casterPower(maker) - (maker.t === 'o' ? 0 : rng.wpick([0, 1, 2], v => [5, 3, 1.5][v])));
+  const tpl = rng.pick(ITEM_KINDS.filter(k => !k.part));
   const im = maker.t === 'i' ? S.imms[maker.id] : null;
   // 늙지 않는 힘은 아주 드물고, 대개 무거운 대가가 따른다
   const boon = rng.wpick(tpl.boons, b => b === 'youth' ? 0.12 : 1 / (1 + tpl.boons.indexOf(b) * 0.35));
@@ -94,6 +110,21 @@ export function makeItem(maker, rng, holder, why) {
   log('magic', power >= 3 ? 3 : 2, `${J(who, '이')} ${why ? why + ' ' : ''}${R.q(it)}(${it.native})${josa(it.native, '을')} 만들었다. ${itemSay(it)}. 그것은 ${where}.`, holderLoc(it));
   if (maker.t === 'i' && S.imms[maker.id].temper === 'cruel' && rng.chance(0.4)) castCurse('blight', maker, { t: 'item', id: it.id }, rng, '그 보물에');
   return it;
+}
+// 만든 이 없이 남은 보물(유품·몸의 일부·물려받은 물건)을 세상에 더한다
+export function addItem(fields) {
+  const S = G.S, it = { id: items().length, moves: 0, destroyed: null, bane: null, native: '', year: S.year, ...fields };
+  items().push(it);
+  if (it.holder.t === 'h') onGain(it, S.heroes[it.holder.id]);
+  return it;
+}
+// 보물이 부서지거나 사라진다. 지닌 이에게 걸렸던 힘도 함께 거둔다. 글에서 {item}은 보물 이름으로 바뀐다
+export function breakItem(it, text, imp = 1) {
+  const S = G.S; if (it.destroyed != null) return;
+  const loc = holderLoc(it);
+  if (it.holder.t === 'h') onLose(it, S.heroes[it.holder.id]);
+  it.destroyed = S.year; it.holder = { t: 'gone' };
+  if (text) log('magic', imp, text.replace(/\{item(?::(은|이|을|와|과))?\}/g, (m, j) => j ? J(R.q(it), j) : R.q(it)), loc);
 }
 export function holderLoc(it) {
   const S = G.S, h = it.holder;
@@ -180,6 +211,8 @@ export function onHeroGone(h, far) {
   const P = G.P;
   const ascended = h.immortalSince != null || (h.lifespan === Infinity && !S.species[h.sp].ageless);
   for (const it of heldBy('h', h.id)) {
+    // 쓰러진 곳이 싸움터면, 허름한 물건은 주인과 함께 부서진다
+    if (far && it.power <= 1 && G.rng.chance(0.35)) { breakItem(it, `${J(R.h(h), '의')} {item:은} 그와 함께 부러지고 말았다.`.replace('의의', '의'), 1); continue; }
     if (baneOf(it)?.cling && h.away !== 'depart') {
       const rid = G.P.regionOf[Math.floor(h.y) * G.P.W + (Math.floor(h.x) % G.P.W)];
       moveItem(it, { t: 'lost', region: rid }, `{item}은 끝내 {from}의 손을 놓지 않았다. 그것은 주인과 함께 묻혔다.`);

@@ -15,6 +15,7 @@ import { BI } from './planet.js';
 import { wrapDx, milPower, remember } from './civ.js';
 import { heroLearn } from './heroes.js';
 import { makeItem, moveItem, heldBy } from './treasure.js';
+import { relicFromDragon } from './relics.js';
 import { castBless } from './mystic.js';
 
 // 드래곤의 자연 수명: 4,000~7,000년 사이에서 정규 분포로 정해진다. 아무도 미리 알지 못한다
@@ -117,6 +118,7 @@ function dragonGone(d, cause, killer, rng) {
   if (d.guardOf != null) { const n = S.nations[d.guardOf]; if (n && n.guardian === d.id) n.guardian = null; d.guardOf = null; }
   // 보물: 쓰러뜨린 이에게, 아니면 둥지에 남는다
   const to = killer && killer.t === 'h' && S.heroes[killer.id]?.alive ? { t: 'h', id: killer.id } : killer && killer.t === 'n' && S.nations[killer.id]?.fallen == null ? { t: 'n', id: killer.id } : { t: 'lost', region: d.lair };
+  relicFromDragon(d, to, rng, dragonPower(d));   // 몸의 일부(비늘·이빨·심장·눈)가 남는다
   const hoard = heldBy('d', d.id);
   const many = hoard.length > 2 && to.t !== 'lost';
   for (const it of hoard) moveItem(it, to, to.t === 'lost' || many ? null : `{item}은(는) {from}의 둥지에서 {to}의 손으로 넘어갔다.`.replace('은(는)', josa(it.name, '은')).replace('의 손으로', to.t === 'n' ? '의 보물고로' : '의 손으로'));
