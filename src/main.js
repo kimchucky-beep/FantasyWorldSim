@@ -125,6 +125,9 @@ function hookLogs() {
   G.ui.onMortal = () => { st.speed = 1; syncControls(); toast('첫 지성이 태어났습니다. 이제부터 시간은 느리게 흐릅니다.'); };
 }
 
+// 이름 높은 영웅이 살아 있으면 흐름의 이름 옆에 「○○의 시대」를 붙인다(이미 그 영웅의 이름이 시대인 때는 되풀이하지 않는다)
+const heroEraTag = S => { const a = S.ageHero, h = a && S.heroes[a.id]; return h && h.alive && currentAge()?.ref !== 'h:' + a.id ? ` · ${a.name}의 시대` : ''; };
+
 function updateHeader() {
   const S = G.S;
   $('worldName').textContent = S.worldName ? `${S.worldName.name}` : '이름 없는 행성';
@@ -134,7 +137,7 @@ function updateHeader() {
   $('era').textContent = S.era === 'mortal' ? '' : { dawn: '태초', descent: '강림의 시대' }[S.era];
   $('era').hidden = S.era === 'mortal';
   $('era').title = S.era === 'mortal' ? '지성의 시대 · 백과의 「시대」 탭에서 지나온 시대들을 볼 수 있습니다' : '';
-  $('date').textContent = dateText(S) + (S.era === 'mortal' ? ` · ${currentAge()?.name || '지성의 시대'} · ${eraName(Math.max(-1, ...S.nations.filter(n => n.fallen == null).map(techTier)))} · 나라 ${S.nations.filter(n => n.fallen == null).length} · 영웅 ${S.heroes.filter(h => h.alive && h.role !== 'ruler').length}` : ` · 생물 ${S.species.filter(s => s.extinct == null).length}종`);
+  $('date').textContent = dateText(S) + (S.era === 'mortal' ? ` · ${currentAge()?.name || '지성의 시대'}${heroEraTag(S)} · ${eraName(Math.max(-1, ...S.nations.filter(n => n.fallen == null).map(techTier)))} · 나라 ${S.nations.filter(n => n.fallen == null).length} · 영웅 ${S.heroes.filter(h => h.alive && h.role !== 'ruler').length}` : ` · 생물 ${S.species.filter(s => s.extinct == null).length}종`);
   $('skytext').innerHTML = skyText();
   drawSky($('sky'), S);
 }

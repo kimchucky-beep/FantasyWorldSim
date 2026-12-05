@@ -100,6 +100,8 @@ export function agesYear(rng) {
   if ((S.year - S.mortalStart) % 10 !== 0) return;
   const c = stats();
   (S.ageHist || (S.ageHist = [])).push({ y: S.year, nations: c.nations });
+  // 이름 높은 영웅이 살아 있으면, 그가 시대의 얼굴이다: 날짜 줄에 흐름의 이름과 함께 「○○의 시대」를 보인다 (난수를 쓰지 않는다)
+  S.ageHero = c.hero && c.heroDeeds >= 3 ? { id: c.hero.id, name: c.hero.name } : null;
   if (S.ageHist.length > 12) S.ageHist.shift();
   // 평소보다 유난히 두드러진 흐름을 본다: 늘 있는 일은 시대의 이름이 되지 못한다
   const avg = S.ageAvg || (S.ageAvg = {});
