@@ -147,6 +147,7 @@ export function challengesMonth() {
         record(h,g,d,'execute',who + ' 고향에 전해지는 치유술을 익혀 보았다.');
         const learned = heroLearn(h,d.targetState);
         record(h,g,d,learned ? 'done' : 'failed', who + (learned ? ' 치유술을 익혀 맹세를 이룰 길을 얻었다.' : ' 끝내 그 마법을 익히지 못했다.'));
+        if (learned && g.remedyEntry == null && Number.isInteger(d.last)) { g.remedyEntry = d.last; if (S.chron[d.last]?.oath) S.chron[d.last].oath.remedy = true; }
       } else {
         const ally = S.heroes[d.targetState];
         if (S.nations[h.nation].ruler === ally.id && h.moral.honor >= 0.3) {

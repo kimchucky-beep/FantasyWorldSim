@@ -30,7 +30,7 @@ function oathPins(h, cap = 24) {
   const S = S_(), must = [], more = [];
   for (const k of G.idx['h:' + h.id] || []) {
     const e = S.chron[k], o = e.oath; if (!o || o.hero !== h.id) continue;
-    if (o.end || k === o.root) must.push(k); else if (e.imp >= 2) more.push(k);
+    if (o.end || o.remedy || k === o.root) must.push(k); else if (e.imp >= 2) more.push(k);
   }
   more.sort((a, b) => S.chron[b].imp - S.chron[a].imp || b - a);
   return [...must, ...more.slice(0, Math.max(0, cap - must.length))];

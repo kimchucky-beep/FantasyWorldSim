@@ -244,6 +244,16 @@ export function chainOath(h, from) {
     if (e.c == null) { const p = Math.max(g.tail ?? -1, g.decision?.last ?? -1, g.entry); if (p >= 0 && p < k) { e.c = p; (G.kids ||= {})[p] = [...(G.kids[p] || []), k]; } }
     g.tail = k;
   }
+  // 치료 수단을 처음 얻은 걸음은 결말처럼 이야기책 본문에 남긴다(중요도가 낮아도 줄이지 않는다)
+  if (g.kind === 'heal' && g.remedyEntry == null) {
+    const r = remedyOf(h);
+    if (r) {
+      let at = null;
+      for (let k = from; k < S.chron.length; k++) if (S.chron[k].oath?.hero === h.id && S.chron[k].refs.includes(r.ref)) { at = k; break; }
+      at ??= g.tail;
+      if (at != null && S.chron[at]?.oath) { g.remedyEntry = at; S.chron[at].oath.remedy = true; }
+    }
+  }
 }
 
 // 영웅이 죽어도 이야기는 이어진다: 이름난 영웅의 못 다 한 맹세(맞설 대상이 있는 것)를 곁에 있던 이나 핏줄이 잇는다
@@ -305,14 +315,16 @@ function recordOutcome(goal, event) {
   if (event && oath) event.oath = { ...oath, end: true };   // 맹세의 결말: 이야기책 본문에서 줄이지 않는다
 }
 
-export function healingRemedy(h) {
+// 맹세한 뒤 새로 얻은 치료 수단: 기록에 쓰는 이름(text)과 그 수단이 표식으로 남는 자리(ref)
+function remedyOf(h) {
   const g = h.goal;
   if (!isOpen(g) || g.kind !== 'heal') return null;
   const sid = cureSpells(h).find(id => !(g.known0 || []).includes(id));
-  if (sid != null) return R.m(G.S.spells[sid]);
+  if (sid != null) return { text: R.m(G.S.spells[sid]), ref: 'm:' + sid };
   const iid = cureItems(h).find(id => !(g.cure0 || []).includes(id));
-  return iid == null ? null : R.q(G.S.items[iid]);
+  return iid == null ? null : { text: R.q(G.S.items[iid]), ref: 'q:' + iid };
 }
+export const healingRemedy = h => remedyOf(h)?.text ?? null;
 
 export function treatPatient(h) {
   const g = h.goal;
