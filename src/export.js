@@ -3,7 +3,7 @@ import { G, yearText } from './state.js';
 import { KINDS as KINDS_H } from './hordes.js';
 import { goalText } from './goals.js';
 import { DRAGON_KINDS, dragonPower, dragonAge, BONDS } from './dragons.js';
-import { plain, spName, natName, heroName, featName, featLabel, skyName } from './chron.js';
+import { plain, spName, natName, heroName, featName, featLabel, skyName, placeOf } from './chron.js';
 import { GOV, TECH, EFFECTS, ROLES, techTier, eraName, DOMAIN } from './data.js';
 import { BIOMES, W, H } from './planet.js';
 import { moralLabel, moralDetail, milPower } from './civ.js';
