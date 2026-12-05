@@ -145,7 +145,11 @@ export function onHeroEnd(h) {
   let end;
   if (h.away) end = `${J(R.h(h), '은')} 죽지 않았다. ${{ depart: '어느 저녁, 그는 지는 해를 따라 세상 끝으로 걸어갔다', under: '그는 산 밑 동굴로 내려가 다시는 해를 보지 않았다', hermit: '그는 모든 것을 내려놓고 깊은 곳에 숨어 살았다' }[h.away]}. 떠나기 전 그가 남긴 말은 이것뿐이었다. ${sayAny(h, 'last', 'away')} ${remembered(h)}`;
   else end = `${age}살, ${J(R.h(h), '은')} ${h.cause ? plain(h.cause) : '숨을 거두었다'}. 그의 마지막 말은 이랬다. ${sayAny(h, 'last', 'end')} ${tragic ? `${failedDestiny ? '예언은 끝내 이루어지지 못했다. ' : ''}${young ? '너무 이른 끝이었다. ' : ''}노래꾼들은 지금도 그 이름을 부를 때면 목소리를 낮춘다.` : remembered(h)}`;
-  const title = tragic ? `${h.name}의 비극` : `${h.name}${h.epithet ? ', ' + h.epithet : ''}`;
+  // 비극의 이름은 이야기의 결에 따라: 저주(저주·석화) · 슬픔(사랑·고향을 잃음) · 고난(맹세가 거듭 꺾임) · 비극(그 밖의 이른 죽음·꺾인 예언·처형)
+  const sorrow = /나라 잃은/.test(h.cause || '') || oaths.some(g => g.kind === 'love' && g.state !== 'done');
+  const broken = oaths.filter(g => g.state === 'failed' || g.state === 'abandoned' || g.state === 'lost').length;
+  const grief = /돌이 되었다|저주/.test(h.cause || '') || h.destiny?.curse != null ? '저주' : failedDestiny || /처형|삼켜졌다/.test(h.cause || '') || young ? (sorrow ? '슬픔' : '비극') : sorrow ? '슬픔' : broken >= 2 ? '고난' : '비극';
+  const title = tragic ? `${h.name}의 ${grief}` : `${h.name}${h.epithet ? ', ' + h.epithet : ''}`;
   publish(kind, title, `${KINDS[kind]} · ${yearText(h.born)} – ${yearText(h.died ?? h.awayYear ?? S.year)}`, [opening, who, ...body, end], ['h:' + h.id]);
 }
 
