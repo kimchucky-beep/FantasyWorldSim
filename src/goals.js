@@ -197,22 +197,46 @@ export function onSlain(v) {
 export function onGoalDeath(h) {
   const g = h.goal; if (!isOpen(g)) return;
   g.state = 'failed'; g.end = G.S.year;
-  if (h.fame >= 4 || h.legend) recordOutcome(g, log('hero', 1, `${J(R.h(h), '은')} ${goalLine(g)} 맹세를 이루지 못한 채 눈을 감았다.`, { x: h.x, y: h.y }, g.entry ?? null));
-  inheritOath(h, g);
+  const honored = g.decision?.phase === 'fell';   // 맞서다 쓰러진 영웅의 맹세는 기록되고 이어진다
+  if (h.fame >= 4 || h.legend || honored) recordOutcome(g, log('hero', 1, `${J(R.h(h), '은')} ${goalLine(g)} 맹세를 이루지 못한 채 눈을 감았다.`, { x: h.x, y: h.y }, g.decision?.last ?? g.entry ?? null));
+  inheritOath(h, g, honored);
+}
+
+// 맹세를 스스로 접는다: 이어받을 사람이 있으면 그가 잇는다
+export function abandonOath(h, text, cause) {
+  const g = h.goal; if (!isOpen(g)) return;
+  g.state = 'abandoned'; g.end = G.S.year;
+  (h.pastGoals ||= []).push({ kind: g.kind, state: 'abandoned', since: g.since, end: g.end, line: goalLine(g) });
+  recordOutcome(g, log('hero', 1, text, { x: h.x, y: h.y }, cause ?? g.entry));
+  inheritOath(h, g, true);
+}
+
+// 맹세를 좇는 길에서 남은 기록을 앞선 걸음에 잇고 맹세의 발자취에 묶는다
+export function chainOath(h, from) {
+  const g = h.goal, S = G.S; if (!isOpen(g) || !Number.isInteger(g.entry)) return;
+  const root = S.chron[g.entry]?.oath?.root ?? g.entry, me = 'h:' + h.id;
+  for (let k = from; k < S.chron.length; k++) {
+    const e = S.chron[k];
+    if (e.oath || !e.refs?.includes(me) || e.cat === 'name') continue;
+    e.oath = { hero: h.id, root };
+    if (e.c == null) { const p = Math.max(g.tail ?? -1, g.decision?.last ?? -1, g.entry); if (p >= 0 && p < k) { e.c = p; (G.kids ||= {})[p] = [...(G.kids[p] || []), k]; } }
+    g.tail = k;
+  }
 }
 
 // 영웅이 죽어도 이야기는 이어진다: 이름난 영웅의 못 다 한 맹세(맞설 대상이 있는 것)를 곁에 있던 이나 핏줄이 잇는다
-function inheritOath(h, g) {
+function inheritOath(h, g, honored = false) {
   const S = G.S, rng = G.rng;
-  if (!['nation', 'revenge', 'world', 'seal'].includes(g.kind) || !(h.fame >= 3 || h.legend)) return;
+  if (!(honored ? ['nation', 'revenge', 'world', 'seal', 'love'] : ['nation', 'revenge', 'world', 'seal']).includes(g.kind) || !(honored || h.fame >= 3 || h.legend)) return;
   const tgtGone = g.t === 'b' ? !S.beasts[g.id]?.alive : g.t === 'i' ? ['sealed', 'slain'].includes(S.imms[g.id]?.state) : false;
   if (tgtGone || !rng.chance(0.8)) return;
   const ok = x => x && x.alive && x !== h && x.unit == null && !isOpen(x.goal) && x.darkLord == null && G.S.year - x.born >= x.adult;
   const kin = [...(h.party || []).map(i => S.heroes[i]), S.heroes[h.companionOf], ...S.heroes.filter(x => x.alive && x.nation === h.nation && x.family === h.family && x.sp === h.sp)].filter(ok);
-  const heir = kin[0]; if (!heir) return;
-  heir.goal = { ...g, decision: undefined, since: S.year, state: 'open', end: null, until: S.year + Math.max(30, (g.until ?? g.since + 60) - g.since), inherited: h.id, entry: undefined };
+  // 접은 맹세는 곁의 핏줄이 없으면 같은 나라에서 뜻을 전해 들은 이름난 이가 잇는다
+  const heir = kin[0] ?? (honored ? S.heroes.filter(x => ok(x) && x.nation === h.nation && x.role !== 'ruler').sort((a, b) => b.fame - a.fame || a.id - b.id)[0] : null); if (!heir) return;
+  heir.goal = { ...g, decision: undefined, confront: undefined, tail: undefined, since: S.year, state: 'open', end: null, until: S.year + Math.max(30, (g.until ?? g.since + 60) - g.since), inherited: h.id, entry: undefined };
   const at = G.S.chron.length;
-  log('hero', 2, `${J(R.h(heir), '은')} 쓰러진 ${J(R.h(h), '의')} 맹세를 이어받았다. ${goalLine(g)} 뜻은 이제 그의 것이었다.`.replace('의의', '의'), { x: heir.x, y: heir.y }, g.entry ?? null);
+  log('hero', 2, `${J(R.h(heir), '은')} ${g.state === 'abandoned' ? '맹세를 접은' : '쓰러진'} ${J(R.h(h), '의')} 맹세를 이어받았다. ${goalLine(g)} 뜻은 이제 그의 것이었다.`.replace('의의', '의'), { x: heir.x, y: heir.y }, g.entry ?? null);
   S.chron[at].oath = { hero: heir.id, root: S.chron[g.entry]?.oath?.root ?? at };
   heir.goal.entry = at;
 }
@@ -277,7 +301,7 @@ export function treatPatient(h) {
   return true;
 }
 
-function close(h, state, imp, text, cause = h.goal.entry) {
+function close(h, state, imp, text, cause = h.goal.tail ?? h.goal.entry) {
   const g = h.goal; g.state = state; g.end = G.S.year;
   (h.pastGoals ||= []).push({ kind: g.kind, state, since: g.since, end: g.end, line: goalLine(g) });
   if (state === 'done') { h.fame += g.kind === 'world' || g.kind === 'seal' ? 4 : 2; }
@@ -356,6 +380,7 @@ function checkGoal(h, rng) {
 export function goalAim(h, rng) {
   const S = G.S, g = h.goal;
   if (!isOpen(g)) return null;
+  if (g.confront) { const cb = S.beasts[g.confront.beast]; if (cb?.alive && !cb.dormant) return { q: 'hunt', target: cb.id }; g.confront = null; }
   const prep = () => rng.chance(0.5) ? { q: 'learn' } : { q: 'treasure' };
   const vsBeast = id => { const b = S.beasts[id]; if (!b || !b.alive || b.dormant) return null; return heroPow(h) + 9 < b.power * 0.85 && rng.chance(0.5) ? prep() : { q: 'hunt', target: id }; };
   if (g.kind === 'heal') return rng.wpick([{ q: 'pilgrim' }, { q: 'learn' }, { q: 'treasure' }], x => ({ pilgrim: 3, learn: 2, treasure: 2 })[x.q]);
