@@ -10,7 +10,7 @@ function record(h, g, d, phase, words) {
   d.phase = phase;
 }
 
-function available(h, g) {
+function available(h, g, chosen) {
   const S = G.S;
   if (g.kind === 'heal') {
     const n = S.nations[h.nation];
@@ -19,8 +19,9 @@ function available(h, g) {
       return { option: 'study', targetState: spell };
   }
   if (h.exiled && g.kind === 'throne') {
-    const relative = S.heroes.find(x => x !== h && x.alive && x.family && x.family === h.family &&
-      x.nation === h.nation && x.id !== S.nations[h.nation].ruler && S.year - x.born >= x.adult);
+    const relatives = chosen == null ? S.heroes : [S.heroes[chosen]];
+    const relative = relatives.find(x => x && x !== h && x.alive && x.family && x.family === h.family &&
+      x.nation === h.nation && S.year - x.born >= x.adult);
     if (relative) return { option: 'appeal', targetState: relative.id };
   }
 }
@@ -46,7 +47,7 @@ export function challengesMonth() {
         record(h, g, d, 'cancel', who + ' 달라진 사정으로 준비를 중단했다.');
         continue;
       }
-      const next = available(h, g);
+      const next = available(h, g, d.option === 'appeal' ? d.targetState : undefined);
       if (next?.option !== d.option || next.targetState !== d.targetState) {
         record(h, g, d, 'cancel', who + ' 전에 정한 수단을 더 쓸 수 없어 물러났다.');
         continue;
@@ -57,8 +58,8 @@ export function challengesMonth() {
         record(h,g,d,learned ? 'done' : 'failed', who + (learned ? ' 치유술을 익혀 맹세를 이룰 길을 얻었다.' : ' 끝내 그 마법을 익히지 못했다.'));
       } else {
         const ally = S.heroes[d.targetState];
-        if (ally.role === 'ruler' && h.moral.honor >= 0.3) {
-          record(h,g,d,'withdraw', who + ' 친족인 군주를 왕위 다툼에 끌어들이지 않기로 했다.');
+        if (S.nations[h.nation].ruler === ally.id && h.moral.honor >= 0.3) {
+          record(h,g,d,'withdraw', who + ' 왕좌에 있는 친족 ' + J(R.h(ally), '을') + ' 왕위 다툼에 끌어들이지 않기로 했다.');
           continue;
         }
         record(h,g,d,'execute',who + ' ' + R.h(ally) + '에게' + ' 왕좌를 되찾도록 지지해 달라고 청했다.');

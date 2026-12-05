@@ -37,3 +37,13 @@ for (const accept of [true,false]) {
   assert.equal(d.phase,accept ? 'done' : 'failed');
 }
 console.log('appeal accepted and refused');
+
+loadWorld(JSON.parse(save));
+const claimant = G.S.heroes.find(h => h.goal?.decision?.phase === 'decision');
+const sovereign = G.S.heroes[claimant.goal.decision.targetState];
+G.S.nations[claimant.nation].ruler = sovereign.id;
+sovereign.role = 'ruler';
+challengesMonth();
+assert.equal(claimant.goal.decision.phase, 'withdraw');
+assert.ok(G.S.chron[claimant.goal.decision.last].refs.includes('h:' + sovereign.id));
+console.log('withdrawal names the relative who holds the crown');
