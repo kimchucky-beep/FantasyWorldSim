@@ -193,8 +193,8 @@ function confrontStart(h, g, d, who) {
   if (!confrontLive(h, t, id)) { record(h, g, d, 'cancel', who + ' 맞서려던 상대가 사라져 길을 거두었다.'); return; }
   const means = d.means.length ? d.means.join('·') : '';
   if (d.option === 'withdraw') {
-    record(h, g, d, 'withdraw', who + ' ' + J(nm, '은') + ' 자신이 감당할 상대가 아니라며 걸었던 것을 지키기로 했다.');
-    abandonOath(h, who + ' 끝내 맹세를 접었다.', d.last);
+    record(h, g, d, 'withdraw', who + ' ' + J(nm, '은') + ' 자신이 감당할 상대가 아님을 깨닫고, 맹세를 거두기로 마음먹었다.');
+    abandonOath(h, who + ' 결국 그 맹세를 접었다.', d.last);
   } else if (d.option === 'prepare') {
     d.phase = 'prepared';   // 결정 기록 한 줄이면 된다: 이어지는 배움·보물 찾기가 맹세에 묶여 남는다
   } else {
