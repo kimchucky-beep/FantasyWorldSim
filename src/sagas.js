@@ -99,7 +99,7 @@ function withVoices(entries, focus, budget = 7) {
 // ── 영웅의 일생 ──
 export function onHeroEnd(h) {
   const S = S_();
-  const great = h.fame >= 11 || (h.destiny && h.fame >= 6) || h.darkLord;
+  const great = h.challengeCount > 0 || h.fame >= 11 || (h.destiny && h.fame >= 6) || h.darkLord;
   if (!great) return;
   const n = S.nations[h.nation], sp = S.species[h.sp];
   const died = h.died != null, age = (h.died ?? h.awayYear ?? S.year) - h.born;

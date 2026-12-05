@@ -17,6 +17,7 @@ import { returnYear, afterReturnedGoal, slay as slayImm } from './return.js';
 import { monstersYear, monstersAncient } from './monsters.js';
 import { hordesYear, hordesAncient, heroAssault } from './hordes.js';
 import { dragonsYear } from './dragons.js';
+import { challengesMonth } from './challenges.js';
 import { tradeYear } from './trade.js';
 import { desiresYear } from './desires.js';
 import { epochsYear } from './epochs.js';
@@ -93,6 +94,7 @@ const NATURE = [
 export function step() {
   const S = G.S, rng = G.rng;
   if (S.era === 'mortal') {
+    challengesMonth();
     civMonth(rng);
     heroesMonth(rng);
     withdrawMonth();

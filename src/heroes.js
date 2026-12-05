@@ -165,7 +165,7 @@ export function heroesYear(rng) {
     log('hero', 1, `${R.n(n)}에서 ${ROLES[role]} ${J(R.h(h), '이')} 이름을 알리기 시작했다.`, { x: h.x, y: h.y });
   }
   goalsYear(rng);
-  for (const h of S.heroes) if (h.alive && !h.unit && !h.ctrl && h.role !== 'ruler' && h.companionOf == null && heroAge(h) >= h.adult && rng.chance(h.legend ? 0.45 : 0.15)) {
+  for (const h of S.heroes) if (h.alive && !h.unit && !h.ctrl && h.goal?.decision?.phase !== 'decision' && h.role !== 'ruler' && h.companionOf == null && heroAge(h) >= h.adult && rng.chance(h.legend ? 0.45 : 0.15)) {
     if (h.legend && bondQuest(h, rng)) continue;
     if (h.goal?.state === 'open' && rng.chance(0.55) && goalQuest(h, rng)) continue;
     h.legend ? legendQuest(h, rng) : chooseQuest(h, rng);
@@ -425,7 +425,9 @@ export function founderArrives(u, rng) {
 function usurp(h, rng) {
   const S = G.S, n = S.nations[h.nation], r = S.heroes[n.ruler];
   if (!r || !r.alive || r === h) return;
-  const p = 0.3 + (h.stats.str + h.stats.cha - r.stats.cha - 5) * 0.04 + (0.45 - n.stability);
+  const d = h.goal?.decision;
+  const backing = d?.option === 'appeal' && d.phase === 'done' && S.heroes[d.targetState]?.alive ? 0.08 : 0;
+  const p = 0.3 + backing + (h.stats.str + h.stats.cha - r.stats.cha - 5) * 0.04 + (0.45 - n.stability);
   shiftMoral(h.moral, 'honor', -0.2); shiftMoral(h.moral, 'honesty', -0.15);
   if (rng.chance(clamp(p, 0.05, 0.85))) {
     const kill = h.moral.mercy < 0 || rng.chance(0.5);

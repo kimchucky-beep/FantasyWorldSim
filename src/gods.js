@@ -312,7 +312,7 @@ function quarrel(a, b, rng) {
   }
   w.power += 0.6; l.power = Math.max(1, l.power - 0.4);
   const gap = w.power - l.power;
-  if (l.tier === 1 && l.lord !== w.id && rng.chance(0.4)) {
+  if (l.tier === 1 && l.lord !== w.id && rng.chance(0.4) && S.imms[l.lord]) {
     const old = S.imms[l.lord];
     delete l.bonds[old.id]; delete old.bonds[l.id];
     l.lord = w.id; setBond(l, w, 'lord', 'vassal'); setRel(l, w, 30); addRel(l, old, -40);

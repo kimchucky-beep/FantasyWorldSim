@@ -188,7 +188,7 @@ function inheritOath(h, g) {
   const ok = x => x && x.alive && x !== h && x.unit == null && !isOpen(x.goal) && x.darkLord == null && G.S.year - x.born >= x.adult;
   const kin = [...(h.party || []).map(i => S.heroes[i]), S.heroes[h.companionOf], ...S.heroes.filter(x => x.alive && x.nation === h.nation && x.family === h.family && x.sp === h.sp)].filter(ok);
   const heir = kin[0]; if (!heir) return;
-  heir.goal = { ...g, since: S.year, state: 'open', end: null, until: S.year + Math.max(30, (g.until ?? g.since + 60) - g.since), inherited: h.id, entry: undefined };
+  heir.goal = { ...g, decision: undefined, since: S.year, state: 'open', end: null, until: S.year + Math.max(30, (g.until ?? g.since + 60) - g.since), inherited: h.id, entry: undefined };
   const at = G.S.chron.length;
   log('hero', 2, `${J(R.h(heir), '은')} 쓰러진 ${J(R.h(h), '의')} 맹세를 이어받았다. ${goalLine(g)} 뜻은 이제 그의 것이었다.`.replace('의의', '의'), { x: heir.x, y: heir.y }, g.entry ?? null);
   S.chron[at].oath = { hero: heir.id, root: S.chron[g.entry]?.oath?.root ?? at };
