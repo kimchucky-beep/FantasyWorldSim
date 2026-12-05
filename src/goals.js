@@ -7,9 +7,10 @@ import { personName, josa } from './lang.js';
 import { GOV } from './data.js';
 import { wrapDx, atWar } from './civ.js';
 import { heldBy, boonOf } from './treasure.js';
+import { alignmentDay } from './sky.js';
 import { aliveDragons, isEvil as dragonEvil, dragonPower } from './dragons.js';
 
-export const GOAL_NAMES = { nation: '나라를 구하기', love: '사랑하는 이를 되찾기', heal: '병든 이를 살리기', throne: '왕좌에 오르기', revenge: '원한을 갚기', world: '세계를 구하기', seal: '불멸자를 봉인하기' };
+export const GOAL_NAMES = { nation: '나라를 구하기', love: '사랑하는 이를 되찾기', heal: '병든 이를 살리기', throne: '왕좌에 오르기', revenge: '원한을 갚기', world: '세계를 구하기', seal: '불멸자를 봉인하기', unseal: '봉인된 불멸자를 풀어 주기' };
 const age = h => G.S.year - h.born;
 const objOf = (t, id) => t === 'w' ? G.S.hordes[id] : t === 'd' ? G.S.dragons[id] : G.S[{ b: 'beasts', c: 'curses', i: 'imms', h: 'heroes', n: 'nations' }[t]][id];
 const nm = (t, id) => ({ b: R.b, c: R.c, i: R.i, h: R.h, w: R.w, n: R.n, d: R.d })[t](objOf(t, id));
@@ -76,6 +77,21 @@ function immortalFoes(h) {
 // 죽은 이의 원수: 사인에 남은 표식에서 읽는다
 const killerOf = cause => { const m = /\{\{([bh]):(\d+)\|/.exec(cause || ''); return m ? { t: m[1], id: +m[2] } : null; };
 
+// ── 봉인을 푸는 맹세(§43): 까닭이 기록에서 나올 때만 선다 ───────────────
+const mAvg = h => (h.moral.honor + h.moral.mercy) / 2;
+// 이 영웅이 이 봉인된 불멸자를 풀어 주려 할 까닭. 없으면 null
+export function unsealReason(h, im) {
+  const S = G.S, n = S.nations[h.nation];
+  if (!im || im.state !== 'sealed' || !n) return null;
+  if (S.species[h.sp]?.origin?.by === im.id) return { kind: 'kin', w: 1.6, text: `겨레를 빚은 이`, why: `${J(R.i(im), '은')} 그의 겨레를 빚은 이였다. 자기 겨레의 시조가 어둠 속에 묶여 있다는 것을 ${R.h(h)}는 견딜 수 없었다.` };
+  if (n.faith != null && S.faiths[n.faith]?.deity === im.id) return { kind: 'faith', w: 1.4, text: `섬기던 신`, why: `${R.n(n)}이 섬기는 신이 바로 ${R.i(im)}였다. 기도하던 신이 봉인된 채 있다는 것을 사제들은 오래 말하지 못했다.` };
+  if (im.visitors.includes(h.id)) return { kind: 'debt', w: 1.2, text: `가르침을 준 이`, why: `그는 전에 ${J(R.i(im), '을')} 찾아가 가르침을 받은 적이 있었다. 그 은혜를 갚을 길이 하나 남아 있었다.` };
+  if (im.moral >= 0.2 && /^h:/.test(im.sealedBy || '') && h.moral.mercy > 0.2 && mAvg(h) > 0.2) return { kind: 'unjust', w: 0.8, text: `부당하게 묶였다고 믿는 이`, why: `그는 ${J(R.i(im), '이')} 죄 없이 묶였다고 믿었다. 자비로운 이를 어둠에 가둔 것은 정의가 아니라고 그는 말했다.` };
+  if (h.stats.amb >= 8 && mAvg(h) < -0.15) return { kind: 'power', w: 0.5, text: `힘을 얻으려는 이`, why: `그는 풀려난 이가 은혜를 갚으며 나누어 줄 힘을 탐냈다.` };
+  return null;
+}
+const unsealable = (im, h) => im.state === 'sealed' && (im.sealedBy !== 'creator' || h.legend) && unsealReason(h, im);
+
 const LOVE = ['연인', '정혼한 이', '평생의 짝', '어릴 적 벗'];
 const KIN = ['어머니', '아버지', '어린 동생', '늙은 스승', '어린 딸', '어린 아들', '누이'];
 
@@ -135,6 +151,7 @@ export function pickGoal(h, rng) {
     world: wld.length ? (h.legend ? 14 : h.fame >= 12 ? 1.2 : h.fame >= 6 ? 0.2 : 0) : 0,
     seal: foes.length && h.role !== 'ruler' ? 0.6 + (h.stats.mag + h.stats.wis >= 14 ? 1.2 : 0) + (h.legend ? 2 : 0) + (foes.some(f => f.w >= 3) ? 1 : 0) : 0,
     nationRuler: h.role === 'ruler' && nat.length ? 1 : 0,
+    unseal: h.role !== 'ruler' ? Math.max(0, ...S.imms.map(i => { const r = unsealable(i, h); return r ? r.w * (i.sealedBy === 'creator' ? 0.3 : 1) : 0; })) * (h.legend ? 1.5 : 1) * 0.6 : 0,
   };
   const k = rng.wpick(Object.keys(W), x => W[x]);
   if (!k) return;
@@ -163,6 +180,11 @@ export function pickGoal(h, rng) {
     const t = rng.wpick(wld, x => x.w);
     return swear(h, { kind: 'world', t: t.t, id: t.id, since, state: 'open' }, rng,
       `${J(R.h(h), '은')} 한 나라가 아니라 온 세상을 ${nm(t.t, t.id)}의 그늘에서 건지겠다고 맹세했다.`);
+  }
+  if (k === 'unseal') {
+    const cs = S.imms.map(i => ({ i, r: unsealable(i, h) })).filter(x => x.r), c = rng.wpick(cs, x => x.r.w * (x.i.sealedBy === 'creator' ? 0.3 : 1));
+    return swear(h, { kind: 'unseal', im: c.i.id, why: c.r.kind, since, until: since + rng.int(40, 80), state: 'open' }, rng,
+      `${J(R.h(h), '은')} 봉인된 ${J(R.i(c.i), '을')} 풀어 주겠다고 맹세했다. ${c.r.why}`);
   }
   if (k === 'seal') {
     const f = rng.wpick(foes, x => x.w);
@@ -256,6 +278,7 @@ export function goalLine(g) {
     case 'revenge': return g.who ? `${J(g.who, '의')} 원수 ${T}에게 원한을 갚겠다는`.replace('의의', '의') : `원수 ${T}에게 원한을 갚겠다는`;
     case 'world': return `세상을 ${T}의 그늘에서 건지겠다는`;
     case 'seal': return `불멸자 ${J(T, '을')} 봉인하겠다는`;
+    case 'unseal': return `봉인된 ${J(R.i(S.imms[g.im]), '을')} 풀어 주겠다는`;
   }
   return '';
 }
@@ -372,6 +395,13 @@ function checkGoal(h, rng) {
       const t = rng.wpick(wld, x => x.w); g.t = t.t; g.id = t.id;
       return;
     }
+    case 'unseal': {
+      const im = S.imms[g.im], me = 'h:' + h.id;
+      if (im.state !== 'sealed') return im.unsealedBy === me ? close(h, 'done', 3, null)
+        : close(h, 'lost', 1, `${J(H, '이')} 풀어 주려던 ${J(R.i(im), '은')} ${/^h:\d+$/.test(im.unsealedBy || '') ? `${J(R.h(S.heroes[+im.unsealedBy.slice(2)]), '의')} 손에 먼저 풀려났다.` : '세월이 흘러 스스로 풀려났다.'}`.replace('의의', '의'));
+      if (S.year >= g.until) return close(h, 'failed', 1 + big, `${J(H, '은')} 끝내 ${J(R.i(im), '의')} 봉인을 풀지 못했다. 돌문은 그대로 닫혀 있었다.`);
+      return;
+    }
     case 'seal': {
       if (live && !(g.t === 'h' && S.heroes[g.id].darkLord == null)) return;
       return mine ? close(h, 'done', 3, null)
@@ -390,6 +420,12 @@ export function goalAim(h, rng) {
     g.confront = null;
   }
   const prep = () => rng.chance(0.5) ? { q: 'learn' } : { q: 'treasure' };
+  if (g.kind === 'unseal') {
+    const im = S.imms[g.im]; if (!im || im.state !== 'sealed') return null;
+    const ward = h.spells.some(id => S.spells[id].effect === 'ward');
+    if (im.sealedBy === 'creator' && !(S.mortalStart != null && alignmentDay(S.sky, S.year) >= 0)) return null;   // 지은 이가 건 봉인은 세 달이 줄지어 선 때에만 흔들린다
+    return ward || h.legend || h.stats.mag + h.stats.wis >= 16 || rng.chance(0.25) ? { q: 'unseal', target: 'i:' + g.im } : prep();
+  }
   const vsBeast = id => { const b = S.beasts[id]; if (!b || !b.alive || b.dormant) return null; return heroPow(h) + 9 < b.power * 0.85 && rng.chance(0.5) ? prep() : { q: 'hunt', target: id }; };
   if (g.kind === 'heal') return rng.wpick([{ q: 'pilgrim' }, { q: 'learn' }, { q: 'treasure' }], x => ({ pilgrim: 3, learn: 2, treasure: 2 })[x.q]);
   if (g.kind === 'throne' && g.deposition != null) {

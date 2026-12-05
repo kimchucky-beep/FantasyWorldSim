@@ -16,6 +16,7 @@ import { servantAid, onDarkLordDeath } from './servants.js';
 import { makeMonster, miscastMonster } from './monsters.js';
 import { legendsYear, legendAim, partyPower, fallInstead, legendSpared, onLegendGone, partyOf } from './legends.js';
 import { goalsYear, goalAim, chainOath, targetLive, onDeposed, onRestored, healingRemedy, treatPatient, onSlain, onGoalDeath } from './goals.js';
+import { alignmentDay } from './sky.js';
 import { confrontOf, confrontCause, confrontEnd, confrontFall, tactic } from './challenges.js';
 import { meetDragon, dragonFor, aliveDragons, isEvil as dragonEvil, bondAim, bindLegend } from './dragons.js';
 
@@ -58,7 +59,7 @@ export const spellCap = h => h.role === 'mage' ? 50 : 20;
 const GOAL_EFFECT = {
   nation: ['war', 'ward', 'heal'], love: ['heal', 'life', 'travel'], heal: ['heal', 'life', 'bounty'],
   throne: ['sight', 'ward', 'bounty'], revenge: ['war', 'curse', 'travel'], world: ['war', 'ward', 'sight'],
-  seal: ['ward', 'curse', 'sight'],
+  seal: ['ward', 'curse', 'sight'], unseal: ['ward', 'sight'],
 };
 const ROLE_EFFECT = { mage: { war: 1, ward: 1 }, sage: { sight: 1 }, seer: { sight: 2 }, priest: { heal: 2, ward: 1 }, general: { war: 2, ward: 1 }, hunter: { beast: 2, travel: 1 }, ruler: { ward: 1, bounty: 1 } };
 const fitsGoal = (h, sp) => !!h.goal && h.goal.state === 'open' && (GOAL_EFFECT[h.goal.kind] || []).includes(sp.effect);
@@ -204,6 +205,7 @@ function goalQuest(h, rng) {
     const w = G.S.hordes?.[a.target]; if (!w || w.gone != null) return false;
     if (sendHero(h, w.region, { kind: 'horde', horde: w.id }, 3, 80)) log('hero', 2, `${J(R.h(h), '이')} ${R.w(w)}${/무리$/.test(w.kind) ? '' : ' 무리'}를 치러 길을 떠났다.`, { x: h.x, y: h.y });
   } else if (a.q === 'seal') questSeal(h, a.target, rng);
+  else if (a.q === 'unseal') questUnseal(h, a.target, rng);
   else chooseQuest(h, rng, a.q, a.target ?? null);
   } finally { chainOath(h, before); }
   if (cf) { if (h.alive) { cf.phase = 'execute'; if (G.S.chron.length > before) confrontEnd(h, 'r', cf.id, G.S.nations[h.nation].ruler === h.id ? 'won' : 'fled', cf.edge >= 0 ? 6 : 2); } }
@@ -244,6 +246,32 @@ function sealResolve(h, q, rng) {
   }
   if (rng.chance(0.5)) { const how = rng.pick(['돌이 되었다', '재가 되어 흩어졌다', '그림자에 삼켜져 사라졌다']); if (!fallInstead(h, `${R.i(im)}에게 맞서다 ${how}`, rng, heroDies)) heroDies(h, `${R.i(im)}에게 맞서다 ${how}`); }
   else log('hero', 2, `${J(R.h(h), '은')} ${J(R.i(im), '을')} 묶으려 했으나 봉인의 말이 닿지 않았다. 그는 상처를 안고 물러났다.`, { x: h.x, y: h.y });
+}
+
+// 봉인을 풀러 간다. 푸는 일은 묶는 일만큼 어렵다: 같은 힘(봉인의 마법·지혜·보물)이 든다
+function questUnseal(h, ref, rng) {
+  const S = G.S, im = S.imms[+ref.slice(2)]; if (!im || im.state !== 'sealed') return;
+  const region = im.sanctum?.region ?? im.home; if (region == null) return;
+  if (!sendHero(h, region, { kind: 'unseal', imm: im.id }, 30, 70)) return;
+  const means = [h.spells.some(id => S.spells[id].effect === 'ward') ? '봉인의 마법' : null, h.stats.mag + h.stats.wis >= 16 ? '봉인을 읽는 지혜' : null, heroItemDuel(h) > 0 ? '지닌 보물' : null, G.S.mortalStart != null && alignmentDay(S.sky, S.year) >= 0 ? '세 달이 줄지어 선 때' : null].filter(Boolean);
+  log('hero', 2, `${J(R.h(h), '이')} 봉인된 ${J(R.i(im), '을')} 풀어 주러 ${placeOf(region)}${josa('곳', '로')} 길을 떠났다. ${means.length ? `품에는 ${means.join('과 ')}${josa(means.at(-1), '이')} 있었다.` : '그에게는 믿을 만한 수단이 없었다.'}`.replace('곳로', '로'), { x: h.x, y: h.y });
+}
+function unsealResolve(h, q, rng) {
+  const S = G.S, im = S.imms[q.imm];
+  if (!im || im.state !== 'sealed') { log('hero', 1, `${J(R.h(h), '이')} 이르렀을 때 ${J(R.i(im), '은')} 이미 풀려나 있었다.`, { x: h.x, y: h.y }); return; }
+  const ward = h.spells.filter(id => S.spells[id].effect === 'ward').length, align = alignmentDay(S.sky, S.year) >= 0;
+  // 봉인하는 일과 같은 값에서 시작한다. 지은 이가 건 봉인은 훨씬 단단하다
+  let p = 0.04 + (h.stats.mag + h.stats.wis) * 0.012 + ward * 0.1 + (h.legend ? 0.22 : 0) + partyPower(h, 'lift') + heroItemDuel(h) * 0.01 + (align ? 0.1 : 0) - 0.03;
+  if (servantAid(h, rng, 'lift')) p += 0.2;
+  if (im.sealedBy === 'creator') p *= 0.4;
+  if (rng.chance(clamp(p, 0.02, 0.6))) {
+    G.hooks.unseal(im, { t: 'h', id: h.id }, rng);
+    if (im.state === 'fallen') { h.fame -= 3; honor(h, -2); log('hero', 2, `${J(R.h(h), '이')} 푼 것은 은혜를 아는 이가 아니라 어둠에 물든 ${J(R.i(im), '이')}었다. 그 뒤의 재앙은 풀어 준 손의 몫이기도 했다.`, { x: h.x, y: h.y }); }
+    else if (im.motive && ['help', 'love', 'teach', 'hope'].includes(im.motive)) log('god', 2, `풀려난 ${J(R.i(im), '은')} ${R.h(h)}의 이름을 오래 기억하기로 했다.`, { x: h.x, y: h.y });
+    return;
+  }
+  if (rng.chance(0.5)) { const how = rng.pick(['봉인이 되받아쳐 돌이 되었다', '풀려나던 어둠에 삼켜져 사라졌다', '봉인의 빛에 재가 되어 흩어졌다']); if (!fallInstead(h, `${R.i(im)}의 봉인을 풀다 ${how}`, rng, heroDies)) heroDies(h, `${R.i(im)}의 봉인을 풀다 ${how}`); }
+  else log('hero', 2, `${J(R.h(h), '은')} ${J(R.i(im), '의')} 봉인에 손을 댔으나 돌문은 열리지 않았다. 그는 상처를 안고 물러났다.`.replace('의의', '의'), { x: h.x, y: h.y });
 }
 
 // 전설의 영웅은 가장 큰 위협부터 노린다
@@ -599,6 +627,7 @@ function resolveQuest(h, u, rng) {
     }
     case 'horde': { if (G.hooks.heroAssault) G.hooks.heroAssault(h, q.horde, rng); break; }
     case 'seal': sealResolve(h, q, rng); break;
+    case 'unseal': unsealResolve(h, q, rng); break;
     case 'dragon': meetDragon(h, G.S.dragons[q.dragon], q.mode, rng); break;
     case 'travel':
     case 'explore': {
