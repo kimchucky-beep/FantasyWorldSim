@@ -274,7 +274,7 @@ export function openSaga(id) {
   if (llm && !/^<h2>/.test(mdBody(llm)) && !showRaw) document.getElementById('readerBody').innerHTML = `<h2>『${esc(s.title)}』</h2><div class="sub">${esc(s.subtitle)} · ✒ 이야기꾼의 각색</div>${sw}` + mdBody(llm);
   if (s.kind === 'hero' || s.kind === 'tragedy') {
     const stories = indexOathStories(G.S.chron)(s);
-    const appendix = stories.map(lines => '<details><summary>맹세의 발자취</summary>' +
+    const appendix = stories.map(lines => `<details><summary>맹세의 발자취 (${lines.length}걸음)</summary>` +
       lines.map(line => '<p>' + linkify(line) + '</p>').join('') + '</details>').join('');
     document.getElementById('readerBody').insertAdjacentHTML('beforeend', appendix);
   }

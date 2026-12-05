@@ -225,10 +225,10 @@ export function sagaHTML(list) {
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const S = S_();
   const stories = indexOathStories(S.chron);
-  const appendix = s => stories(s).map(lines => '<h3>맹세의 발자취</h3>' + lines.map(line => '<p>' + esc(plain(line)) + '</p>').join('')).join('');
+  const appendix = s => stories(s).map(lines => `<details${lines.length > 20 ? '' : ' open'}><summary>맹세의 발자취 (${lines.length}걸음)</summary>` + lines.map(line => '<p>' + esc(plain(line)) + '</p>').join('') + '</details>').join('');   // 길면 접어 둔다
   const body = list.map(s => `<article><h2>${esc(s.title)}</h2><p class="sub">${esc(s.subtitle)}</p>${s.paras.map((p, i) => `<p${i === 0 && s.epigraph ? ' class="epigraph"' : ''}>${esc(plain(p))}</p>`).join('')}${appendix(s)}</article>`).join('<hr>');
   const world = S.worldName ? S.worldName.name : '이름 없는 행성';
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(world)}의 이야기책</title>
-<style>body{margin:0;background:#f4efe3;color:#2b2418;font-family:'Noto Serif KR',serif;line-height:1.9}main{max-width:720px;margin:0 auto;padding:40px 20px}h1{text-align:center;font-size:28px}h2{font-size:23px;margin:40px 0 4px}.sub{color:#8a7a60;margin-top:0}p{font-size:17px;text-indent:1em}p.epigraph{font-style:italic;text-align:center;text-indent:0;color:#7a6a50}hr{border:0;border-top:1px solid #d6c8a8;margin:48px 0}@media(prefers-color-scheme:dark){body{background:#1b1914;color:#e9e1cf}.sub{color:#a89a80}hr{border-color:#4a4232}}</style></head>
+<style>body{margin:0;background:#f4efe3;color:#2b2418;font-family:'Noto Serif KR',serif;line-height:1.9}main{max-width:720px;margin:0 auto;padding:40px 20px}h1{text-align:center;font-size:28px}h2{font-size:23px;margin:40px 0 4px}.sub{color:#8a7a60;margin-top:0}p{font-size:17px;text-indent:1em}p.epigraph{font-style:italic;text-align:center;text-indent:0;color:#7a6a50}hr{border:0;border-top:1px solid #d6c8a8;margin:48px 0}summary{cursor:pointer;font-weight:bold;margin:24px 0 8px}@media(prefers-color-scheme:dark){body{background:#1b1914;color:#e9e1cf}.sub{color:#a89a80}hr{border-color:#4a4232}}</style></head>
 <body><main><h1>${esc(world)}의 이야기책</h1>${body}</main></body></html>`;
 }
