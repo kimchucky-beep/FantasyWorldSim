@@ -551,6 +551,7 @@ function goHome(h) {
       ' 치료하러 ' + R.t(t) + '까지 길을 나섰다.', { x: h.x, y: h.y },
       g.decision?.phase === 'done' ? g.decision.last : g.entry);
     g.returnEntry = S.chron.length - 1;
+    S.chron[g.returnEntry].oath = { hero: h.id, root: S.chron[g.entry]?.oath?.root ?? g.entry };
   }
 }
 

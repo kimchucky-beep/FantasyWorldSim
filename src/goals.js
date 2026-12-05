@@ -105,8 +105,9 @@ export function onRestored(h, n, accession) {
 export function onDeposed(h, n, cause) {
   const who = J(R.h(h), '은');
   if (isOpen(h.goal)) {
-    log('hero', 1, who + ' 왕좌를 잃고도 먼저 한 맹세를 지키기로 했다.', null,
+    const kept = log('hero', 1, who + ' 왕좌를 잃고도 먼저 한 맹세를 지키기로 했다.', null,
       [cause, h.goal.entry]);
+    if (kept) kept.oath = { hero: h.id, root: G.S.chron[h.goal.entry]?.oath?.root ?? h.goal.entry };
     return;
   }
   if (h.stats.amb < 7) {
