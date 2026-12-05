@@ -284,6 +284,10 @@ export const BONDS = {
   grudge: '드래곤에게 품은 원한', taught: '드래곤에게 배운 사이', friend: '드래곤의 벗',
   blood: '드래곤의 기운을 타고남', child: '드래곤의 피를 이음',
 };
+// 아직 만나지 못했거나 끝내 이루지 못한 인연을 이미 이룬 것처럼 부르지 않는다
+const BOND_WAIT = { taught: '드래곤에게 배우러 나선 길', friend: '드래곤을 벗으로 찾아 나선 길' };
+const BOND_LOST = { taught: '드래곤에게 끝내 배우지 못함', friend: '드래곤을 끝내 만나지 못함' };
+export const bondLabel = (kind, state) => state === 'pending' && BOND_WAIT[kind] ? BOND_WAIT[kind] : state === 'lost' && BOND_LOST[kind] ? BOND_LOST[kind] : BONDS[kind];
 const bondTargets = h => {
   const S = G.S, n = S.nations[h.nation];
   return aliveDragons().map(d => ({

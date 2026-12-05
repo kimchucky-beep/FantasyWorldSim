@@ -2,7 +2,7 @@
 import { G, yearText } from './state.js';
 import { KINDS as KINDS_H } from './hordes.js';
 import { goalText } from './goals.js';
-import { DRAGON_KINDS, dragonPower, dragonAge, BONDS } from './dragons.js';
+import { DRAGON_KINDS, dragonPower, dragonAge, BONDS, bondLabel } from './dragons.js';
 import { plain, spName, natName, heroName, featName, featLabel, skyName, placeOf } from './chron.js';
 import { GOV, TECH, EFFECTS, ROLES, techTier, eraName, DOMAIN } from './data.js';
 import { BIOMES, W, H } from './planet.js';
@@ -64,7 +64,7 @@ export function buildData(age) {
     // 이 시대가 끝난 뒤에 죽거나 떠난 일은 그때까지 아무도 모르는 일이다
     fate: h.died != null ? (h.died <= B && h.cause ? T(h.cause) : null) : h.away && h.awayYear != null && h.awayYear <= B ? { depart: '세상 끝으로 떠남', under: '땅속으로', hermit: '은둔' }[h.away] : null,
     ageless: h.lifespan === Infinity, demigodOf: h.demigod != null ? S.imms[h.demigod].name : null, darkLord: h.darkLord != null,
-    goal: h.goal && h.goal.since <= B ? { kind: h.goal.kind, oath: plain(goalText(h.goal)), state: h.goal.end != null && h.goal.end > B ? 'open' : h.goal.state } : null, legend: past ? (hsnap?.[h.id] ? hsnap[h.id].legend : null) : !!h.legend, dragonBond: past ? (hsnap?.[h.id]?.dragonBond ? { kind: BONDS[hsnap[h.id].dragonBond.kind], dragon: S.dragons[hsnap[h.id].dragonBond.d]?.name } : null) : h.dragonBond ? { kind: BONDS[h.dragonBond.kind], dragon: S.dragons[h.dragonBond.d]?.name } : null, party: past ? (hsnap?.[h.id] ? hsnap[h.id].party.map(i => S.heroes[i]?.name).filter(Boolean) : null) : (h.party || []).map(i => S.heroes[i]?.name).filter(Boolean), companionOf: past ? (hsnap?.[h.id]?.companionOf != null ? S.heroes[hsnap[h.id].companionOf]?.name : null) : h.companionOf != null ? S.heroes[h.companionOf]?.name : h.exParty != null ? S.heroes[h.exParty]?.name : null,
+    goal: h.goal && h.goal.since <= B ? { kind: h.goal.kind, oath: plain(goalText(h.goal)), state: h.goal.end != null && h.goal.end > B ? 'open' : h.goal.state } : null, legend: past ? (hsnap?.[h.id] ? hsnap[h.id].legend : null) : !!h.legend, dragonBond: past ? (hsnap?.[h.id]?.dragonBond ? { kind: bondLabel(hsnap[h.id].dragonBond.kind, hsnap[h.id].dragonBond.state), dragon: S.dragons[hsnap[h.id].dragonBond.d]?.name } : null) : h.dragonBond ? { kind: bondLabel(h.dragonBond.kind, h.dragonBond.state), dragon: S.dragons[h.dragonBond.d]?.name } : null, party: past ? (hsnap?.[h.id] ? hsnap[h.id].party.map(i => S.heroes[i]?.name).filter(Boolean) : null) : (h.party || []).map(i => S.heroes[i]?.name).filter(Boolean), companionOf: past ? (hsnap?.[h.id]?.companionOf != null ? S.heroes[hsnap[h.id].companionOf]?.name : null) : h.companionOf != null ? S.heroes[h.companionOf]?.name : h.exParty != null ? S.heroes[h.exParty]?.name : null,
     stats: { 힘: h.stats.str, 지혜: h.stats.wis, 마력: h.stats.mag, 매력: h.stats.cha, 야망: h.stats.amb }, traits: h.traits, moral: { label: moralLabel(h.moral), detail: moralDetail(h.moral), ...h.moral },
     portrait: T(portrait(h)), spells: past ? (hsnap?.[h.id] ? hsnap[h.id].spells.map(id => S.spells[id]?.name).filter(Boolean) : null) : h.spells.map(id => S.spells[id].name), items: past ? (hsnap?.[h.id] ? hsnap[h.id].items.map(id => S.items[id]?.name).filter(Boolean) : null) : (S.items || []).filter(it => it.holder.t === 'h' && it.holder.id === h.id).map(it => it.name), fame: past ? (hsnap?.[h.id] ? hsnap[h.id].fame : null) : Math.round(h.fame),
     deeds: (G.idx['h:' + h.id] || []).map(k => S.chron[k]).filter(e => e.y >= A && e.y <= B && e.imp >= 2).map(e => ({ year: yr(e.y), text: T(e.text) })),

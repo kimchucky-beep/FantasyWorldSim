@@ -12,7 +12,7 @@ import { BOND } from './gods.js';
 import { heroAge } from './heroes.js';
 import { GOAL_NAMES, goalText } from './goals.js';
 import { partnersOf } from './trade.js';
-import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE, DRAGON_ALIGN, dragonAlign, alignName, BONDS } from './dragons.js';
+import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE, DRAGON_ALIGN, dragonAlign, alignName, BONDS, bondLabel } from './dragons.js';
 import { phaseName, moonAngle } from './sky.js';
 import { WAYS } from './withdraw.js';
 import { KINDS, sagaHTML, indexOathStories } from './sagas.js';
@@ -613,7 +613,7 @@ export function inspect(ref, center) {
       <span class="k">힘</span><span>${statBar(x.stats.str, sm)}</span><span class="k">지혜</span><span>${statBar(x.stats.wis, sm)}</span><span class="k">마력</span><span>${statBar(x.stats.mag, sm)}</span><span class="k">매력</span><span>${statBar(x.stats.cha, sm)}</span><span class="k">야망</span><span>${statBar(x.stats.amb, sm)}</span>
       <span class="k">마법</span><span>${x.spells.map(s => L('m', s, S.spells[s].name)).join(', ') || '없음'}</span><span class="k">명성</span><span>${Math.round(x.fame)}</span>
       ${(() => { const fs = heroFeats(x); return fs.length ? `<span class="k">업적</span><span>${fs.join('<br>')}</span>` : ''; })()}
-      ${x.dragonBond ? `<span class="k">드래곤과의 인연</span><span><b>${BONDS[x.dragonBond.kind]}</b> — ${L('d', x.dragonBond.d, S.dragons[x.dragonBond.d].name)} <span class="muted">(${DRAGON_KINDS[S.dragons[x.dragonBond.d].from].name}의 드래곤${x.dragonBond.state === 'pending' ? ' · 아직 만나지 못했다' : x.dragonBond.met ? ' · ' + yr(x.dragonBond.met) : ''})</span></span>` : ''}
+      ${x.dragonBond ? `<span class="k">드래곤과의 인연</span><span><b>${bondLabel(x.dragonBond.kind, x.dragonBond.state)}</b> — ${L('d', x.dragonBond.d, S.dragons[x.dragonBond.d].name)} <span class="muted">(${DRAGON_KINDS[S.dragons[x.dragonBond.d].from].name}의 드래곤${x.dragonBond.state !== 'pending' && x.dragonBond.met ? ' · ' + yr(x.dragonBond.met) : ''})</span></span>` : ''}
       ${x.desire ? `<span class="k">욕망</span><span><b>${DESIRE[x.desire.kind]}</b> <span class="muted">(${esc(x.desire.why || '')} · ${yr(x.desire.since)}부터 · ${{ open: '품은 채', done: '이룸', broken: '꺾임' }[x.desire.state]})</span></span>` : ''}
       ${x.goal ? `<span class="k">목적</span><span><b>${GOAL_NAMES[x.goal.kind]}</b> — ${linkify(goalText(x.goal))} <span class="muted">(${yr(x.goal.since)}부터 · ${({ open: '좇는 중', done: '이룸', lost: '남이 먼저 이룸', failed: '이루지 못함', abandoned: '맹세를 버림' }[x.goal.state] || '끝남')})</span></span>` : ''}
       ${(x.pastGoals || []).length > (x.goal && x.goal.state !== 'open' ? 1 : 0) ? `<span class="k">지난 맹세</span><span>${x.pastGoals.slice(0, x.goal && x.goal.state !== 'open' ? -1 : undefined).map(g => `${linkify(g.line.replace(/겠다는$/, '겠다'))} <span class="muted">(${({ done: '이룸', lost: '남이 먼저 이룸', failed: '이루지 못함', abandoned: '맹세를 버림' }[g.state] || '끝남')})</span>`).join('<br>')}</span>` : ''}
@@ -642,7 +642,7 @@ export function inspect(ref, center) {
       ${hoard.length ? `<span class="k">둥지의 보물</span><span>${hoard.map(it => L('q', it.id, it.name)).join(', ')}</span>` : ''}
       ${x.guardOf != null ? `<span class="k">수호하는 나라</span><span>${L('n', x.guardOf, natName(S.nations[x.guardOf]))}</span>` : ''}
       ${slaves.length ? `<span class="k">노예로 삼은 무리</span><span>${slaves.map(w => L('w', w.id, w.name + ' ' + w.kind)).join(', ')}</span>` : ''}
-      ${(() => { const bs = S.heroes.filter(y => y.dragonBond && y.dragonBond.d === x.id); return bs.length ? `<span class="k">얽힌 전설</span><span>${bs.map(y => `${L('h', y.id, heroName(y))} <span class="muted">(${BONDS[y.dragonBond.kind]}${y.dragonBond.state === 'pending' ? ', 아직 만나지 못함' : ''})</span>`).join('<br>')}</span>` : ''; })()}
+      ${(() => { const bs = S.heroes.filter(y => y.dragonBond && y.dragonBond.d === x.id); return bs.length ? `<span class="k">얽힌 전설</span><span>${bs.map(y => `${L('h', y.id, heroName(y))} <span class="muted">(${bondLabel(y.dragonBond.kind, y.dragonBond.state)})</span>`).join('<br>')}</span>` : ''; })()}
       ${x.friends.length ? `<span class="k">벗</span><span>${x.friends.filter(i => S.heroes[i]).map(i => L('h', i, heroName(S.heroes[i]))).join(', ')}</span>` : ''}
       <span class="k">한 일</span><span>습격 ${x.raids}번 · 마법을 가르친 일 ${x.taught}번 · 보물을 준 일 ${x.gifts}번 · 사람 모습으로 마을을 찾은 일 ${x.disguises}번</span>
       ${x.killer ? `<span class="k">쓰러뜨린 이</span><span>${x.killer.t === 'h' ? L('h', x.killer.id, heroName(S.heroes[x.killer.id])) : x.killer.t === 'n' ? L('n', x.killer.id, natName(S.nations[x.killer.id])) : L('i', x.killer.id, S.imms[x.killer.id].name)}</span>` : ''}</div>
