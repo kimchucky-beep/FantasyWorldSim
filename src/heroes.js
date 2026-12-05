@@ -227,7 +227,7 @@ function sealResolve(h, q, rng) {
   if (!im || ['sealed', 'slain'].includes(im.state)) { log('hero', 1, `${J(R.h(h), '이')} 이르렀을 때 ${J(R.i(im), '은')} 이미 그곳에 없었다.`, { x: h.x, y: h.y }); return; }
   const dl = q.dl != null ? S.heroes[q.dl] : null;
   const ward = h.spells.filter(id => S.spells[id].effect === 'ward').length;
-  let p = (tactic(h, 'i') ? 0.06 : 0) + 0.04 + (h.stats.mag + h.stats.wis) * 0.012 + ward * 0.1 + (h.legend ? 0.22 : 0) + partyPower(h, 'lift') + heroItemDuel(h) * 0.01 + (im.state === 'fallen' ? 0.12 : 0) + (im.tier === 1 ? 0.06 : 0) - (im.wounds ? 0 : 0.03);
+  let p = (tactic(h, 'i') || tactic(h, 'h') ? 0.06 : 0) + 0.04 + (h.stats.mag + h.stats.wis) * 0.012 + ward * 0.1 + (h.legend ? 0.22 : 0) + partyPower(h, 'lift') + heroItemDuel(h) * 0.01 + (im.state === 'fallen' ? 0.12 : 0) + (im.tier === 1 ? 0.06 : 0) - (im.wounds ? 0 : 0.03);
   if (servantAid(h, rng, 'lift')) p += 0.2;
   if (rng.chance(clamp(p, 0.02, 0.6))) {
     const first = !S.firsts.mortalSeal; S.firsts.mortalSeal = S.firsts.mortalSeal || S.year;
@@ -566,7 +566,7 @@ function goHome(h) {
 
 function resolve(h, u, rng) {
   const before = G.S.chron.length;
-  const q = u.quest, key = q.kind === 'dragon' && q.mode === 'slay' ? { t: 'd', id: q.dragon } : q.kind === 'horde' ? { t: 'w', id: q.horde } : q.kind === 'lift' ? { t: 'c', id: q.curse } : q.kind === 'seal' ? { t: 'i', id: q.imm } : null;
+  const q = u.quest, key = q.kind === 'dragon' && q.mode === 'slay' ? { t: 'd', id: q.dragon } : q.kind === 'horde' ? { t: 'w', id: q.horde } : q.kind === 'lift' ? { t: 'c', id: q.curse } : q.kind === 'seal' ? (q.dl != null ? { t: 'h', id: q.dl } : { t: 'i', id: q.imm }) : null;
   const c = key && confrontOf(h, key.t, key.id), losses = c && key.t === 'w' ? G.S.hordes[key.id]?.losses : 0;
   if (c) c.phase = 'fell';   // 이 길에서 쓰러지면 맞서다 쓰러진 것으로 기록된다
   try { resolveQuest(h, u, rng); } finally { chainOath(h, before); }

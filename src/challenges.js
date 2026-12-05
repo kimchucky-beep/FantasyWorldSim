@@ -17,7 +17,7 @@ function record(h, g, d, phase, words, imp = 1) {
 // ── 맞서는 도전 (§40): 장애·수단·위험·대가. 괴수·드래곤·무리·저주·불멸자가 대상이다 ──
 const warSpells = h => h.spells.filter(id => G.S.spells[id].effect === 'war').length;
 const wound = h => { h.stats.str = Math.max(1, h.stats.str - 1); h.scars = (h.scars || 0) + 1; h.fame = Math.max(3, h.fame - 0.3); };
-const nameOf = (t, id) => { const S = G.S; return t === 'b' ? R.b(S.beasts[id]) : t === 'd' ? R.d(S.dragons[id]) : t === 'w' ? R.w(S.hordes[id]) : t === 'c' ? R.c(S.curses[id]) : t === 'i' ? R.i(S.imms[id]) : ''; };
+const nameOf = (t, id) => { const S = G.S; return t === 'b' ? R.b(S.beasts[id]) : t === 'd' ? R.d(S.dragons[id]) : t === 'w' ? R.w(S.hordes[id]) : t === 'c' ? R.c(S.curses[id]) : t === 'i' ? R.i(S.imms[id]) : t === 'h' ? R.h(S.heroes[id]) : ''; };
 export function confrontOf(h, t, id) { const g = h.goal, d = g?.decision; return g?.confront && d?.kind === 'confront' && d.t === t && d.id === id && d.phase === 'execute' ? d : null; }
 export const confrontCause = h => h.goal?.decision?.last;
 export function confrontFall(h) { const d = h.goal.decision; d.phase = 'fell'; h.fame = Math.max(h.fame, 3); if (!h.epithet) h.epithet = '끝까지 맞선 자'; }
@@ -65,8 +65,10 @@ function threatCase(h, g) {
     const p0 = 0.12 + h.stats.mag * 0.03 + h.stats.wis * 0.02 + (h.destiny?.curse === c.id ? 0.5 : 0), pe = aid * 0.08 + (G.hooks.partyPower ? G.hooks.partyPower(h, 'lift') : 0);
     edge0 = (p0 - 0.35) * 20; edge = (p0 + pe - 0.35) * 20;
     if (aid > 0) means.push('치유와 수호의 말'); if (party > 0) means.push('길벗');
-  } else if (t === 'i') {
-    const im = S.imms[id]; if (!im || ['sealed', 'slain'].includes(im.state)) return null;
+  } else if (t === 'i' || t === 'h') {
+    // 왕좌를 쥔 타락한 불멸자(영웅의 몸)를 봉인하는 맹세도 같은 불멸자의 힘을 가늠한다
+    const dl = t === 'h' ? S.heroes[id] : null, im = t === 'h' ? (dl?.alive && dl.darkLord != null ? S.imms[dl.darkLord] : null) : S.imms[id];
+    if (!im || ['sealed', 'slain'].includes(im.state)) return null;
     const p0 = 0.04 + (h.stats.mag + h.stats.wis) * 0.012 + (h.legend ? 0.22 : 0) + (im.state === 'fallen' ? 0.12 : 0) + (im.tier === 1 ? 0.06 : 0) - (im.wounds ? 0 : 0.03);
     const pe = ward * 0.1 + item * 0.01 + (G.hooks.partyPower ? G.hooks.partyPower(h, 'lift') : 0);
     edge0 = (p0 - 0.3) * 20; edge = (p0 + pe - 0.3) * 20;

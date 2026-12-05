@@ -382,7 +382,7 @@ export function goalAim(h, rng) {
   if (!isOpen(g)) return null;
   if (g.confront) {
     const { t, id } = g.confront;
-    if (targetLive({ t, id })) return { b: { q: 'hunt', target: id }, d: { q: 'dragonslay', target: id }, w: { q: 'horde', target: id }, c: { q: 'liftcurse', target: id }, i: { q: 'seal', target: 'i:' + id } }[t];
+    if (targetLive({ t, id })) return { b: { q: 'hunt', target: id }, d: { q: 'dragonslay', target: id }, w: { q: 'horde', target: id }, c: { q: 'liftcurse', target: id }, i: { q: 'seal', target: 'i:' + id }, h: { q: 'seal', target: 'h:' + id } }[t];
     g.confront = null;
   }
   const prep = () => rng.chance(0.5) ? { q: 'learn' } : { q: 'treasure' };
