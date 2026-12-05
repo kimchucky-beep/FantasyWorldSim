@@ -173,13 +173,15 @@ def call_ollama(c, model, system, prompt):
     d = http_json(c['ollamaUrl'].rstrip('/') + '/api/chat', {'model': model, 'stream': False, 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': prompt}]}, {}, timeout=600)
     return d.get('message', {}).get('content', '')
 
-def run_cli(cmd, text, timeout, out_file=None):
+def run_cli(cmd, text, timeout, out_file=None, strict=False):
     with tempfile.TemporaryDirectory() as tmp:  # 이 폴더의 파일을 건드리지 않게 빈 폴더에서 부른다
         r = subprocess.run(cmd, input=text.encode('utf-8'), cwd=tmp, capture_output=True, timeout=timeout, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         out = ''
         if out_file and os.path.exists(out_file):
             with open(out_file, encoding='utf-8', errors='replace') as f: out = f.read()
         if not out: out = r.stdout.decode('utf-8', 'replace')
+        if r.returncode != 0 and strict and out.strip():  # Claude Code는 오류(로그인 만료 등)를 표준출력에 적고 0이 아닌 코드로 끝난다 — 글로 착각하지 않는다
+            raise RuntimeError(out.strip().splitlines()[0][:300] + ' (터미널에서 claude 를 열어 /login 으로 다시 로그인하세요)' if 'authenticate' in out or 'OAuth' in out or 'login' in out.lower() else out.strip().splitlines()[0][:300])
         if r.returncode != 0 and not out.strip():
             err = r.stderr.decode('utf-8', 'replace').strip().splitlines()
             raise RuntimeError((err[-1] if err else f'종료 코드 {r.returncode}')[:300])
