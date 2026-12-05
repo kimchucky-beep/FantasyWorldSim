@@ -265,6 +265,8 @@ function tick(now) {
 }
 
 function begin() {
+  // 다른 세계를 열 때 이전 세계의 영웅·부대 추적과 지도 선택을 남기지 않는다(번호가 새 세계에서 엉뚱한 것을 가리켜 멈출 수 있다)
+  G.runUntil = null; map.trackUnit = null; map.sel = null;
   ensureEmblems();
   storyReset();
   $('startDlg').hidden = true;

@@ -4,6 +4,7 @@ import { G } from '../src/state.js';
 import { newWorld, step } from '../src/sim.js';
 import { makeHero, heroDies, heroLearn } from '../src/heroes.js';
 import { chainOath } from '../src/goals.js';
+import { onHeroEnd } from '../src/sagas.js';
 import { log, R, plain } from '../src/chron.js';
 
 newWorld('sagabody');
@@ -36,3 +37,14 @@ assert.ok(text.includes('닿기 전에 눈을 감았다'), '귀환 전 죽음이
 assert.ok(text.includes('병든 어머니를 살리겠다고'), '맹세가 본문에서 빠졌다');
 assert.ok(!/치유의 돌[^.]*피 묻은 칼/.test(text) && !text.includes('피 묻은 칼을 내리며'), '보물을 얻은 일에 전투 장면이 붙었다');
 console.log('saga body keeps the oath, and treasure is not a battle');
+
+// 3) 책을 쓰는 일은 세계의 난수를 건드리지 않는다
+{
+  const g = makeHero(n); g.born = S.year - g.adult - 40; g.fame = 20; g.challengeCount = 2;
+  for (let i = 0; i < 5; i++) log('hero', 2, R.h(g) + '는 ' + i + '번째 싸움에서 이겼다. 그리고 쓰러뜨렸다.');
+  const before = G.rng.s, k = S.sagas.length;
+  onHeroEnd(g);
+  assert.ok(S.sagas.length > k, '서사가 쓰이지 않았다');
+  assert.equal(G.rng.s, before, '책을 쓰자 세계의 난수가 움직였다');
+  console.log('saga writing leaves the world rng untouched');
+}

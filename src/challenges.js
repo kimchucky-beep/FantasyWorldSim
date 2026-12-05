@@ -167,10 +167,11 @@ export function challengesMonth() {
     if (!next || (d?.targetState === next.targetState && (d.option === next.option || next.option === 'weak'))) continue;
     const basis = g.entry;
     if (!S.chron[basis]?.refs.includes('h:' + h.id)) continue;
+    if (next.option === 'prepare' && (h.prepCount || 0) >= 2) continue;
     if (next.option === 'weak') {
       // 힘이 모자란 줄 아는 영웅의 선택: 맞서거나, 힘을 기르거나, 맹세를 접거나. 확정할 때만 난수를 쓴다
       const love = g.kind === 'love';
-      next.option = G.rng.wpick(['frontal', 'prepare', 'withdraw'], o => ({ frontal: Math.max(0.05, 0.25 + (h.stats.amb - 6) * 0.05) + (love ? 0.35 : 0), prepare: 1, withdraw: love ? 0.05 : 0.3 })[o]);
+      next.option = G.rng.wpick(['frontal', 'prepare', 'withdraw'], o => ({ frontal: Math.max(0.05, 0.25 + (h.stats.amb - 6) * 0.05) + (love ? 0.35 : 0), prepare: (h.prepCount || 0) >= 2 ? 0 : 1, withdraw: love ? 0.05 : 0.3 })[o]);   // 준비 한도에 닿았으면 처음부터 선택지에서 뺀다(뽑았다 지우면 추첨만 낭비된다)
     }
     if (next.option === 'appeal') g.appealed = next.targetState;
     const decision = g.decision = { ...next, at: [S.year,S.month], basis };

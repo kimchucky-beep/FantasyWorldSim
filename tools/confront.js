@@ -77,4 +77,13 @@ const hold = (fn) => { const w = G.rng.wpick; try { return fn(); } finally { del
   const d = h.goal.decision; assert.equal(d.kind, 'confront'); assert.equal(d.t, 'r'); assert.ok(d.risk.includes('쌓은 이름'));
   assert.ok(['frontal', 'means', 'withdraw'].includes(d.option));
 }
-console.log('confrontation: frontal, means, prepare, withdraw+heir, costs, throne passed');
+// 준비 한도(2번)에 닿은 영웅은 '준비'를 뽑았다 지우지 않고 처음부터 선택지에서 뺀다
+{
+  S.challengeStarts = { year: S.year, count: 0 }; for (const x of S.heroes) { x.goal = null; delete x.pendingChallenge; }
+  const { h } = hero(5, 0, 40); h.prepCount = 2;
+  const picked = []; const w = G.rng.wpick; G.rng.wpick = (list, f) => { if (list.includes('prepare')) picked.push(list.filter(o => f(o) > 0)); return w.call(G.rng, list, f); };
+  try { for (let i = 0; i < 3; i++) month(); } finally { G.rng.wpick = w; if (w === Object.getPrototypeOf(G.rng).wpick) delete G.rng.wpick; }
+  assert.ok(picked.length > 0, '결단을 뽑지 않았다'); assert.ok(picked.every(l => !l.includes('prepare')), '한도에 닿았는데 준비가 선택지에 남았다');
+  assert.equal(h.prepCount, 2);
+}
+console.log('confrontation: frontal, means, prepare, withdraw+heir, costs, throne, prepare-cap passed');

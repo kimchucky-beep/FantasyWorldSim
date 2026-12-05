@@ -94,8 +94,8 @@ export function generatePlanet(seed, edits = []) {
   computeHydro(P);
   buildRegions(P, rng);
   buildFeatures(P, rng);
-  for (const e of edits) applyEdit(P, e, true);
-  if (edits.length) { computeClimate(P); computeHydro(P); regionProps(P); }
+  // 진행 중에는 변경마다 기후와 물길을 다시 계산했다. 불러올 때도 같은 순서로 하나씩 재생해야 비옥도가 어긋나지 않는다(한꺼번에 적용하면 달라진다)
+  for (const e of edits) applyEdit(P, e);
   return P;
 }
 

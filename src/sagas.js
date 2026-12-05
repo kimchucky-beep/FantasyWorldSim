@@ -4,6 +4,7 @@ import { R, J, plain, natName, heroName, spName, placeOf, log, collapseRuns } fr
 import { GOV } from './data.js';
 import { josa } from './lang.js';
 import { portrait, sayAny, immSay, remembered } from './quotes.js';
+import { RNG, hashStr } from './rng.js';
 
 export const KINDS = { treasure: '보물의 내력', war: '전쟁사', hero: '영웅 서사시', empire: '흥망사', race: '떠난 이들의 노래', tragedy: '비가(悲歌)' };
 const S_ = () => G.S;
@@ -51,10 +52,13 @@ function weave(entries) {
   if (cur.length) paras.push(cur.join(' '));
   return paras;
 }
-const rand = a => a[Math.floor(G.rng.next() * a.length)];
+// 책의 문체에 쓰는 난수는 세계를 흐르게 하는 난수(G.rng)와 따로 둔다. 책마다 이름표로 정해져, 문체를 손봐도 이후의 역사가 달라지지 않는다
+let styleRng = new RNG(1);
+const styleFor = key => { styleRng = new RNG(hashStr(String(key) + ':' + (G.S?.seed ?? ''))); };
+const rand = a => a[Math.floor(styleRng.next() * a.length)];
 // 신화의 말씨: 따옴표(「」) 밖의 「했다」를 이따금 「하였다」로, 「그리고」를 「그리하여」로
 function archaize(t) {
-  return t.split(/(「[^」]*」)/).map(part => part.startsWith('「') ? part : part.replace(/했다([.,])/g, (m, p) => G.rng.next() < 0.45 ? '하였다' + p : m).replace(/(^|\. )그리고 /g, (m, a) => G.rng.next() < 0.5 ? a + '그리하여 ' : m)).join('');
+  return t.split(/(「[^」]*」)/).map(part => part.startsWith('「') ? part : part.replace(/했다([.,])/g, (m, p) => styleRng.next() < 0.45 ? '하였다' + p : m).replace(/(^|\. )그리고 /g, (m, a) => styleRng.next() < 0.5 ? a + '그리하여 ' : m)).join('');
 }
 const EPIGRAPH = {
   hero: w => rand([`들으라, ${w}의 두 해 아래 사는 이들아. 이제 한 사람의 노래를 부르리라.`, `불가에 앉으라. 오래된 이름 하나를 꺼내어 노래하리라.`]),
@@ -116,6 +120,7 @@ function withVoices(entries, focus, budget = 7) {
 
 // ── 영웅의 일생 ──
 export function onHeroEnd(h) {
+  styleFor('h:' + h.id);
   const S = S_();
   const great = h.challengeCount > 0 || h.fame >= 11 || (h.destiny && h.fame >= 6) || h.darkLord;
   if (!great) return;
@@ -148,6 +153,7 @@ export function warBattle(a, b, capital) {
 }
 function openWar(x, y) { const L = S_().warlog || []; for (let i = L.length - 1; i >= 0; i--) { const w = L[i]; if (w.end == null && ((w.a === x && w.b === y) || (w.a === y && w.b === x))) return w; } return null; }
 export function warEnded(a, b) {
+  styleFor('w:' + a.id + ':' + b.id + ':' + S_().year);
   const S = S_(); const w = openWar(a.id, b.id); if (!w) return;
   w.end = S.year;
   const A = S.nations[w.a], B = S.nations[w.b];
@@ -189,6 +195,7 @@ export function warEnded(a, b) {
 
 // ── 보물의 내력 ──
 export function onItemSaga(it) {
+  styleFor('q:' + it.id);
   const S = S_();
   const maker = it.maker.t === 'o' ? R.o() : it.maker.t === 'i' ? R.i(S.imms[it.maker.id]) : it.maker.t === 'd' ? R.d(S.dragons[it.maker.id]) : it.maker.t === 'b' ? R.b(S.beasts[it.maker.id]) : R.h(S.heroes[it.maker.id]);
   // 도입부는 기록으로 알 수 있는 것만 말한다. 누가 무엇을 했는지는 아래의 기록이 말한다
@@ -200,6 +207,7 @@ export function onItemSaga(it) {
 
 // ── 제국의 흥망 ──
 export function onNationFall(n) {
+  styleFor('n:' + n.id);
   const S = S_();
   if ((n.peak || n.towns.length) < 12 && GOV[n.gov].rank < 4) return;
   const founder = S.chron.find(e => e.refs.includes('n:' + n.id));
@@ -211,6 +219,7 @@ export function onNationFall(n) {
 
 // ── 종족의 떠남 ──
 export function onRaceGone(sp) {
+  styleFor('s:' + sp.id);
   const S = S_();
   const g = sp.gone;
   const intro = `${J(R.s(sp), '은')} ${yearText(sp.sapient)}에 처음 생각하고 말하기 시작했다. ${sp.form ? sp.form + '. ' : ''}${sp.ageless ? '그들은 늙지 않았다. ' : ''}이것은 그들이 세상에 머문 ${g.year - sp.sapient}년의 이야기다.`;
