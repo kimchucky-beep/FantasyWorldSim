@@ -22,7 +22,7 @@ const TOOLS = [
   { name: 'entity_get', description: '한 대상의 모든 기록: 성격·성향·관계·업적·소유물과 연대기에 남은 일들. ref 예: h:12 (영웅), i:3 (불멸자), n:5 (나라), d:1 (드래곤), w:7 (몬스터 무리), q:2 (보물).',
     inputSchema: { type: 'object', properties: { ref: { type: 'string' }, timeline: { type: 'number', description: '연대기 항목 최대 수 (기본 60)' } }, required: ['ref'] } },
   { name: 'chronicle', description: '연대기 읽기. 해는 「지성력 N년」의 N. ref를 주면 그 대상이 나온 기록만. importance 1~3 (3이 가장 큰 일). 기록마다 id가 있고, 까닭이 적힌 일에는 because가, 다른 일을 부른 일에는 ledTo가 있다. event_id에 그 id를 주면 그 일의 까닭과 이어진 일을 펼쳐 준다(전쟁이 무엇에서 시작되어 무엇을 바꿨는가).',
-    inputSchema: { type: 'object', properties: { event_id: { type: 'number', description: '기록의 id: 그 일의 까닭(causes)과 이어진 일(effects)을 돌려준다' }, from_year: { type: 'number' }, to_year: { type: 'number' }, ref: { type: 'string' }, min_importance: { type: 'number' }, category: { type: 'string', enum: ['nature', 'god', 'life', 'civ', 'war', 'magic', 'hero', 'myth', 'name'] }, limit: { type: 'number' } } } },
+    inputSchema: { type: 'object', properties: { as_nation: { type: 'number', description: '나라 id: 그 나라의 기록자가 적었을 연대기(모르는 일은 빠지고, 제 나라 일은 비튼다)로 본다' }, event_id: { type: 'number', description: '기록의 id: 그 일의 까닭(causes)과 이어진 일(effects)을 돌려준다' }, from_year: { type: 'number' }, to_year: { type: 'number' }, ref: { type: 'string' }, min_importance: { type: 'number' }, category: { type: 'string', enum: ['nature', 'god', 'life', 'civ', 'war', 'magic', 'hero', 'myth', 'name'] }, limit: { type: 'number' } } } },
   { name: 'story_material', description: '이야기 재료: 한 대상(영웅·불멸자·나라·보물·괴수·몬스터 무리·종족)의 일생을 처음·가운데·끝으로 나누고, 함께 나온 인물들, 운명의 고비, 주제, 각색 지침을 엮어 준다. 신화풍 각색을 쓰기 전에 부른다.',
     inputSchema: { type: 'object', properties: { ref: { type: 'string' }, cast_size: { type: 'number' } }, required: ['ref'] } },
   { name: 'saga_get', description: '시뮬레이터가 스스로 엮은 이야기책 한 편의 본문 (entity_list kind=saga로 번호를 찾는다).', inputSchema: { type: 'object', properties: { id: { type: 'number' } }, required: ['id'] } },
@@ -96,7 +96,7 @@ function call(name, a = {}) {
     case 'world_search': return W.search(a.query || '');
     case 'entity_list': return W.list(a.kind, { alive: !!a.alive_only, limit: a.limit || 50, query: a.query || '' });
     case 'entity_get': return W.get(a.ref, { timeline: a.timeline ?? 60 });
-    case 'chronicle': return W.chronicle({ from: a.from_year, to: a.to_year, ref: a.ref, minImportance: a.min_importance ?? 2, category: a.category, limit: a.limit || 80, eventId: a.event_id });
+    case 'chronicle': return W.chronicle({ from: a.from_year, to: a.to_year, ref: a.ref, minImportance: a.min_importance ?? 2, category: a.category, limit: a.limit || 80, eventId: a.event_id, as: a.as_nation });
     case 'story_material': return W.storyMaterial(a.ref, { castSize: a.cast_size || 12 });
     case 'saga_get': return W.saga(a.id);
     case 'retelling_save': return { saved: W.saveRetelling(a), note: '브라우저 이야기책 탭의 「AI가 각색한 이야기」에서 읽을 수 있습니다.' };

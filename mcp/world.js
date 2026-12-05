@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { G, yearText } from '../src/state.js';
 import { newWorld, loadWorld, step } from '../src/sim.js';
+import { scribeLine, KINDS as SCRIBE_KINDS } from '../src/scribe.js';
 import { plain, spName, natName, heroName, placeOf, featLabel, collapseRuns, causesOf, effectsOf } from '../src/chron.js';
 import { DOMAIN, GOV, ROLES, EFFECTS, TECH, techTier, eraName } from '../src/data.js';
 import { BOND } from '../src/gods.js';
@@ -280,13 +281,20 @@ export function get(ref, { timeline = 60 } = {}) {
 }
 const strip = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && !(Array.isArray(v) && !v.length)));
 
-export function chronicle({ from, to, ref, minImportance = 2, category, limit = 80, eventId } = {}) {
+export function chronicle({ from, to, ref, minImportance = 2, category, limit = 80, eventId, as } = {}) {
   if (eventId != null) return chain(eventId);
   const S = G.S, a = from != null ? toSimYear(from) : -Infinity, b = to != null ? toSimYear(to) : Infinity;
   const keep = k => { const e = S.chron[k]; return e.y >= a && e.y <= b && e.imp >= minImportance && (!category || e.cat === category); };
   let sel;
   if (ref) sel = (G.idx[ref] || []).filter(keep);
   else { sel = []; for (let k = 0; k < S.chron.length; k++) if (keep(k)) sel.push(k); }
+  if (as != null) {
+    const n = S.nations[as]; if (!n) return { error: `나라 ${as}가 없습니다` };
+    // 그 나라의 기록자가 적었을 글: 모르는 일·잊힌 일은 빠지고, 제 나라 일은 비틀린다. truth는 사실(창조주의 기록)
+    const ev = [];
+    for (const k of sel) { const l = scribeLine(k, as); if (l.text == null && !l.hidden) continue; ev.push({ ...evOutK(S.chron[k], k), written: l.text == null ? null : plain(l.text), how: SCRIBE_KINDS[l.kind] }); }
+    return { as: natName(n), note: '기록자는 전부를 보지 못한다. written이 그 나라 기록자가 적은 글(null은 적지 않음), text가 사실이다. how가 「있는 그대로」가 아니면 사실과 다르다.', total: ev.length, events: ev.slice(-limit) };
+  }
   return { total: sel.length, events: sel.slice(-limit).map(k => evOutK(S.chron[k], k)) };
 }
 
