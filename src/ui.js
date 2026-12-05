@@ -68,6 +68,8 @@ export const linkify = text => esc(text).replace(/\{\{(\w):([\w]+)\|([^}]*)\}\}(
   const pj = p ? (shown !== name ? josa(shown.replace(/&[a-z]+;/g, ''), BASEJ[p]) : p) : '';
   return `<a class="ref" data-ref="${t}:${id}">${shown}</a>${pj}`;
 });
+// 보물의 등급을 별 개수로: 허름한 ★ … 전설의 ★★★★★★
+const gradeStars = it => '★'.repeat((it.power ?? 3) + 1);
 const L = (t, id, name) => `<a class="ref" data-ref="${t}:${id}">${esc(name)}</a>`;
 const yr = y => yearText(y);
 const n0 = v => Math.round(v).toLocaleString('ko-KR');
@@ -456,7 +458,7 @@ export function renderCodex() {
         `<h3 class="muted">예언</h3>` + S.props.map(p => row('p:' + p.id, esc(plainShort(p.text)), p.fulfilled != null ? '이루어짐' : p.failed != null ? '빗나감' : '기다리는 중', p.failed != null)).join('');
       break;
     case 'treasure':
-      h = `<p class="muted">세상에 남은 보물 ${(S.items || []).filter(it => it.destroyed == null).length}개 · 사라진 보물 ${(S.items || []).filter(it => it.destroyed != null).length}개. 지도의 「보물」 레이어에서 자리를 볼 수 있습니다.</p>` + (S.items || []).slice().sort((a, b) => (a.destroyed != null) - (b.destroyed != null) || b.power - a.power).map(it => row('q:' + it.id, `${esc(it.name)} <span class="muted">${esc(it.native)}</span>`, it.destroyed != null ? '세상에 없음' : it.holder.t === 'lost' ? '잃어버림' : it.holder.t === 'site' ? '성소에 잠듦' : it.holder.t === 'n' ? esc(natName(S.nations[it.holder.id])) : esc(heroName(S.heroes[it.holder.id])), it.destroyed != null)).join('') || '<p class="muted">아직 보물이 없습니다.</p>';
+      h = `<p class="muted">세상에 남은 보물 ${(S.items || []).filter(it => it.destroyed == null).length}개 · 사라진 보물 ${(S.items || []).filter(it => it.destroyed != null).length}개. 지도의 「보물」 레이어에서 자리를 볼 수 있습니다.</p>` + (S.items || []).slice().sort((a, b) => (a.destroyed != null) - (b.destroyed != null) || b.power - a.power).map(it => row('q:' + it.id, `${esc(it.name)} <span class="muted">${esc(it.native)}</span> <span class="stars" title="${esc(gradeOf(it))}" style="color:#e6c15a">${gradeStars(it)}</span>`, it.destroyed != null ? '세상에 없음' : it.holder.t === 'lost' ? '잃어버림' : it.holder.t === 'site' ? '성소에 잠듦' : it.holder.t === 'n' ? esc(natName(S.nations[it.holder.id])) : esc(heroName(S.heroes[it.holder.id])), it.destroyed != null)).join('') || '<p class="muted">아직 보물이 없습니다.</p>';
       break;
     case 'ages': {
       const A = (S.ages || []).slice().reverse();
@@ -661,7 +663,7 @@ export function inspect(ref, center) {
       const it = S.items[id], k = kindOf(it);
       const holder = it.destroyed != null ? '세상에 없다' : it.holder.t === 'n' ? L('n', it.holder.id, natName(S.nations[it.holder.id])) + '의 보물고' : it.holder.t === 'h' ? L('h', it.holder.id, heroName(S.heroes[it.holder.id])) + '의 손' : it.holder.t === 'site' ? L('x', it.holder.id, S.sites[it.holder.id].name) + '에 잠들어 있다' : linkPlace(it.holder.region) + ' 어딘가에 묻혀 있다';
       const maker = it.maker.t === 'o' ? L('o', 0, S.creator.name) : it.maker.t === 'i' ? L('i', it.maker.id, S.imms[it.maker.id].name) : it.maker.t === 'd' ? L('d', it.maker.id, S.dragons[it.maker.id].name) : it.maker.t === 'b' ? L('b', it.maker.id, S.beasts[it.maker.id].name) : L('h', it.maker.id, heroName(S.heroes[it.maker.id]));
-      h = `<h2>${esc(it.name)}</h2><div class="sub">${esc(it.native)} · ${esc(it.kind)} · ${gradeOf(it)} 보물 ${'◆'.repeat(it.power)}${baneOf(it) ? ' · <span style="color:#e07a6a">대가가 따르는 보물</span>' : ''}</div><p>${esc(boonSay(it))}.</p>${baneOf(it) ? `<p style="color:#e0a090">그러나 ${esc(baneOf(it).say)}.</p>` : ''}
+      h = `<h2>${esc(it.name)}</h2><div class="sub">${esc(it.native)} · ${esc(it.kind)} · ${gradeOf(it)} 보물 <span style="color:#e6c15a">${gradeStars(it)}</span>${baneOf(it) ? ' · <span style="color:#e07a6a">대가가 따르는 보물</span>' : ''}</div><p>${esc(boonSay(it))}.</p>${baneOf(it) ? `<p style="color:#e0a090">그러나 ${esc(baneOf(it).say)}.</p>` : ''}
       <div class="kv"><span class="k">${({ relic: '쓰던 이', part: '몸의 주인', heirloom: '물려받은 이' })[it.origin?.kind] || '만든 이'}</span><span>${maker} · ${yr(it.year)}</span><span class="k">지금</span><span>${holder}</span><span class="k">거친 손</span><span>${it.moves}번</span>
       ${S.curses.filter(c => c.target.t === 'item' && c.target.id === it.id).map(c => `<span class="k">${c.kind === 'bless' ? '축복' : '저주'}</span><span>${L('c', c.id, c.name)}${c.active ? '' : ' (사라짐)'}</span>`).join('')}</div>`;
       const ref = holderLocUI(it); if (ref) at = ref;
