@@ -233,10 +233,14 @@ function inheritOath(h, g, honored = false) {
   const ok = x => x && x.alive && x !== h && x.unit == null && !isOpen(x.goal) && x.darkLord == null && G.S.year - x.born >= x.adult;
   const kin = [...(h.party || []).map(i => S.heroes[i]), S.heroes[h.companionOf], ...S.heroes.filter(x => x.alive && x.nation === h.nation && x.family === h.family && x.sp === h.sp)].filter(ok);
   // 접은 맹세는 곁의 핏줄이 없으면 같은 나라에서 뜻을 전해 들은 이름난 이가 잇는다
-  const heir = kin[0] ?? (honored ? S.heroes.filter(x => ok(x) && x.nation === h.nation && x.role !== 'ruler').sort((a, b) => b.fame - a.fame || a.id - b.id)[0] : null); if (!heir) return;
+  // 같은 나라에 잇을 이가 없으면, 우호적인 이웃 나라의 같은 겨레가 소문을 듣고 잇는다(바깥의 적을 겨눈 맹세만)
+  const kinOf = honored ? S.heroes.filter(x => ok(x) && x.nation === h.nation && x.role !== 'ruler').sort((a, b) => b.fame - a.fame || a.id - b.id)[0] : null;
+  const far = () => S.heroes.filter(x => ok(x) && x.nation !== h.nation && x.sp === h.sp && x.role !== 'ruler' && (S.nations[x.nation]?.rel?.[h.nation] ?? 0) >= 0).sort((a, b) => b.fame - a.fame || a.id - b.id)[0];
+  const heir = kin[0] ?? kinOf ?? (honored && ['nation', 'revenge', 'world', 'seal'].includes(g.kind) ? far() : null); if (!heir) return;
+  const abroad = heir.nation !== h.nation;
   heir.goal = { ...g, decision: undefined, confront: undefined, tail: undefined, since: S.year, state: 'open', end: null, until: S.year + Math.max(30, (g.until ?? g.since + 60) - g.since), inherited: h.id, entry: undefined };
   const at = G.S.chron.length;
-  log('hero', 2, `${J(R.h(heir), '은')} ${g.state === 'abandoned' ? '맹세를 접은' : '쓰러진'} ${J(R.h(h), '의')} 맹세를 이어받았다. ${goalLine(g)} 뜻은 이제 그의 것이었다.`.replace('의의', '의'), { x: heir.x, y: heir.y }, g.entry ?? null);
+  log('hero', 2, `${J(R.h(heir), '은')} ${abroad ? `${R.n(S.nations[h.nation])}에서 ` : ''}${g.state === 'abandoned' ? '맹세를 접은' : '쓰러진'} ${J(R.h(h), '의')} 맹세를 ${abroad ? '전해 듣고 ' : ''}이어받았다. ${goalLine(g)} 뜻은 이제 그의 것이었다.`.replace('의의', '의'), { x: heir.x, y: heir.y }, g.entry ?? null);
   S.chron[at].oath = { hero: heir.id, root: S.chron[g.entry]?.oath?.root ?? at };
   heir.goal.entry = at;
 }
