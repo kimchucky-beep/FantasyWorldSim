@@ -83,6 +83,7 @@ function swear(h, g, rng, why) {
   h.goal = g;
   const big = h.legend || h.fame >= 6 || g.kind === 'world' || g.kind === 'seal';
   log('hero', big ? 2 : 1, why, { x: h.x, y: h.y }, oathCause(h, g));
+  G.S.chron.at(-1).oath = { hero: h.id, root: g.storyRoot ?? G.S.chron.length - 1 };
   g.entry = G.S.chron.length - 1; // 맹세를 적은 기록. 맹세가 끝나면 그 결말이 이 기록을 까닭으로 삼는다
 }
 // 맹세를 부른 일: 그 맹세가 겨누는 것(괴수·몬스터·원수)이 이 영웅이나 그의 나라와 함께 나온 가장 최근의 기록
@@ -153,7 +154,7 @@ const nmPlain = (t, id) => objOf(t, id)?.name || '';
 function setRevenge(h, gr, rng) {
   const S = G.S, v = S.heroes[gr.victim];
   h.grudge = null;
-  swear(h, { kind: 'revenge', t: gr.t, id: gr.id, who: v ? v.name : gr.who, victim: gr.victim, since: S.year, state: 'open' }, rng,
+  swear(h, { kind: 'revenge', storyRoot: gr.storyRoot, t: gr.t, id: gr.id, who: v ? v.name : gr.who, victim: gr.victim, since: S.year, state: 'open' }, rng,
     gr.line || `${J(R.h(h), '은')} ${v ? R.h(v) : gr.who}의 무덤 앞에서 ${nm(gr.t, gr.id)}에게 반드시 원한을 갚겠다고 맹세했다.`);
 }
 
@@ -174,7 +175,7 @@ export function onSlain(v) {
 export function onGoalDeath(h) {
   const g = h.goal; if (!isOpen(g)) return;
   g.state = 'failed'; g.end = G.S.year;
-  if (h.fame >= 4 || h.legend) log('hero', 1, `${J(R.h(h), '은')} ${goalLine(g)} 맹세를 이루지 못한 채 눈을 감았다.`, { x: h.x, y: h.y }, g.entry ?? null);
+  if (h.fame >= 4 || h.legend) recordOutcome(g, log('hero', 1, `${J(R.h(h), '은')} ${goalLine(g)} 맹세를 이루지 못한 채 눈을 감았다.`, { x: h.x, y: h.y }, g.entry ?? null));
   inheritOath(h, g);
 }
 
@@ -190,6 +191,7 @@ function inheritOath(h, g) {
   heir.goal = { ...g, since: S.year, state: 'open', end: null, until: S.year + Math.max(30, (g.until ?? g.since + 60) - g.since), inherited: h.id, entry: undefined };
   const at = G.S.chron.length;
   log('hero', 2, `${J(R.h(heir), '은')} 쓰러진 ${J(R.h(h), '의')} 맹세를 이어받았다. ${goalLine(g)} 뜻은 이제 그의 것이었다.`.replace('의의', '의'), { x: heir.x, y: heir.y }, g.entry ?? null);
+  S.chron[at].oath = { hero: heir.id, root: S.chron[g.entry]?.oath?.root ?? at };
   heir.goal.entry = at;
 }
 
@@ -225,11 +227,16 @@ const cureSpells = h => h.spells.filter(id => { const e = G.S.spells[id]?.effect
 const cureItems = h => heldBy('h', h.id).filter(it => boonOf(it)?.eff === 'life').map(it => it.id);
 const visitedImms = h => G.S.imms.filter(i => i.visitors.includes(h.id));
 
+function recordOutcome(goal, event) {
+  const oath = G.S.chron[goal.entry]?.oath;
+  if (event && oath) event.oath = { ...oath };
+}
+
 function close(h, state, imp, text) {
   const g = h.goal; g.state = state; g.end = G.S.year;
   (h.pastGoals ||= []).push({ kind: g.kind, state, since: g.since, end: g.end, line: goalLine(g) });
   if (state === 'done') { h.fame += g.kind === 'world' || g.kind === 'seal' ? 4 : 2; }
-  if (text) log('hero', imp, text, { x: h.x, y: h.y }, g.entry);
+  if (text) recordOutcome(g, log('hero', imp, text, { x: h.x, y: h.y }, g.entry));
   if (h.returned != null) G.hooks.afterReturnedGoal && G.hooks.afterReturnedGoal(h, state, G.rng);
 }
 
@@ -250,7 +257,7 @@ function checkGoal(h, rng) {
         : close(h, 'lost', 1 + big, `${J(T, '이')} 쓰러지자 ${g.rel} ${J(g.who, '도')} 풀려나 ${H}의 곁으로 돌아왔다. 다만 그를 구한 손은 ${H}의 손이 아니었다.`);
       if (S.year >= g.until) {
         close(h, 'failed', 1 + big, `${J(H, '은')} 끝내 닿지 못했다. ${g.rel} ${J(g.who, '은')} ${T}의 소굴에서 숨을 거두었다.`);
-        h.grudge = { t: g.t, id: g.id, victim: null, who: g.who };
+        h.grudge = { t: g.t, id: g.id, victim: null, who: g.who, storyRoot: S.chron[g.entry]?.oath?.root };
         return setRevenge(h, h.grudge, rng);
       }
       return;

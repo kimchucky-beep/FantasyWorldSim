@@ -202,10 +202,31 @@ export function onRaceGone(sp) {
 }
 
 // ── 이야기 한 편을 HTML 책으로 ──
+export function indexOathStories(chron) {
+  const byHero = new Map(), byRoot = new Map();
+  for (const event of chron) {
+    if (!event.oath) continue;
+    const { hero, root } = event.oath;
+    if (!byRoot.has(root)) byRoot.set(root, []);
+    byRoot.get(root).push(event);
+    if (!byHero.has(hero)) byHero.set(hero, new Set());
+    byHero.get(hero).add(root);
+  }
+  return saga => {
+    if (!['hero', 'tragedy'].includes(saga.kind)) return [];
+    const hero = Number(saga.refs?.[0]?.match(/^h:(\d+)$/)?.[1]);
+    return Array.from(byHero.get(hero) || [], root => byRoot.get(root))
+      .filter(events => events.length > 1)
+      .map(events => events.map(e => yearText(e.y) + ' · ' + e.text));
+  };
+}
+
 export function sagaHTML(list) {
   const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const S = S_();
-  const body = list.map(s => `<article><h2>${esc(s.title)}</h2><p class="sub">${esc(s.subtitle)}</p>${s.paras.map((p, i) => `<p${i === 0 && s.epigraph ? ' class="epigraph"' : ''}>${esc(plain(p))}</p>`).join('')}</article>`).join('<hr>');
+  const stories = indexOathStories(S.chron);
+  const appendix = s => stories(s).map(lines => '<h3>맹세의 발자취</h3>' + lines.map(line => '<p>' + esc(plain(line)) + '</p>').join('')).join('');
+  const body = list.map(s => `<article><h2>${esc(s.title)}</h2><p class="sub">${esc(s.subtitle)}</p>${s.paras.map((p, i) => `<p${i === 0 && s.epigraph ? ' class="epigraph"' : ''}>${esc(plain(p))}</p>`).join('')}${appendix(s)}</article>`).join('<hr>');
   const world = S.worldName ? S.worldName.name : '이름 없는 행성';
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(world)}의 이야기책</title>
 <style>body{margin:0;background:#f4efe3;color:#2b2418;font-family:'Noto Serif KR',serif;line-height:1.9}main{max-width:720px;margin:0 auto;padding:40px 20px}h1{text-align:center;font-size:28px}h2{font-size:23px;margin:40px 0 4px}.sub{color:#8a7a60;margin-top:0}p{font-size:17px;text-indent:1em}p.epigraph{font-style:italic;text-align:center;text-indent:0;color:#7a6a50}hr{border:0;border-top:1px solid #d6c8a8;margin:48px 0}@media(prefers-color-scheme:dark){body{background:#1b1914;color:#e9e1cf}.sub{color:#a89a80}hr{border-color:#4a4232}}</style></head>

@@ -13,7 +13,7 @@ import { GOAL_NAMES, goalText } from './goals.js';
 import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE, DRAGON_ALIGN, dragonAlign, alignName, BONDS } from './dragons.js';
 import { phaseName, moonAngle } from './sky.js';
 import { WAYS } from './withdraw.js';
-import { KINDS, sagaHTML } from './sagas.js';
+import { KINDS, sagaHTML, indexOathStories } from './sagas.js';
 import { describeArch, likeOf, likePrefix } from './races.js';
 import { bestiaryCount } from './monsters.js';
 import { KINDS as HKINDS, hordeKind, rankOf, alignText } from './hordes.js';
@@ -268,6 +268,12 @@ export function openSaga(id) {
     ? mdBody(llm).replace(/<\/h2>/, () => `</h2><div class="sub">${esc(s.subtitle)} · ✒ 이야기꾼의 각색</div>${sw}`)
     : `<h2>『${esc(s.title)}』</h2><div class="sub">${esc(s.subtitle)}</div>${sw}` + s.paras.map((p, i) => `<p${i === 0 && s.epigraph ? ' class="epigraph"' : ''}>${linkify(p)}</p>`).join('');
   if (llm && !/^<h2>/.test(mdBody(llm)) && !showRaw) document.getElementById('readerBody').innerHTML = `<h2>『${esc(s.title)}』</h2><div class="sub">${esc(s.subtitle)} · ✒ 이야기꾼의 각색</div>${sw}` + mdBody(llm);
+  if (s.kind === 'hero' || s.kind === 'tragedy') {
+    const stories = indexOathStories(G.S.chron)(s);
+    const appendix = stories.map(lines => '<details><summary>맹세의 발자취</summary>' +
+      lines.map(line => '<p>' + linkify(line) + '</p>').join('') + '</details>').join('');
+    document.getElementById('readerBody').insertAdjacentHTML('beforeend', appendix);
+  }
   document.getElementById('reader').hidden = false;
   document.querySelector('#reader .book').scrollTop = 0;
   renderSagas();
