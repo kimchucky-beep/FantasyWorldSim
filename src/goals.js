@@ -408,3 +408,40 @@ export function goalAim(h, rng) {
 }
 
 export { killerOf };
+
+// ── 계시: 내려다보는 신이 영웅에게 새 뜻을 내린다(revelation.js가 부른다) ───────────────
+// 신의 동기마다 영웅이 좇을 법한 맹세의 순서. 이룰 수 있는 첫 번째가 선택된다.
+const REVEAL_KINDS = { battle: ['seal', 'world', 'nation'], judge: ['seal', 'world', 'nation'], survival: ['nation', 'world'], help: ['nation', 'world'], hope: ['nation', 'world'], love: ['nation', 'world'],
+  ambition: ['throne', 'world'], envy: ['throne', 'seal'], teach: ['world', 'nation'], law: ['world', 'nation'], ascetic: ['world', 'seal'], nature: ['world', 'nation'], pleasure: ['nation', 'world'] };
+// 영웅에게 계시를 받을 만한 처지인가(한창 도전을 치르는 이는 건드리지 않는다)
+export function canReveal(h) {
+  const g = h.goal;
+  return h.alive && h.nation != null && h.darkLord == null && h.unit == null && !h.away && !(isOpen(g) && (g.decision || g.confront));
+}
+// 계시로 세울 수 있는 맹세의 후보(난수 없음). 없으면 null
+function revealOptions(h, motive) {
+  const S = G.S, n = S.nations[h.nation]; if (!n || n.fallen != null) return null;
+  for (const k of REVEAL_KINDS[motive] || ['world', 'nation']) {
+    if (k === 'nation') { const t = nationThreats(n); if (t.length) return { k, t }; }
+    if (k === 'world') { const t = worldThreats(); if (t.length) return { k, t }; }
+    if (k === 'seal') { const t = immortalFoes(h); if (t.length) return { k, t }; }
+    if (k === 'throne' && h.role !== 'ruler' && h.stats.amb >= 5) return { k, t: null };
+  }
+  return null;
+}
+export const canRevealTo = (h, motive) => canReveal(h) && !!revealOptions(h, motive);
+function revealedGoal(h, motive, rng) {
+  const o = revealOptions(h, motive); if (!o) return null;
+  const since = G.S.year;
+  if (o.k === 'throne') return { kind: 'throne', n: h.nation, since, state: 'open' };
+  const x = rng.wpick(o.t, y => y.w);
+  return { kind: o.k, t: x.t, id: x.id, ...(o.k === 'nation' ? { n: h.nation } : {}), since, state: 'open' };
+}
+// 새 맹세가 정해지면 옛 맹세를 접고(이어받을 이가 있으면 잇는다) 새 맹세를 세운다. 계시를 적은 기록 번호를 까닭으로 삼는다. 못 세우면 false
+export function revealOath(h, motive, by, cause, rng) {
+  const g = revealedGoal(h, motive, rng); if (!g) return false;
+  g.revealed = by;
+  if (isOpen(h.goal)) abandonOath(h, `${J(R.h(h), '은')} ${goalLine(h.goal)} 맹세를 내려놓았다. 하늘에서 내려온 뜻이 그의 마음을 온통 사로잡았기 때문이다.`, cause);
+  swear(h, g, rng, `${J(R.h(h), '은')} 그 뜻에 매료되어 ${goalText(g)}고 맹세했다.`, cause);
+  return true;
+}

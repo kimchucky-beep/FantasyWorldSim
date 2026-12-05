@@ -3,6 +3,8 @@
 import { G } from './state.js';
 import { hashStr } from './rng.js';
 import { josa } from './lang.js';
+import { yearText } from './state.js';
+import { MOTIVES } from './gods.js';
 
 const pick = (f, salt, arr) => arr[hashStr(f.id + ':' + salt + ':' + (G.S?.seed || '')) % arr.length];
 const score = t => (t.mercy + t.honesty + t.tolerance + t.honor) / 4;
@@ -81,5 +83,5 @@ export function doctrine(f) {
 }
 export function doctrineText(f) {
   const d = doctrine(f);
-  return [`${d.nature}.`, d.myth, `계율: ${d.commandments.map(c => `「${c}」`).join(' ')}`, `금기: ${d.taboos.join(', ')}.`, `의식: ${d.rite}. 성스러운 때는 ${d.holy}.`, `죽은 뒤: ${d.afterlife}`, `${d.priests}. ${d.others}.`];
+  return [`${d.nature}.`, d.myth, `계율: ${d.commandments.map(c => `「${c}」`).join(' ')}`, `금기: ${d.taboos.join(', ')}.`, `의식: ${d.rite}. 성스러운 때는 ${d.holy}.`, `죽은 뒤: ${d.afterlife}`, `${d.priests}. ${d.others}.`, ...(f.revealed || []).slice(-3).map(r => `계시: ${yearText(r.y)}, ${r.by === 'o' ? '세상을 지은 이' : G.S.imms[+r.by.slice(2)].name}${josa(r.by === 'o' ? '세상을 지은 이' : G.S.imms[+r.by.slice(2)].name, '이')} ${MOTIVES[r.motive].name}의 뜻을 꿈으로 내려 가르침을 고쳤다.`)];
 }

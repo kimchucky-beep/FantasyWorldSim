@@ -13,6 +13,7 @@ import { mysticYear } from './mystic.js';
 import { withdrawYear, withdrawMonth } from './withdraw.js';
 import { treasureYear, makeItem, boonOf, heroItemDuel } from './treasure.js';
 import { servantsYear } from './servants.js';
+import { revelationYear } from './revelation.js';
 import { returnYear, afterReturnedGoal, slay as slayImm } from './return.js';
 import { monstersYear, monstersAncient } from './monsters.js';
 import { hordesYear, hordesAncient, heroAssault } from './hordes.js';
@@ -140,6 +141,7 @@ function yearly(rng) {
   godsYear(rng);
   servantsYear(rng);
   returnYear(rng);
+  revelationYear(rng);
   bondsYear(rng);
   monstersYear(rng);
   hordesYear(rng);
