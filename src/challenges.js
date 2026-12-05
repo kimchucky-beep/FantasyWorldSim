@@ -18,13 +18,15 @@ function available(h, g, chosen) {
     if (spell != null && n.fallen == null && h.home != null && S.towns[h.home]?.nation === n.id)
       return { option: 'study', targetState: spell };
   }
-  if (h.exiled && g.kind === 'throne') {
-    const relatives = chosen == null ? S.heroes : [S.heroes[chosen]];
-    const relative = relatives.find(x => x && x !== h && x.alive && x.family && x.family === h.family &&
-      x.nation === h.nation && S.year - x.born >= x.adult);
+  if (g.kind === 'throne' && h.role !== 'ruler') {
+    // 세계에 기록된 인연만 쓴다: 같은 가문, 길벗(동료·원정대). 망명 여부와 무관하게 왕좌를 노리는 이가 대상이다
+    const tied = new Set([h.companionOf, ...(h.party || []), ...S.heroes.filter(x => x.companionOf === h.id).map(x => x.id)].filter(i => i != null));
+    const ok = x => x && x !== h && x.alive && x.nation === h.nation && S.year - x.born >= x.adult && ((x.family && x.family === h.family) || tied.has(x.id));
+    const relative = chosen == null ? S.heroes.find(ok) : (ok(S.heroes[chosen]) ? S.heroes[chosen] : null);
     if (relative) return { option: 'appeal', targetState: relative.id };
   }
 }
+const tie = (h, x) => x.family && x.family === h.family ? '친족' : '동료';
 
 // 한 번에 한 건만 확정해 같은 해에도 다음 달의 다른 영웅에게 기회를 남긴다.
 export function challengesMonth() {
@@ -59,10 +61,10 @@ export function challengesMonth() {
       } else {
         const ally = S.heroes[d.targetState];
         if (S.nations[h.nation].ruler === ally.id && h.moral.honor >= 0.3) {
-          record(h,g,d,'withdraw', who + ' 왕좌에 있는 친족 ' + J(R.h(ally), '을') + ' 왕위 다툼에 끌어들이지 않기로 했다.');
+          record(h,g,d,'withdraw', who + ' 왕좌에 있는 ' + tie(h, ally) + ' ' + J(R.h(ally), '을') + ' 왕위 다툼에 끌어들이지 않기로 했다.');
           continue;
         }
-        record(h,g,d,'execute',who + ' ' + R.h(ally) + '에게' + ' 왕좌를 되찾도록 지지해 달라고 청했다.');
+        record(h,g,d,'execute',who + ' ' + R.h(ally) + '에게' + (h.exiled ? ' 왕좌를 되찾도록' : ' 왕좌에 오르도록') + ' 지지해 달라고 청했다.');
         const accepted = ally.moral.honor < 0 || ally.exiled === true;
         record(h,g,d,accepted ? 'done' : 'failed',J(R.h(ally),'은') + (accepted ? ' 왕위 요구를 지지했다.' : ' 왕위 다툼에 끼기를 거절했다.'));
       }
@@ -80,6 +82,6 @@ export function challengesMonth() {
     h.challengeCount = (h.challengeCount || 0) + 1;
     h.pendingChallenge = { entry:g.entry, decision };
     started = true;
-    record(h,g,decision,'decision',J(R.h(h),'은') + (next.option === 'study' ? ' 병자를 위해 남은 시간을 고향의 치유술에 쓰기로 했다.' : ' 망명 중에도 왕위를 주장하며 친족에게 뜻을 밝히기로 했다.'));
+    record(h,g,decision,'decision',J(R.h(h),'은') + (next.option === 'study' ? ' 병자를 위해 남은 시간을 고향의 치유술에 쓰기로 했다.' : (h.exiled ? ' 망명 중에도 왕위를 주장하며 ' : ' 왕좌를 노리며 ') + tie(h, S.heroes[next.targetState]) + '에게 뜻을 밝히기로 했다.'));
   }
 }
