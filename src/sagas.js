@@ -8,15 +8,32 @@ import { portrait, sayAny, immSay, remembered } from './quotes.js';
 export const KINDS = { treasure: '보물의 내력', war: '전쟁사', hero: '영웅 서사시', empire: '흥망사', race: '떠난 이들의 노래', tragedy: '비가(悲歌)' };
 const S_ = () => G.S;
 
-function entriesFor(refs, from, to, minImp, cats, limit = 45) {
+// pin: 줄이더라도 반드시 남길 기록 번호들(그 책을 쓰게 만든 성취와 결말). 처음과 끝 기록도 늘 남긴다
+function entriesFor(refs, from, to, minImp, cats, limit = 45, pin = null) {
   const S = S_(), set = new Set();
   for (const r of refs) for (const k of (G.idx[r] || [])) set.add(k);
   let ks = [...set].filter(k => { const e = S.chron[k]; return e.y >= from && e.y <= to && e.imp >= minImp && (!cats || cats.includes(e.cat)); }).sort((a, b) => a - b);
   if (ks.length > limit) {
-    const hi = ks.filter(k => S.chron[k].imp >= minImp + 1);
-    ks = hi.length >= limit * 0.5 ? hi.slice(0, limit) : ks.filter((k, i) => i % Math.ceil(ks.length / limit) === 0);
-  }
+    const keep = new Set([ks[0], ks.at(-1), ...(pin || [])]);
+    const rest = ks.filter(k => !keep.has(k)), room = Math.max(10, limit - keep.size);
+    let pick = rest;
+    if (rest.length > room) {
+      const hi = rest.filter(k => S.chron[k].imp >= minImp + 1);
+      pick = hi.length >= room * 0.5 ? hi.slice(0, room) : rest.filter((k, i) => i % Math.ceil(rest.length / room) === 0);
+    }
+    ks = [...new Set([...keep, ...pick])].sort((a, b) => a - b);
+  } else if (pin) ks = [...new Set([...ks, ...pin])].sort((a, b) => a - b);
   return collapseRuns(ks.map(k => S.chron[k]));
+}
+// 영웅의 맹세에서 본문에 반드시 남길 기록: 맹세를 적은 줄, 결말, 무게 있는 걸음(중요도 2 이상). 너무 많으면 결말과 처음을 먼저 지키고 무거운 것부터 채운다
+function oathPins(h, cap = 24) {
+  const S = S_(), must = [], more = [];
+  for (const k of G.idx['h:' + h.id] || []) {
+    const e = S.chron[k], o = e.oath; if (!o || o.hero !== h.id) continue;
+    if (o.end || k === o.root) must.push(k); else if (e.imp >= 2) more.push(k);
+  }
+  more.sort((a, b) => S.chron[b].imp - S.chron[a].imp || b - a);
+  return [...must, ...more.slice(0, Math.max(0, cap - must.length))];
 }
 
 // 기록을 이야기 문단으로: 때를 잇는 말을 붙여 이어 쓴다
@@ -84,7 +101,8 @@ function withVoices(entries, focus, budget = 7) {
     const h = focus && hs.includes(focus) ? focus : hs[0];
     let add = '';
     if (!h) return e;
-    if (/쓰러뜨렸다|손에 넣었다|물리쳤다/.test(t) && h.alive !== undefined) add = ` ${J(R.h(h), '은')} 피 묻은 칼을 내리며 말했다. ${sayAny(h, 'triumph', e.y)}`;
+    // 싸움의 승리만 전투 장면이 된다: 보물을 얻거나 받은 일(q: 표식)은 싸움이 아니다
+    if ((/쓰러뜨렸다|물리쳤다/.test(t) || (/손에 넣었다/.test(t) && e.refs.some(r => /^[bdw]:/.test(r)) && !e.refs.some(r => r.startsWith('q:')))) && h.alive !== undefined) add = ` ${J(R.h(h), '은')} 피 묻은 칼을 내리며 말했다. ${sayAny(h, 'triumph', e.y)}`;
     else if (/길을 떠났다|만나러 떠났다|찾아 떠났다|풀 길을 찾아/.test(t)) add = ` 떠나는 날 아침, ${J(R.h(h), '은')} 이렇게 말했다고 한다. ${sayAny(h, 'quest', e.y)}`;
     else if (/마주했다/.test(t)) { const im = e.refs.filter(r => r.startsWith('i:')).map(r => S_().imms[+r.slice(2)]).pop(); if (im) add = ` 불멸자는 한참 동안 그를 내려다보다가 입을 열었다. ${immSay(im, e.y)}`; }
     else if (/왕좌를 빼앗았다/.test(t)) add = ` 왕관을 쓴 날, ${J(R.h(h), '은')} 신하들 앞에서 말했다. ${sayAny(h, 'war', e.y)}`;
@@ -111,7 +129,7 @@ export function onHeroEnd(h) {
   const prop = h.destiny && h.destiny.prop != null ? S.props[h.destiny.prop] : null;
   const omen = prop ? ` 그가 태어나기 전, 예언은 이렇게 말하였다. 「${plain(prop.text).replace(/^「|」$/g, '')}」` : '';
   const who = `${portrait(h)}${omen} 그는 ${h.traits.join(', ')} 사람이었다.${moralWord(h.moral) ? ` 세월이 흐를수록 그는 ${moralWord(h.moral)} 쪽으로 기울어 갔다.` : ''}`;
-  const body = weave(withVoices(entriesFor(['h:' + h.id], h.born, S.year, 1, null), h));
+  const body = weave(withVoices(entriesFor(['h:' + h.id], h.born, S.year, 1, null, 45, oathPins(h)), h));
   let end;
   if (h.away) end = `${J(R.h(h), '은')} 죽지 않았다. ${{ depart: '어느 저녁, 그는 지는 해를 따라 세상 끝으로 걸어갔다', under: '그는 산 밑 동굴로 내려가 다시는 해를 보지 않았다', hermit: '그는 모든 것을 내려놓고 깊은 곳에 숨어 살았다' }[h.away]}. 떠나기 전 그가 남긴 말은 이것뿐이었다. ${sayAny(h, 'last', 'away')} ${remembered(h)}`;
   else end = `${age}살, ${J(R.h(h), '은')} ${h.cause ? plain(h.cause) : '숨을 거두었다'}. 그의 마지막 말은 이랬다. ${sayAny(h, 'last', 'end')} ${tragic ? `${failedDestiny ? '예언은 끝내 이루어지지 못했다. ' : ''}${young ? '너무 이른 끝이었다. ' : ''}노래꾼들은 지금도 그 이름을 부를 때면 목소리를 낮춘다.` : remembered(h)}`;

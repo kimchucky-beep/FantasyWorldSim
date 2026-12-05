@@ -302,7 +302,7 @@ const visitedImms = h => G.S.imms.filter(i => i.visitors.includes(h.id));
 
 function recordOutcome(goal, event) {
   const oath = G.S.chron[goal.entry]?.oath;
-  if (event && oath) event.oath = { ...oath };
+  if (event && oath) event.oath = { ...oath, end: true };   // 맹세의 결말: 이야기책 본문에서 줄이지 않는다
 }
 
 export function healingRemedy(h) {
