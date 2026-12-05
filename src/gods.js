@@ -41,7 +41,10 @@ export function initPantheon(rng) {
 
 function makeImmortal(domain, rng, lord = null) {
   const S = G.S, d = DOMAIN[domain], L = divine();
-  let nm; do { nm = makeWord(L, rng, rng.chance(0.6) ? 3 : 2); } while (S.imms.some(i => i.name === nm));
+  // 신들의 말에서 겹치지 않는 이름을 찾는다. 다 쓰였으면 꼬리를 늘인다(끝없이 맴돌지 않도록)
+  let nm = '';
+  for (let t = 0; t < 60; t++) { const w = makeWord(L, rng, rng.chance(0.6) ? 3 : 2); if (!S.imms.some(i => i.name === w)) { nm = w; break; } }
+  if (!nm) { const base = makeWord(L, rng, 2); nm = base; while (S.imms.some(i => i.name === nm)) nm += '르'; }
   L.used[nm] = 1;
   const temper = rng.pick(TEMPERS).key;
   const moral = { kind: 0.7, stern: 0.2, fickle: 0, cruel: -0.7, calm: 0.25 }[temper] + rng.range(-0.2, 0.2) + (['dark', 'death', 'war'].includes(domain) ? -0.15 : ['light', 'life', 'song', 'wisdom'].includes(domain) ? 0.15 : 0);

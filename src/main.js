@@ -225,7 +225,20 @@ function updatePanel() {
 }
 
 let frameN = 0;
+// 한 칸을 그리다 어딘가에서 걸려도 세계가 아주 멈추지는 않게 한다.
+// 걸린 자리를 알리고 다음 칸으로 넘어간다 — 예전에는 한 번의 잘못으로
+// 흐름과 그림과 저장이 함께 멈춰, 지도가 까맣게 굳고 아무것도 움직이지 않았다
+let stumbles = 0;
 function frame(now) {
+  try { tick(now); } catch (e) {
+    stumbles++;
+    if (stumbles <= 5 || stumbles % 600 === 0) console.error(`[판월드] ${stumbles}번째로 걸렸습니다`, e);
+    if (stumbles === 1) toast(`⚠ 무언가 걸렸습니다 — <b>${String(e && e.message || e).slice(0, 120)}</b><br><span class="muted">세계는 계속 흐릅니다. 자세한 것은 브라우저 콘솔(F12)에 있습니다.</span>`);
+    st.last = now;
+  }
+  requestAnimationFrame(frame);
+}
+function tick(now) {
   const dt = Math.min(0.25, (now - st.last) / 1000); st.last = now;
   if (G.S && st.playing) {
     const rate = G.S.era === 'mortal' ? SPEEDS[st.speed].m : SPEEDS[st.speed].a;
@@ -260,7 +273,6 @@ function frame(now) {
     if (st.toastQ.length && now - st.lastToast > 1800) { const e = st.toastQ.shift(); st.lastToast = now; toast(linkify(e.text)); if (st.toastQ.length > 4) st.toastQ.splice(0, st.toastQ.length - 4); }
     if (Date.now() - st.lastSave > 90000) { st.lastSave = Date.now(); saveWorld('auto').catch(() => {}); }
   }
-  requestAnimationFrame(frame);
 }
 
 function begin() {

@@ -85,7 +85,11 @@ function arrive(slot, rng) {
   const S = G.S, im = S.imms[slot.imm], kind = DRAGON_KINDS[slot.from];
   const r = pickLair(kind, rng); if (!r) return null;
   const L = tongue(rng);
-  let name; do { name = makeWord(L, rng, rng.chance(0.5) ? 3 : 2); } while (dragons().some(x => x.name === name));
+  // 새 이름을 찾는다. 말의 짧은 이름이 다 쓰였을 수도 있으니, 예순 번 넘게 헤매면
+  // 꼬리를 늘여 겹치지 않게 한다 — 끝없이 맴돌다 세상이 멈추지 않도록
+  let name = '';
+  for (let t = 0; t < 60; t++) { const w = makeWord(L, rng, rng.chance(0.5) ? 3 : 2); if (!dragons().some(x => x.name === w)) { name = w; break; } }
+  if (!name) { const base = makeWord(L, rng, 2); name = base; while (dragons().some(x => x.name === name)) name += '르'; }
   L.used[name] = 1;
   // 짝 불멸자와 반대의 마음을 지니는 경향이 있다
   const moral = clamp(-(im ? im.moral : 0) * 0.95 + rng.gauss() * 0.3, -1, 1);
