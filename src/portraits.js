@@ -64,11 +64,6 @@ export function heroPortrait(h) {
   if (h.role === 'general') br.push(['general', '장군 — 군대를 이끈다']);
   if (h.role === 'seer') br.push(['seer', '예언자 — 앞날을 내다본다']);
   artOverlay += badgeCol(bl, 17) + badgeCol(br, 103);
-  if (h.role === 'mage') artOverlay += `<path d="M101 112 L105 35" stroke="#987657" stroke-width="4"/><circle cx="105" cy="31" r="7" fill="#9ecbfb"/>`;
-  if (h.role === 'sage') artOverlay += `<path d="M79 102 Q93 91 106 97 L105 113 Q92 108 79 116Z" fill="#d9c89d" stroke="#735c45"/>`;
-  if (h.role === 'adventurer') artOverlay += `<path d="M13 112 L27 76" stroke="#6c513d" stroke-width="4"/><path d="M12 76 L32 76 L22 65Z" fill="#d6c08b"/>`;
-  if (h.role === 'priest') artOverlay += `<circle cx="60" cy="92" r="8" fill="none" stroke="#f4dc8e" stroke-width="3"/><path d="M60 80 V104 M48 92 H72" stroke="#f4dc8e" stroke-width="2"/>`;
-  if (h.role === 'hunter') artOverlay += `<path d="M16 35 Q37 74 16 106" stroke="#b38d57" stroke-width="4" fill="none"/>`;
   if (ageless || demi) artOverlay += rim(demi ? '#f8d777' : '#cce8ff', 2);
   if (dark) artOverlay += `<rect width="120" height="120" fill="#2a0617" opacity="0.26"/>`;
   if (h.alive === false && !h.away) artOverlay += `<rect width="120" height="120" fill="#444" opacity="0.5" style="mix-blend-mode:saturation"/>${dim(0.34)}`;
@@ -105,8 +100,6 @@ export function heroPortrait(h) {
   // 차림
   if (h.role === 'ruler') o += `<path d="M42 30 L46 16 L53 26 L60 12 L67 26 L74 16 L78 30Z" fill="#e8c040" stroke="#a07a10"/>`;
   if (h.role === 'general') o += `<path d="M37 40 Q38 18 60 18 Q82 18 83 40 L78 38 Q76 24 60 24 Q44 24 42 38Z" fill="#9aa0a8" stroke="#5a6068"/>`;
-  if (h.role === 'mage') o += `<line x1="96" y1="118" x2="104" y2="40" stroke="#6a4a2a" stroke-width="3"/><circle cx="104" cy="38" r="5" fill="#8fd0ff"/>`;
-  if (h.role === 'hunter') o += `<path d="M10 40 Q30 75 10 110" stroke="#6a4a2a" stroke-width="2.5" fill="none"/>`;
   return svg(o, BG(`hsl(${hue},40%,40%)`, `hsl(${hue},45%,14%)`));
 }
 
