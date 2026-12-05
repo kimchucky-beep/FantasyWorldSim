@@ -153,7 +153,7 @@ export function pickGoal(h, rng) {
   if (k === 'heal') {
     const who = personName(S.langs[n.lang], rng).name, rel = rng.pick(KIN);
     // 무엇이 병을 낫게 하는가: 치유·수명의 마법이나 생명의 힘을 지닌 보물. 맹세할 때 이미 지닌 것은 셈하지 않는다
-    return swear(h, { kind: 'heal', who, rel, since, until: since + rng.int(10, 25), state: 'open', known0: cureSpells(h), cure0: cureItems(h), visited0: visitedImms(h).map(i => i.id) }, rng,
+    return swear(h, { kind: 'heal', who, rel, patientTown: h.home, since, until: since + rng.int(10, 25), state: 'open', known0: cureSpells(h), cure0: cureItems(h), visited0: visitedImms(h).map(i => i.id) }, rng,
       `${R.h(h)}의 ${rel} ${J(who, '이')} 아무 약도 듣지 않는 병에 걸렸다. ${J(R.h(h), '은')} 살릴 길을 찾아 세상 끝까지라도 가겠다고 맹세했다.`);
   }
   if (k === 'throne') return swear(h, { kind: 'throne', n: n.id, since, state: 'open' }, rng,
@@ -253,6 +253,29 @@ function recordOutcome(goal, event) {
   if (event && oath) event.oath = { ...oath };
 }
 
+export function healingRemedy(h) {
+  const g = h.goal;
+  if (!isOpen(g) || g.kind !== 'heal') return null;
+  const sid = cureSpells(h).find(id => !(g.known0 || []).includes(id));
+  if (sid != null) return R.m(G.S.spells[sid]);
+  const iid = cureItems(h).find(id => !(g.cure0 || []).includes(id));
+  return iid == null ? null : R.q(G.S.items[iid]);
+}
+
+export function treatPatient(h) {
+  const g = h.goal;
+  const town = G.S.towns[g.patientTown ?? h.home];
+  if (!town || town.ruined != null || h.unit != null || G.S.year >= g.until ||
+      Math.floor(h.x) !== Math.floor(town.x) || Math.floor(h.y) !== Math.floor(town.y)) return false;
+  const remedy = healingRemedy(h);
+  if (!remedy) return false;
+  const cause = g.returnEntry ?? (g.decision?.phase === 'done' ? g.decision.last : g.entry);
+  close(h, 'done', h.legend || h.fame >= 8 ? 2 : 1,
+    J(R.h(h), '은') + ' ' + R.t(town) + '에서 ' + remedy + '의 힘으로 병든 ' +
+    g.rel + ' ' + J(g.who, '을') + ' 치료했다.', cause);
+  return true;
+}
+
 function close(h, state, imp, text, cause = h.goal.entry) {
   const g = h.goal; g.state = state; g.end = G.S.year;
   (h.pastGoals ||= []).push({ kind: g.kind, state, since: g.since, end: g.end, line: goalLine(g) });
@@ -285,12 +308,7 @@ function checkGoal(h, rng) {
     }
     case 'heal': {
       // 병은 병을 고치는 것으로만 낫는다. 아무 마법이나 불멸자와의 만남만으로는 낫지 않는다
-      const sid = cureSpells(h).find(id => !(g.known0 || []).includes(id));
-      const iid = cureItems(h).find(id => !(g.cure0 || []).includes(id));
-      if (sid != null || iid != null) {
-        const by = sid != null ? R.m(S.spells[sid]) : R.q(S.items[iid]);
-        return close(h, 'done', 1 + big, `${J(H, '이')} 먼 길 끝에 얻어 온 ${by}의 힘으로 병든 ${g.rel} ${J(g.who, '이')} 자리를 털고 일어났다.`);
-      }
+      if (S.year < g.until && treatPatient(h)) return;
       if (S.year >= g.until) {
         // 불멸자를 찾아갔으나 고칠 길을 얻지 못했다면, 그 침묵이 이야기로 남는다
         const met = visitedImms(h).filter(i => !(g.visited0 || []).includes(i.id)).pop();

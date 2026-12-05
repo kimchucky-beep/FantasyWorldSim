@@ -15,7 +15,7 @@ import { heroItemDuel, onHeroGone, treasureTargets, itemRegion, seekTreasure, na
 import { servantAid, onDarkLordDeath } from './servants.js';
 import { makeMonster, miscastMonster } from './monsters.js';
 import { legendsYear, legendAim, partyPower, fallInstead, legendSpared, onLegendGone, partyOf } from './legends.js';
-import { goalsYear, goalAim, onDeposed, onRestored, onSlain, onGoalDeath } from './goals.js';
+import { goalsYear, goalAim, onDeposed, onRestored, healingRemedy, treatPatient, onSlain, onGoalDeath } from './goals.js';
 import { meetDragon, dragonFor, aliveDragons, isEvil as dragonEvil, bondAim, bindLegend } from './dragons.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -527,17 +527,31 @@ export function heroesMonth(rng) {
       if (arrived) { u.done = true; raid(b, S.towns[u.town], rng); }
     }
   }
+  for (const h of S.heroes) {
+    const g = h.goal;
+    if (!h.alive || g?.kind !== 'heal' || g.state !== 'open' || h.unit != null ||
+        S.year >= g.until || !healingRemedy(h)) continue;
+    if (!treatPatient(h) && !h.ctrl && h.companionOf == null) goHome(h);
+  }
 }
 
 function goHome(h) {
   const S = G.S;
-  const t = S.towns[h.home];
+  const g = h.goal;
+  const delivering = g?.kind === 'heal' && g.state === 'open' && S.year < g.until && !!healingRemedy(h);
+  const t = S.towns[delivering ? g.patientTown ?? h.home : h.home];
   const here = G.P.regionOf[Math.floor(h.y) * G.P.W + (Math.floor(h.x) % G.P.W)];
   if (!t || t.ruined != null) return;
   const res = bfs(here, 40, 60, c => c === t.region);
-  if (!res.dist.has(t.region)) { h.x = t.x; h.y = t.y; return; }
+  if (!res.dist.has(t.region)) { if (!delivering) { h.x = t.x; h.y = t.y; } return; }
   const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path: pathTo(res, t.region), tx: t.x, ty: t.y, speed: 4, quest: { kind: 'return' } });
   h.unit = u.id;
+  if (delivering && g.returnEntry == null) {
+    log('hero', 1, J(R.h(h), '은') + ' 병든 ' + g.rel + ' ' + J(g.who, '을') +
+      ' 치료하러 ' + R.t(t) + '까지 길을 나섰다.', { x: h.x, y: h.y },
+      g.decision?.phase === 'done' ? g.decision.last : g.entry);
+    g.returnEntry = S.chron.length - 1;
+  }
 }
 
 function resolve(h, u, rng) {
