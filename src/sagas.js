@@ -173,7 +173,9 @@ export function warEnded(a, b) {
 export function onItemSaga(it) {
   const S = S_();
   const maker = it.maker.t === 'o' ? R.o() : it.maker.t === 'i' ? R.i(S.imms[it.maker.id]) : R.h(S.heroes[it.maker.id]);
-  const intro = `${J(R.q(it), '은')} ${yearText(it.year)}에 ${J(maker, '이')} 만든 ${it.kind}${josa(it.kind, '이')}었다. 그것은 여러 손을 거쳤다. 어떤 이는 그것으로 나라를 세웠고, 어떤 이는 그것 때문에 죽었다.`;
+  // 도입부는 기록으로 알 수 있는 것만 말한다. 누가 무엇을 했는지는 아래의 기록이 말한다
+  const hands = it.moves >= 2 ? ` 그것은 ${it.moves}번 손을 바꾸었다.` : it.moves === 1 ? ' 그것은 한 번 손을 옮겼다.' : '';
+  const intro = `${J(R.q(it), '은')} ${yearText(it.year)}에 ${J(maker, '이')} 만든 ${it.kind}${josa(it.kind, '이')}었다.${hands}`;
   const body = weave(entriesFor(['q:' + it.id], it.year, S.year, 1, null, 40));
   publish('treasure', `${it.name}의 내력`, `보물의 내력 · ${yearText(it.year)}부터`, [intro, ...body, '그리고 그 보물의 이야기는 아직 끝나지 않았다.'], ['q:' + it.id]);
 }

@@ -2,11 +2,11 @@
 // 나라를 구하기 · 사랑하는 이를 되찾기 · 병든 이를 살리기 · 왕좌에 오르기 · 원한을 갚기 · 세계를 구하기 · 불멸자를 봉인하기
 // 목적은 영웅이 고르는 길(heroes.js chooseQuest)을 끌어당기고, 이루거나 잃거나 꺾이면 연대기에 남는다.
 import { G } from './state.js';
-import { log, R, J } from './chron.js';
+import { log, R, J, lastAbout } from './chron.js';
 import { personName, josa } from './lang.js';
 import { GOV } from './data.js';
 import { wrapDx, atWar } from './civ.js';
-import { heldBy } from './treasure.js';
+import { heldBy, boonOf } from './treasure.js';
 import { aliveDragons, isEvil as dragonEvil, dragonPower } from './dragons.js';
 
 export const GOAL_NAMES = { nation: '나라를 구하기', love: '사랑하는 이를 되찾기', heal: '병든 이를 살리기', throne: '왕좌에 오르기', revenge: '원한을 갚기', world: '세계를 구하기', seal: '불멸자를 봉인하기' };
@@ -82,7 +82,17 @@ const KIN = ['어머니', '아버지', '어린 동생', '늙은 스승', '어린
 function swear(h, g, rng, why) {
   h.goal = g;
   const big = h.legend || h.fame >= 6 || g.kind === 'world' || g.kind === 'seal';
-  log('hero', big ? 2 : 1, why, { x: h.x, y: h.y });
+  log('hero', big ? 2 : 1, why, { x: h.x, y: h.y }, oathCause(h, g));
+  g.entry = G.S.chron.length - 1; // 맹세를 적은 기록. 맹세가 끝나면 그 결말이 이 기록을 까닭으로 삼는다
+}
+// 맹세를 부른 일: 그 맹세가 겨누는 것(괴수·몬스터·원수)이 이 영웅이나 그의 나라와 함께 나온 가장 최근의 기록
+function oathCause(h, g) {
+  if (!g.t) return null;
+  const tgt = g.t + ':' + g.id, tries = [[tgt, 'h:' + h.id]];
+  if (h.nation != null) tries.push([tgt, 'n:' + h.nation]);
+  tries.push([tgt]);
+  for (const keys of tries) { const k = lastAbout(keys, 40); if (k != null) return k; }
+  return null;
 }
 
 // 목적을 고른다
@@ -120,7 +130,8 @@ export function pickGoal(h, rng) {
   }
   if (k === 'heal') {
     const who = personName(S.langs[n.lang], rng).name, rel = rng.pick(KIN);
-    return swear(h, { kind: 'heal', who, rel, since, until: since + rng.int(10, 25), state: 'open', spells0: h.spells.length, visits0: S.imms.filter(i => i.visitors.includes(h.id)).length, items0: heldBy('h', h.id).length }, rng,
+    // 무엇이 병을 낫게 하는가: 치유·수명의 마법이나 생명의 힘을 지닌 보물. 맹세할 때 이미 지닌 것은 셈하지 않는다
+    return swear(h, { kind: 'heal', who, rel, since, until: since + rng.int(10, 25), state: 'open', known0: cureSpells(h), cure0: cureItems(h), visited0: visitedImms(h).map(i => i.id) }, rng,
       `${R.h(h)}의 ${rel} ${J(who, '이')} 아무 약도 듣지 않는 병에 걸렸다. ${J(R.h(h), '은')} 살릴 길을 찾아 세상 끝까지라도 가겠다고 맹세했다.`);
   }
   if (k === 'throne') return swear(h, { kind: 'throne', n: n.id, since, state: 'open' }, rng,
@@ -193,11 +204,16 @@ export function goalsYear(rng) {
   }
 }
 
+// 병을 고치는 것들: 치유·수명의 마법, 생명의 힘(치유·장수·젊음)을 지닌 보물, 그리고 그가 만난 불멸자
+const cureSpells = h => h.spells.filter(id => { const e = G.S.spells[id]?.effect; return e === 'heal' || e === 'life'; });
+const cureItems = h => heldBy('h', h.id).filter(it => boonOf(it)?.eff === 'life').map(it => it.id);
+const visitedImms = h => G.S.imms.filter(i => i.visitors.includes(h.id));
+
 function close(h, state, imp, text) {
   const g = h.goal; g.state = state; g.end = G.S.year;
   (h.pastGoals ||= []).push({ kind: g.kind, state, since: g.since, end: g.end, line: goalLine(g) });
   if (state === 'done') { h.fame += g.kind === 'world' || g.kind === 'seal' ? 4 : 2; }
-  if (text) log('hero', imp, text, { x: h.x, y: h.y });
+  if (text) log('hero', imp, text, { x: h.x, y: h.y }, g.entry);
   if (h.returned != null) G.hooks.afterReturnedGoal && G.hooks.afterReturnedGoal(h, state, G.rng);
 }
 
@@ -224,10 +240,19 @@ function checkGoal(h, rng) {
       return;
     }
     case 'heal': {
-      const healed = h.spells.length > g.spells0
-        || S.imms.filter(i => i.visitors.includes(h.id)).length > g.visits0 || heldBy('h', h.id).length > g.items0;
-      if (healed) return close(h, 'done', 1 + big, `${J(H, '이')} 먼 길 끝에 얻어 온 것으로 병든 ${g.rel} ${J(g.who, '이')} 자리를 털고 일어났다.`);
-      if (S.year >= g.until) return close(h, 'failed', 1 + big, `병든 ${g.rel} ${J(g.who, '은')} ${J(H, '이')} 돌아오기 전에 숨을 거두었다. ${J(H, '은')} 그 빈자리를 오래도록 안고 살았다.`);
+      // 병은 병을 고치는 것으로만 낫는다. 아무 마법이나 불멸자와의 만남만으로는 낫지 않는다
+      const sid = cureSpells(h).find(id => !(g.known0 || []).includes(id));
+      const iid = cureItems(h).find(id => !(g.cure0 || []).includes(id));
+      if (sid != null || iid != null) {
+        const by = sid != null ? R.m(S.spells[sid]) : R.q(S.items[iid]);
+        return close(h, 'done', 1 + big, `${J(H, '이')} 먼 길 끝에 얻어 온 ${by}의 힘으로 병든 ${g.rel} ${J(g.who, '이')} 자리를 털고 일어났다.`);
+      }
+      if (S.year >= g.until) {
+        // 불멸자를 찾아갔으나 고칠 길을 얻지 못했다면, 그 침묵이 이야기로 남는다
+        const met = visitedImms(h).filter(i => !(g.visited0 || []).includes(i.id)).pop();
+        const tail = met ? `${J(H, '은')} ${J(R.i(met), '을')} 찾아가 말을 나누었으나 병에 대해서는 끝내 아무 길도 얻지 못했다. ` : '';
+        return close(h, 'failed', 1 + big, `${tail}병든 ${g.rel} ${J(g.who, '은')} ${J(H, '이')} 돌아오기 전에 숨을 거두었다. ${J(H, '은')} 그 빈자리를 오래도록 안고 살았다.`);
+      }
       return;
     }
     case 'throne': {

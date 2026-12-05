@@ -114,7 +114,15 @@ export function moveItem(it, to, how) {
   it.holder = to; it.moves++;
   if (to.t === 'h') onGain(it, S.heroes[to.id]);
   if (how) log('magic', it.power >= 3 ? 3 : 2, fillT(how, { item: R.q(it), from, to: holderTok(it) }), holderLoc(it));
-  if (it.moves === 6) G.hooks.itemSaga && G.hooks.itemSaga(it);
+  if (!it.saga && worthABook(it)) { it.saga = true; G.hooks.itemSaga && G.hooks.itemSaga(it); }
+}
+// 이야기책이 될 만한 보물인가: 연대기에 크게(중요도 3 이상) 남은 일이 다섯을 넘었을 때, 또는 손을 여섯 번 바꿨을 때.
+// 예전에는 손을 정확히 여섯 번 바꿔야 했는데, 600년을 돌려도 그런 보물이 한 번도 나오지 않아 보물 책이 사실상 없었다.
+// 손바뀜 횟수가 아니라 세상에 남긴 일로 따진다. 셋으로 하면 600년에 8~17권으로 이야기책의 절반이 보물이 되어, 다섯으로 했다
+function worthABook(it) {
+  const S = G.S, ks = (G.idx && G.idx['q:' + it.id]) || [];
+  let big = 0; for (const k of ks) if (S.chron[k] && S.chron[k].imp >= 3) big++;
+  return big >= 5 || it.moves >= 6;
 }
 
 // 영웅의 수명에 닿는 힘: 손에 넣을 때 걸고, 놓을 때 거둔다
