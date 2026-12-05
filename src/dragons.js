@@ -367,7 +367,7 @@ export function meetDragon(h, d, mode, rng) {
   const hates = d.grudges.some(g => (g.t === 'h' && g.id === h.id) || (g.t === 'n' && g.id === h.nation) || (g.t === 's' && g.id === h.sp));
   const die = cause => { if (!(G.hooks.fallInstead && G.hooks.fallInstead(h, cause, rng, G.hooks.heroDies))) G.hooks.heroDies(h, cause); };
   if (mode === 'slay') {
-    const hp = h.stats.str * 1.3 + h.stats.mag * 0.8 + h.spells.filter(id => S.spells[id].effect === 'war').length * 3 + (G.hooks.heroItemDuel ? G.hooks.heroItemDuel(h) : 0) + (G.hooks.partyPower ? G.hooks.partyPower(h, 'duel') * 0.5 : 0) + rng.range(0, 9);
+    const hp = h.stats.str * 1.3 + h.stats.mag * 0.8 + h.spells.filter(id => S.spells[id].effect === 'war').length * 3 + (G.hooks.heroItemDuel ? G.hooks.heroItemDuel(h) : 0) + (G.hooks.partyPower ? G.hooks.partyPower(h, 'duel') * 0.5 : 0) + (G.hooks.tactic && G.hooks.tactic(h, 'd') ? 3 : 0) + rng.range(0, 9);
     const dp = dragonPower(d) + rng.range(0, 12);
     slayScene(h, d, rng, hp, dp, die);
     return;

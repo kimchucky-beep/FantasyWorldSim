@@ -15,8 +15,8 @@ import { heroItemDuel, onHeroGone, treasureTargets, itemRegion, seekTreasure, na
 import { servantAid, onDarkLordDeath } from './servants.js';
 import { makeMonster, miscastMonster } from './monsters.js';
 import { legendsYear, legendAim, partyPower, fallInstead, legendSpared, onLegendGone, partyOf } from './legends.js';
-import { goalsYear, goalAim, chainOath, onDeposed, onRestored, healingRemedy, treatPatient, onSlain, onGoalDeath } from './goals.js';
-import { confrontOf, confrontCause, confrontEnd, confrontFall } from './challenges.js';
+import { goalsYear, goalAim, chainOath, targetLive, onDeposed, onRestored, healingRemedy, treatPatient, onSlain, onGoalDeath } from './goals.js';
+import { confrontOf, confrontCause, confrontEnd, confrontFall, tactic } from './challenges.js';
 import { meetDragon, dragonFor, aliveDragons, isEvil as dragonEvil, bondAim, bindLegend } from './dragons.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -102,9 +102,9 @@ export function heroDies(h, cause) {
   if (h.unit) { const u = S.units.find(x => x.id === h.unit); if (u) u.done = true; h.unit = null; }
   const n = S.nations[h.nation];
   const isRuler = n && n.ruler === h.id && n.fallen == null;
-  const fell = h.goal?.decision?.phase === 'fell';
+  const fell = h.goal?.decision?.phase === 'fell' || h.goal?.fell === true;
   const imp = h.fame >= 4 || h.destiny ? 3 : isRuler && GOV[n.gov].rank >= 2 ? 2 : fell ? 2 : h.fame >= 2 || isRuler || h.challengeCount > 0 ? 1 : 0;
-  if (imp > 0 || isRuler) { const de = log('hero', Math.max(1, imp), `${isRuler ? `${R.n(n)}의 ${rulerTitle(n)} ` : ''}${J(R.h(h), '이')} ${cause}. ${heroAge(h)}살이었다.${h.legend && h.lifespan !== Infinity && heroAge(h) < h.lifespan * 0.6 ? ' 전설이 이토록 일찍 꺾일 줄은 아무도 몰랐다.' : ''}`, { x: h.x, y: h.y }, fell ? h.goal.decision.last : causeFromText(cause, ['h:' + h.id]));
+  if (imp > 0 || isRuler) { const de = log('hero', Math.max(1, imp), `${isRuler ? `${R.n(n)}의 ${rulerTitle(n)} ` : ''}${J(R.h(h), '이')} ${cause}. ${heroAge(h)}살이었다.${h.legend && h.lifespan !== Infinity && heroAge(h) < h.lifespan * 0.6 ? ' 전설이 이토록 일찍 꺾일 줄은 아무도 몰랐다.' : ''}`, { x: h.x, y: h.y }, fell ? (h.goal.decision?.last ?? h.goal.tail ?? h.goal.entry) : causeFromText(cause, ['h:' + h.id]));
     if (fell && de) de.oath = { hero: h.id, root: S.chron[h.goal.entry]?.oath?.root ?? h.goal.entry }; }
   if (h.destiny && h.destiny.prop != null) { const p = S.props[h.destiny.prop]; if (p.fulfilled == null && p.failed == null) fail(p, `예언의 아이 ${J(R.h(h), '은')} 뜻을 이루지 못하고 죽었다.`); }
   onGoalDeath(h);
@@ -227,7 +227,7 @@ function sealResolve(h, q, rng) {
   if (!im || ['sealed', 'slain'].includes(im.state)) { log('hero', 1, `${J(R.h(h), '이')} 이르렀을 때 ${J(R.i(im), '은')} 이미 그곳에 없었다.`, { x: h.x, y: h.y }); return; }
   const dl = q.dl != null ? S.heroes[q.dl] : null;
   const ward = h.spells.filter(id => S.spells[id].effect === 'ward').length;
-  let p = 0.04 + (h.stats.mag + h.stats.wis) * 0.012 + ward * 0.1 + (h.legend ? 0.22 : 0) + partyPower(h, 'lift') + heroItemDuel(h) * 0.01 + (im.state === 'fallen' ? 0.12 : 0) + (im.tier === 1 ? 0.06 : 0) - (im.wounds ? 0 : 0.03);
+  let p = (tactic(h, 'i') ? 0.06 : 0) + 0.04 + (h.stats.mag + h.stats.wis) * 0.012 + ward * 0.1 + (h.legend ? 0.22 : 0) + partyPower(h, 'lift') + heroItemDuel(h) * 0.01 + (im.state === 'fallen' ? 0.12 : 0) + (im.tier === 1 ? 0.06 : 0) - (im.wounds ? 0 : 0.03);
   if (servantAid(h, rng, 'lift')) p += 0.2;
   if (rng.chance(clamp(p, 0.02, 0.6))) {
     const first = !S.firsts.mortalSeal; S.firsts.mortalSeal = S.firsts.mortalSeal || S.year;
@@ -368,7 +368,7 @@ function questHunt(h, rng, wantArg = null) {
   const b = S.beasts.find(b => b.alive && !b.dormant && b.region === target && (want == null || b.id === want)) || S.beasts.find(b => b.alive && !b.dormant && b.region === target);
   const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path: pathTo(res, target), speed: 3.5, quest: { kind: 'hunt', beast: b.id } });
   h.unit = u.id;
-  log('hero', 1, `${J(R.h(h), '이')} ${R.b(b)}${josa(b.name, '을')} 쓰러뜨리러 길을 떠났다.`, { x: h.x, y: h.y }, confrontOf(h, b) ? confrontCause(h) : undefined);
+  log('hero', 1, `${J(R.h(h), '이')} ${R.b(b)}${josa(b.name, '을')} 쓰러뜨리러 길을 떠났다.`, { x: h.x, y: h.y }, confrontOf(h, 'b', b.id) ? confrontCause(h) : undefined);
 }
 
 function questExplore(h, rng) {
@@ -429,6 +429,7 @@ export function founderArrives(u, rng) {
   return true;
 }
 
+const isOpenGoal = g => g && g.state === 'open';
 function usurp(h, rng) {
   const S = G.S, n = S.nations[h.nation], r = S.heroes[n.ruler];
   if (!r || !r.alive || r === h) return;
@@ -452,6 +453,7 @@ function usurp(h, rng) {
     shiftMoral(n.moral, 'honor', -0.05);
   } else {
     log('hero', 2, `${J(R.h(h), '이')} 왕좌를 노렸으나 실패했다.`);
+    if (h.goal?.kind === 'throne' && isOpenGoal(h.goal)) { h.goal.fell = true; h.fame = Math.max(h.fame, 3); }
     heroDies(h, '반역죄로 처형되었다');
   }
 }
@@ -564,7 +566,14 @@ function goHome(h) {
 
 function resolve(h, u, rng) {
   const before = G.S.chron.length;
+  const q = u.quest, key = q.kind === 'dragon' && q.mode === 'slay' ? { t: 'd', id: q.dragon } : q.kind === 'horde' ? { t: 'w', id: q.horde } : q.kind === 'lift' ? { t: 'c', id: q.curse } : q.kind === 'seal' ? { t: 'i', id: q.imm } : null;
+  const c = key && confrontOf(h, key.t, key.id), losses = c && key.t === 'w' ? G.S.hordes[key.id]?.losses : 0;
+  if (c) c.phase = 'fell';   // 이 길에서 쓰러지면 맞서다 쓰러진 것으로 기록된다
   try { resolveQuest(h, u, rng); } finally { chainOath(h, before); }
+  if (!c || !h.alive) return;
+  c.phase = 'execute';
+  const gone = !targetLive({ t: key.t, id: key.id });
+  confrontEnd(h, key.t, key.id, gone ? 'won' : key.t === 'w' && G.S.hordes[key.id]?.losses > losses ? 'part' : 'fled', c.edge >= 0 ? 6 : 2);
 }
 function resolveQuest(h, u, rng) {
   const S = G.S, q = u.quest;
@@ -611,7 +620,7 @@ function resolveQuest(h, u, rng) {
     case 'lift': {
       const c = S.curses[q.curse];
       if (!c.active) break;
-      let p = 0.12 + h.stats.mag * 0.03 + h.stats.wis * 0.02 + h.spells.filter(id => ['heal', 'ward', 'sight'].includes(S.spells[id].effect)).length * 0.08 + (h.destiny?.curse === c.id ? 0.5 : 0) + partyPower(h, 'lift');
+      let p = (tactic(h, 'c') ? 0.06 : 0) + 0.12 + h.stats.mag * 0.03 + h.stats.wis * 0.02 + h.spells.filter(id => ['heal', 'ward', 'sight'].includes(S.spells[id].effect)).length * 0.08 + (h.destiny?.curse === c.id ? 0.5 : 0) + partyPower(h, 'lift');
       if (servantAid(h, rng, 'lift')) p += 0.3;
       if (rng.chance(clamp(p, 0, 0.9))) {
         h.fame += 3; h.epithet = h.epithet || '저주를 푼 자';
@@ -627,22 +636,22 @@ function resolveQuest(h, u, rng) {
 
 function duel(h, b, rng) {
   const S = G.S;
-  const conf = confrontOf(h, b);
+  const conf = confrontOf(h, 'b', b.id);
   const hp = (servantAid(h, rng, 'duel') ? 9 : 0) + heroBlessDuel(h) + heroItemDuel(h) + h.stats.str * 1.3 + h.stats.mag * 0.8 + h.spells.filter(id => S.spells[id].effect === 'war').length * 2 + (h.destiny?.beast === b.id ? 6 : 0) + partyPower(h, 'duel') + (conf?.option === 'means' ? 3 : 0) + rng.range(0, 9);
   const bp = b.power + rng.range(0, 9);
   if (hp > bp) {
     b.alive = false; b.died = S.year; b.killer = h.id;
     h.fame += 4; h.epithet = h.epithet || `${b.title}${josa(b.title, '을')} 벤 자`;
     log('hero', 3, `${J(R.h(h), '이')} ${placeOf(b.region)}에서 ${R.b(b)}${josa(b.name, '을')} 쓰러뜨렸다. 오래도록 노래로 불릴 싸움이었다.`, { x: h.x, y: h.y }, conf ? confrontCause(h) : undefined);
-    if (conf) confrontEnd(h, b, 'won', hp - bp);
+    if (conf) confrontEnd(h, 'b', b.id, 'won', hp - bp);
     if (h.destiny?.prop != null && S.props[h.destiny.prop].fulfilled == null) fulfill(S.props[h.destiny.prop], `${J(R.h(h), '이')} 예언대로 괴수를 쓰러뜨렸다.`);
   } else if (rng.chance(0.65)) {
     if (conf) confrontFall(h);
     if (!fallInstead(h, `${R.b(b)}에게 맞서다 쓰러졌다`, rng, heroDies)) heroDies(h, `${R.b(b)}에게 맞서다 쓰러졌다`);
-    else if (conf && h.alive) confrontEnd(h, b, 'fled', hp - bp);
+    else if (conf && h.alive) confrontEnd(h, 'b', b.id, 'fled', hp - bp);
   } else {
     log('hero', 1, `${J(R.h(h), '은')} ${R.b(b)}에게 패하고 간신히 살아 도망쳤다.`, { x: h.x, y: h.y }, conf ? confrontCause(h) : undefined);
-    if (conf) confrontEnd(h, b, 'fled', hp - bp);
+    if (conf) confrontEnd(h, 'b', b.id, 'fled', hp - bp);
   }
 }
 

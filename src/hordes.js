@@ -274,6 +274,7 @@ function yearOf(h, rng) {
   }
 }
 
+export const hordeStrength = h => power(h);
 function power(h) { const k = KIND[h.kind]; return h.size * k.str * (h.master ? 1.3 : 1); }
 
 function raid(h, rng) {
@@ -350,7 +351,7 @@ export function heroAssault(h, id, rng) {
   if (!w || w.gone != null) return log('hero', 1, `${J(R.h(h), '이')} 이르렀을 때 그 무리는 이미 흩어지고 없었다.`, { x: h.x, y: h.y });
   const me = 30 + h.stats.str * 9 + h.stats.mag * 5 + (h.spells || []).filter(x => S.spells[x].effect === 'war').length * 12 + (G.hooks.heroItemDuel ? G.hooks.heroItemDuel(h) * 4 : 0) + (G.hooks.partyPower ? G.hooks.partyPower(h, 'horde') : 0);
   const them = power(w) * 0.35;
-  if (me * rng.range(0.6, 1.5) > them * rng.range(0.6, 1.4)) {
+  if ((me + (G.hooks.tactic && G.hooks.tactic(h, 'w') ? them * 0.12 : 0)) * rng.range(0.6, 1.5) > them * rng.range(0.6, 1.4)) {
     w.size *= 0.35; w.losses++; h.fame += 2; deed(w, `${h.name}에게 크게 졌다`);
     G.hooks.heroDeed && G.hooks.heroDeed(h, 'horde', w);
     if (w.size < 12 || w.camps.length <= 1) { vanish(w, 'slain', `${J(R.h(h), '이')} ${J(tokW(w), '을')} 쓸어버렸다. 살아남은 것들은 사방으로 흩어졌다.`, 2); w.slainBy = h.id; }

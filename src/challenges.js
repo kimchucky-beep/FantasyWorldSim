@@ -2,7 +2,9 @@ import { G } from './state.js';
 import { J, R, log } from './chron.js';
 import { heroLearn } from './heroes.js';
 import { heldBy, heroItemDuel } from './treasure.js';
-import { abandonOath } from './goals.js';
+import { abandonOath, targetLive } from './goals.js';
+import { dragonPower } from './dragons.js';
+import { hordeStrength } from './hordes.js';
 
 function record(h, g, d, phase, words, imp = 1) {
   const event = log('hero', imp, words, { x: h.x, y: h.y }, d.last ?? d.basis);
@@ -12,40 +14,69 @@ function record(h, g, d, phase, words, imp = 1) {
   d.phase = phase;
 }
 
-// ── 괴수와 맞서는 도전 (§40): 장애·수단·위험·대가 ──
+// ── 맞서는 도전 (§40): 장애·수단·위험·대가. 괴수·드래곤·무리·저주·불멸자가 대상이다 ──
 const warSpells = h => h.spells.filter(id => G.S.spells[id].effect === 'war').length;
 const wound = h => { h.stats.str = Math.max(1, h.stats.str - 1); h.scars = (h.scars || 0) + 1; h.fame = Math.max(3, h.fame - 0.3); };
-export function confrontOf(h, b) { const g = h.goal, d = g?.decision; return g?.confront && d?.kind === 'beast' && d.beast === b.id && d.phase === 'execute' ? d : null; }
+const nameOf = (t, id) => { const S = G.S; return t === 'b' ? R.b(S.beasts[id]) : t === 'd' ? R.d(S.dragons[id]) : t === 'w' ? R.w(S.hordes[id]) : t === 'c' ? R.c(S.curses[id]) : t === 'i' ? R.i(S.imms[id]) : ''; };
+export function confrontOf(h, t, id) { const g = h.goal, d = g?.decision; return g?.confront && d?.kind === 'confront' && d.t === t && d.id === id && d.phase === 'execute' ? d : null; }
 export const confrontCause = h => h.goal?.decision?.last;
 export function confrontFall(h) { const d = h.goal.decision; d.phase = 'fell'; h.fame = Math.max(h.fame, 3); if (!h.epithet) h.epithet = '끝까지 맞선 자'; }
-export function confrontEnd(h, b, result, margin) {
-  const g = h.goal, d = g.decision, who = J(R.h(h), '은'); g.confront = null;
+export const tactic = (h, t) => h.goal?.confront?.t === t && h.goal.confront.option === 'means';
+// result: 'won'(대상이 사라졌다) | 'part'(크게 꺾었으나 남았다) | 'fled'(졌으나 살아 돌아왔다). margin은 이긴 정도(작을수록 아슬아슬)
+export function confrontEnd(h, t, id, result, margin) {
+  const S = G.S, g = h.goal, d = g.decision, who = J(R.h(h), '은'), nm = nameOf(t, id); g.confront = null;
   if (result === 'won') {
     const hurt = margin < 5; if (hurt) wound(h);
-    if (d.underdog) { h.fame += 2; if (!h.epithet || /벤 자$/.test(h.epithet)) h.epithet = '이길 수 없던 싸움을 이긴 자'; }
-    record(h, g, d, 'done', who + ' ' + R.b(b) + '에게 맞선 끝에 뜻을 이루었다.' + (hurt ? ' 그러나 그 싸움에서 입은 상처로 힘이 꺾였다.' : '') + (d.underdog ? ' 사람들은 그가 이길 수 없는 싸움을 이겼다고 말했다.' : ''), 2);
+    if (d.underdog) { h.fame += 2; if (!h.epithet || /벤 자$|한 자$/.test(h.epithet)) h.epithet = '이길 수 없던 싸움을 이긴 자'; }
+    record(h, g, d, 'done', who + ' ' + nm + '에게 맞선 끝에 뜻을 이루었다.' + (hurt ? ' 그러나 그 싸움에서 입은 상처로 힘이 꺾였다.' : '') + (d.underdog ? ' 사람들은 그가 이길 수 없는 싸움을 이겼다고 말했다.' : ''), 2);
+  } else if (result === 'part') {
+    if (margin < 5) wound(h);
+    record(h, g, d, 'partial', who + ' ' + nm + '을 크게 꺾었으나 끝내 뿌리 뽑지는 못했다.' + (margin < 5 ? ' 그날의 상처로 힘이 꺾였다.' : ''), 2);
   } else {
     wound(h);
-    const dent = Math.min(3, Math.max(1, Math.round(-margin / 3))); b.power = Math.max(1, b.power - dent);
-    if (d.underdog && !h.epithet) h.epithet = '괴수에게 맞선 자';
-    record(h, g, d, 'failed', who + ' ' + R.b(b) + '에게 상처를 입혔으나 쓰러뜨리지는 못했다. 목숨은 건졌으나 그날의 상처로 힘이 꺾였다.', 2);
+    if (t === 'b') { const b = S.beasts[id]; b.power = Math.max(1, b.power - Math.min(3, Math.max(1, Math.round(-margin / 3)))); }
+    if (d.underdog && !h.epithet) h.epithet = '맞선 자';
+    record(h, g, d, 'failed', who + ' ' + nm + '에게 맞섰으나 뜻을 이루지 못했다. 목숨은 건졌으나 그날의 상처로 힘이 꺾였다.' + (t === 'b' ? ' 괴수도 상처를 입었다.' : ''), 2);
   }
 }
 
 // 영웅이 아는 만큼의 장애와, 가진 것 가운데 맞는 수단, 걸린 위험
-function beastCase(h, g) {
-  const S = G.S, b = S.beasts[g.id];
-  if (!b || !b.alive || b.dormant || S.year - h.born < h.adult) return null;
-  const party = G.hooks.partyPower ? G.hooks.partyPower(h, 'duel') : 0;
-  const pow = h.stats.str * 1.3 + h.stats.mag * 0.8 + party, item = heroItemDuel(h), wars = warSpells(h);
-  const edge0 = pow - b.power, edge = edge0 + item + wars * 2;
-  const means = [item > 0 && '보물', wars > 0 && '싸움의 주문', party > 0 && '길벗'].filter(Boolean);
+function threatCase(h, g) {
+  const S = G.S, t = g.t, id = g.id;
+  if (S.year - h.born < h.adult) return null;
+  const party = G.hooks.partyPower ? G.hooks.partyPower(h, 'duel') : 0, item = heroItemDuel(h), wars = warSpells(h);
+  const ward = h.spells.filter(x => S.spells[x].effect === 'ward').length, aid = h.spells.filter(x => ['heal', 'ward', 'sight'].includes(S.spells[x].effect)).length;
+  let edge0, edge, means = [];
+  if (t === 'b') {
+    const b = S.beasts[id]; if (!b?.alive || b.dormant) return null;
+    edge0 = h.stats.str * 1.3 + h.stats.mag * 0.8 + party - b.power; edge = edge0 + item + wars * 2;
+    if (item > 0) means.push('보물'); if (wars > 0) means.push('싸움의 주문'); if (party > 0) means.push('길벗');
+  } else if (t === 'd') {
+    const d = S.dragons?.[id]; if (!d?.alive) return null;
+    edge0 = h.stats.str * 1.3 + h.stats.mag * 0.8 - dragonPower(d) - 1.5; edge = edge0 + wars * 3 + item + party * 0.5;
+    if (item > 0) means.push('보물'); if (wars > 0) means.push('싸움의 주문'); if (party > 0) means.push('길벗');
+  } else if (t === 'w') {
+    const w = S.hordes?.[id]; if (!w || w.gone != null) return null;
+    const them = Math.max(1, hordeStrength(w) * 0.35), me0 = 30 + h.stats.str * 9 + h.stats.mag * 5, extra = wars * 12 + item * 4 + (G.hooks.partyPower ? G.hooks.partyPower(h, 'horde') : 0);
+    edge0 = 10 * (me0 - them) / them; edge = 10 * (me0 + extra - them) / them;
+    if (item > 0) means.push('보물'); if (wars > 0) means.push('싸움의 주문'); if (party > 0) means.push('길벗');
+  } else if (t === 'c') {
+    const c = S.curses[id]; if (!c?.active) return null;
+    const p0 = 0.12 + h.stats.mag * 0.03 + h.stats.wis * 0.02 + (h.destiny?.curse === c.id ? 0.5 : 0), pe = aid * 0.08 + (G.hooks.partyPower ? G.hooks.partyPower(h, 'lift') : 0);
+    edge0 = (p0 - 0.35) * 20; edge = (p0 + pe - 0.35) * 20;
+    if (aid > 0) means.push('치유와 수호의 말'); if (party > 0) means.push('길벗');
+  } else if (t === 'i') {
+    const im = S.imms[id]; if (!im || ['sealed', 'slain'].includes(im.state)) return null;
+    const p0 = 0.04 + (h.stats.mag + h.stats.wis) * 0.012 + (h.legend ? 0.22 : 0) + (im.state === 'fallen' ? 0.12 : 0) + (im.tier === 1 ? 0.06 : 0) - (im.wounds ? 0 : 0.03);
+    const pe = ward * 0.1 + item * 0.01 + (G.hooks.partyPower ? G.hooks.partyPower(h, 'lift') : 0);
+    edge0 = (p0 - 0.3) * 20; edge = (p0 + pe - 0.3) * 20;
+    if (ward > 0) means.push('봉인의 말'); if (item > 0) means.push('보물');
+  } else return null;
   const risk = ['목숨', ...(party > 0 ? ['길벗'] : []), ...(h.fame >= 3 ? ['쌓은 이름'] : [])];
-  const base = { kind: 'beast', beast: b.id, edge: Math.round(edge), underdog: edge0 < -4, means, risk };
-  const bucket = Math.floor(edge / 4);
-  if (edge >= 0) return { ...base, option: 'frontal', targetState: `${b.id}:f` };
-  if (means.length && edge + 3 >= -2) return { ...base, option: 'means', targetState: `${b.id}:m` };
-  return { ...base, option: 'weak', targetState: `${b.id}:w${bucket}` };
+  const base = { kind: 'confront', t, id, edge: Math.round(edge), underdog: edge0 < -4, means, risk };
+  if (edge0 >= 0) return { ...base, option: 'frontal', targetState: `${t}${id}:f` };
+  if (means.length && edge + 3 >= -2) return { ...base, option: 'means', targetState: `${t}${id}:m` };
+  return { ...base, option: 'weak', targetState: `${t}${id}:w${Math.floor(edge / 4)}` };
 }
 
 function available(h, g, chosen) {
@@ -56,7 +87,7 @@ function available(h, g, chosen) {
     if (spell != null && n.fallen == null && h.home != null && S.towns[h.home]?.nation === n.id)
       return { option: 'study', targetState: spell };
   }
-  if (g.t === 'b' && g.kind !== 'heal') { const c = beastCase(h, g); if (c) return c; }
+  if (g.t && g.kind !== 'heal') { const c = threatCase(h, g); if (c) return c; }
   if (g.kind === 'throne' && h.role !== 'ruler') {
     // 세계에 기록된 인연만 쓴다: 같은 가문, 길벗(동료·원정대). 망명 여부와 무관하게 왕좌를 노리는 이가 대상이다
     const tied = new Set([h.companionOf, ...(h.party || []), ...S.heroes.filter(x => x.companionOf === h.id).map(x => x.id)].filter(i => i != null));
@@ -88,7 +119,7 @@ export function challengesMonth() {
         record(h, g, d, 'cancel', who + ' 달라진 사정으로 준비를 중단했다.');
         continue;
       }
-      if (d.kind === 'beast') { confrontStart(h, g, d, who); continue; }
+      if (d.kind === 'confront' || d.kind === 'beast') { confrontStart(h, g, d, who); continue; }
       const next = available(h, g, d.option === 'appeal' ? d.targetState : undefined);
       if (next?.option !== d.option || next.targetState !== d.targetState) {
         record(h, g, d, 'cancel', who + ' 전에 정한 수단을 더 쓸 수 없어 물러났다.');
@@ -128,25 +159,26 @@ export function challengesMonth() {
     h.challengeCount = h.challengeCount || 0;
     h.pendingChallenge = { entry:g.entry, decision };
     started = true;
-    if (next.kind === 'beast') { record(h, g, decision, 'decision', J(R.h(h), '은') + ' ' + R.b(S.beasts[next.beast]) + (next.option === 'withdraw' ? '의 힘을 가늠해 보고 물러설 마음을 먹었다.' : next.option === 'prepare' ? '의 힘을 가늠해 보고 먼저 힘을 기르기로 했다.' : '에게 맞서기로 마음을 정했다.')); continue; }
+    if (next.kind === 'confront') { record(h, g, decision, 'decision', J(R.h(h), '은') + ' ' + nameOf(next.t, next.id) + (next.option === 'withdraw' ? '의 힘을 가늠해 보고 물러설 마음을 먹었다.' : next.option === 'prepare' ? '의 힘을 가늠해 보고 먼저 힘을 기르기로 했다.' : '에게 맞서기로 마음을 정했다.')); continue; }
     record(h,g,decision,'decision',J(R.h(h),'은') + (next.option === 'study' ? ' 병자를 위해 남은 시간을 고향의 치유술에 쓰기로 했다.' : (h.exiled ? ' 망명 중에도 왕위를 주장하며 ' : ' 왕좌를 노리며 ') + tie(h, S.heroes[next.targetState]) + '에게 뜻을 밝히기로 했다.'));
   }
 }
 
-// 결정 다음 달: 괴수 앞에서 실제로 행동에 옮긴다
+// 결정 다음 달: 장애 앞에서 실제로 행동에 옮긴다
 function confrontStart(h, g, d, who) {
-  const S = G.S, b = S.beasts[d.beast];
-  if (!b?.alive || b.dormant) { record(h, g, d, 'cancel', who + ' 맞서려던 괴수가 사라져 길을 거두었다.'); return; }
+  if (d.kind === 'beast') { d.kind = 'confront'; d.t = 'b'; d.id = d.beast; }   // 옛 저장
+  const t = d.t, id = d.id, nm = nameOf(t, id);
+  if (!targetLive({ t, id })) { record(h, g, d, 'cancel', who + ' 맞서려던 상대가 사라져 길을 거두었다.'); return; }
   const means = d.means.length ? d.means.join('·') : '';
   if (d.option === 'withdraw') {
-    record(h, g, d, 'withdraw', who + ' ' + J(R.b(b), '은') + ' 자신이 감당할 상대가 아니라며 걸었던 것을 지키기로 했다.');
+    record(h, g, d, 'withdraw', who + ' ' + J(nm, '은') + ' 자신이 감당할 상대가 아니라며 걸었던 것을 지키기로 했다.');
     abandonOath(h, who + ' 끝내 맹세를 접었다.', d.last);
   } else if (d.option === 'prepare') {
     d.phase = 'prepared';   // 결정 기록 한 줄이면 된다: 이어지는 배움·보물 찾기가 맹세에 묶여 남는다
   } else {
-    g.confront = { beast: b.id, option: d.option };
+    g.confront = { t, id, option: d.option };
     record(h, g, d, 'execute', d.option === 'means'
-      ? who + ' 힘으로는 모자라도 ' + means + '에 기대어 ' + R.b(b) + '의 약한 곳을 노리러 나섰다. 걸린 것은 ' + d.risk.join('과 ') + '이었다.'
-      : who + (d.underdog ? ' 이길 가망이 낮은 줄 알면서도 ' : ' ') + R.b(b) + '에게 맞서러 나섰다. 걸린 것은 ' + d.risk.join('과 ') + '이었다.');
+      ? who + ' 힘으로는 모자라도 ' + means + '에 기대어 ' + nm + '의 약한 곳을 노리러 나섰다. 걸린 것은 ' + d.risk.join('과 ') + '이었다.'
+      : who + (d.underdog ? ' 이길 가망이 낮은 줄 알면서도 ' : ' ') + nm + '에게 맞서러 나섰다. 걸린 것은 ' + d.risk.join('과 ') + '이었다.');
   }
 }

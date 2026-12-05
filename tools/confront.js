@@ -30,8 +30,8 @@ const hold = (fn) => { const w = G.rng.wpick; try { return fn(); } finally { del
 {
   const { h, b } = hero(15, 8, 5);
   month(); const d = h.goal.decision;
-  assert.equal(d.option, 'frontal'); assert.equal(d.beast, b.id); assert.ok(d.risk.includes('목숨')); assert.equal(d.underdog, false);
-  month(); assert.equal(d.phase, 'execute'); assert.equal(h.goal.confront.beast, b.id);
+  assert.equal(d.option, 'frontal'); assert.equal(d.id, b.id); assert.equal(d.t, 'b'); assert.ok(d.risk.includes('목숨')); assert.equal(d.underdog, false);
+  month(); assert.equal(d.phase, 'execute'); assert.equal(h.goal.confront.id, b.id);
   assert.equal(goalAim(h, G.rng).q, 'hunt');
 }
 // 2) 힘이 모자라도 가진 수단이 있으면 수단, 수단을 빼면 선택이 달라진다
@@ -59,7 +59,7 @@ const hold = (fn) => { const w = G.rng.wpick; try { return fn(); } finally { del
   S.challengeStarts = { year: S.year, count: 0 }; for (const x of S.heroes) x.goal = null;
   const { h, b } = hero(15, 8, 5); month(); month();
   const str = h.stats.str, pw = b.power; h.goal.decision.underdog = true;
-  confrontEnd(h, b, 'fled', -6);
+  confrontEnd(h, 'b', b.id, 'fled', -6);
   assert.equal(h.stats.str, str - 1); assert.ok(b.power < pw); assert.equal(h.goal.decision.phase, 'failed'); assert.equal(h.scars, 1);
   assert.ok(h.epithet);
   const last = S.chron.at(-1); assert.equal(last.challenge, 'failed'); assert.ok(last.oath); assert.ok(Number.isInteger(last.c));

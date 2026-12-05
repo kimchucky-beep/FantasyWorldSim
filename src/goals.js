@@ -18,7 +18,7 @@ const heroPow = h => h.stats.str * 1.3 + h.stats.mag * 0.8 + (G.hooks.partyPower
 const dist = (a, b) => Math.hypot(wrapDx(a.x - b.x), a.y - b.y);
 
 // 대상이 아직 세상에 있는가
-function targetLive(g) {
+export function targetLive(g) {
   const S = G.S;
   if (g.t === 'b') return S.beasts[g.id]?.alive && !S.beasts[g.id].dormant;
   if (g.t === 'c') return !!S.curses[g.id]?.active;
@@ -197,7 +197,7 @@ export function onSlain(v) {
 export function onGoalDeath(h) {
   const g = h.goal; if (!isOpen(g)) return;
   g.state = 'failed'; g.end = G.S.year;
-  const honored = g.decision?.phase === 'fell';   // 맞서다 쓰러진 영웅의 맹세는 기록되고 이어진다
+  const honored = g.decision?.phase === 'fell' || g.fell === true;   // 맞서다 쓰러진 영웅의 맹세는 기록되고 이어진다
   if (h.fame >= 4 || h.legend || honored) recordOutcome(g, log('hero', 1, `${J(R.h(h), '은')} ${goalLine(g)} 맹세를 이루지 못한 채 눈을 감았다.`, { x: h.x, y: h.y }, g.decision?.last ?? g.entry ?? null));
   inheritOath(h, g, honored);
 }
@@ -227,7 +227,7 @@ export function chainOath(h, from) {
 // 영웅이 죽어도 이야기는 이어진다: 이름난 영웅의 못 다 한 맹세(맞설 대상이 있는 것)를 곁에 있던 이나 핏줄이 잇는다
 function inheritOath(h, g, honored = false) {
   const S = G.S, rng = G.rng;
-  if (!(honored ? ['nation', 'revenge', 'world', 'seal', 'love'] : ['nation', 'revenge', 'world', 'seal']).includes(g.kind) || !(honored || h.fame >= 3 || h.legend)) return;
+  if (!(honored ? ['nation', 'revenge', 'world', 'seal', 'love', 'throne'] : ['nation', 'revenge', 'world', 'seal']).includes(g.kind) || !(honored || h.fame >= 3 || h.legend)) return;
   const tgtGone = g.t === 'b' ? !S.beasts[g.id]?.alive : g.t === 'i' ? ['sealed', 'slain'].includes(S.imms[g.id]?.state) : false;
   if (tgtGone || !rng.chance(0.8)) return;
   const ok = x => x && x.alive && x !== h && x.unit == null && !isOpen(x.goal) && x.darkLord == null && G.S.year - x.born >= x.adult;
@@ -380,7 +380,11 @@ function checkGoal(h, rng) {
 export function goalAim(h, rng) {
   const S = G.S, g = h.goal;
   if (!isOpen(g)) return null;
-  if (g.confront) { const cb = S.beasts[g.confront.beast]; if (cb?.alive && !cb.dormant) return { q: 'hunt', target: cb.id }; g.confront = null; }
+  if (g.confront) {
+    const { t, id } = g.confront;
+    if (targetLive({ t, id })) return { b: { q: 'hunt', target: id }, d: { q: 'dragonslay', target: id }, w: { q: 'horde', target: id }, c: { q: 'liftcurse', target: id }, i: { q: 'seal', target: 'i:' + id } }[t];
+    g.confront = null;
+  }
   const prep = () => rng.chance(0.5) ? { q: 'learn' } : { q: 'treasure' };
   const vsBeast = id => { const b = S.beasts[id]; if (!b || !b.alive || b.dormant) return null; return heroPow(h) + 9 < b.power * 0.85 && rng.chance(0.5) ? prep() : { q: 'hunt', target: id }; };
   if (g.kind === 'heal') return rng.wpick([{ q: 'pilgrim' }, { q: 'learn' }, { q: 'treasure' }], x => ({ pilgrim: 3, learn: 2, treasure: 2 })[x.q]);
