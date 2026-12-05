@@ -7,7 +7,7 @@ import { log, R, J, placeOf, locR } from './chron.js';
 import { josa } from './lang.js';
 import { DOMAIN } from './data.js';
 import { pickGoal, killerOf } from './goals.js';
-import { withdraw } from './gods.js';
+import { withdraw, ensureSanctum } from './gods.js';
 import { fall } from './servants.js';
 import { woundImm } from './bonds.js';
 import { castBless } from './mystic.js';
@@ -252,6 +252,7 @@ export function unseal(im, by, rng) {
   const S = G.S;
   const yrs = S.year - (im.sealed ?? S.year);
   const wasFallen = im.fell != null;
+  ensureSanctum(im, rng); // 한 번도 은거한 적 없이 봉인되었다면 은거처가 없다
   im.state = 'withdrawn'; im.unsealed = S.year; im.unsealedBy = by ? (by.t === 'h' ? 'h:' + by.id : 'i:' + by.id) : null;
   im.hidingSince = S.year; im.sealed = null;
   const who = by ? (by.t === 'h' ? R.h(S.heroes[by.id]) : R.i(S.imms[by.id])) : null;

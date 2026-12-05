@@ -341,18 +341,28 @@ function isDone(im) {
 }
 
 const SANCTUM = { sea: '심해의 궁전', sky: '구름 위 봉우리', star: '별빛 봉우리', frost: '얼음 끝의 성채', death: '안개 너머의 회랑', dark: '세상 밑의 그림자 골짜기', dream: '깨어서는 닿지 못하는 안개 섬', fire: '불의 산 꼭대기', earth: '산의 심장', time: '시간이 멈춘 모래 언덕' };
-export function withdraw(im, rng) {
+// 은거처를 정한다. 주인을 잃은(lord가 null인) 권속도 있으니 주인이 있을 때만 주인의 은거처를 따른다
+function makeSanctum(im, rng) {
   const S = G.S, P = G.P;
-  if (im.state !== 'active') return;
+  const lord = im.tier === 1 && im.lord != null ? S.imms[im.lord] : null;
   let target;
-  if (im.tier === 1 && S.imms[im.lord].sanctum) target = S.imms[im.lord].sanctum.region;
+  if (lord && lord.sanctum) target = lord.sanctum.region;
   else if (im.domain === 'sea') target = rng.wpick(P.regions.filter(r => !r.land), r => r.nbLand.length ? 0 : 1).id;
   else if (['frost', 'death'].includes(im.domain)) target = rng.wpick(P.regions.filter(r => r.land), r => r.temp < -14 ? 1 : 0.001).id;
   else target = rng.wpick(P.regions.filter(r => r.land), r => Math.pow(Math.max(0.01, r.elev), 4) * (r.feats.length ? 1 : 0.5)).id;
-  const kind = im.tier === 1 && S.imms[im.lord].sanctum ? S.imms[im.lord].sanctum.kind : (SANCTUM[im.domain] || rng.pick(['닿을 수 없는 봉우리', '지도에 없는 섬', '구름 속의 정원']));
+  const kind = lord && lord.sanctum ? lord.sanctum.kind : (SANCTUM[im.domain] || rng.pick(['닿을 수 없는 봉우리', '지도에 없는 섬', '구름 속의 정원']));
   let site = S.sites.find(s => s.sanctum && s.region === target);
   if (!site) { site = makeSite(im, target, rng, kind); site.sanctum = true; }
-  im.state = 'withdrawn'; im.withdrew = S.year; im.sanctum = { region: target, kind, site: site.id };
+  return { region: target, kind, site: site.id };
+}
+// 은거처가 없는 불멸자(은거한 적 없이 봉인된 이 등)에게 하나 마련해 준다
+export const ensureSanctum = (im, rng) => im.sanctum || (im.sanctum = makeSanctum(im, rng));
+export function withdraw(im, rng) {
+  const S = G.S;
+  if (im.state !== 'active') return;
+  // 다시 은거할 때는 전에 머물던 은거처로 돌아간다
+  const sanct = im.sanctum || makeSanctum(im, rng), target = sanct.region, kind = sanct.kind;
+  im.state = 'withdrawn'; im.withdrew = S.year; im.sanctum = sanct;
   const stayed = S.mortalStart != null && S.year > S.mortalStart ? S.year - S.mortalStart : 0;
   const how = im.linger === 'ages' && stayed > 800 ? `${stayed}년 동안 필멸자들 사이를 거닐던 ` : im.linger === 'early' ? '맡은 일을 서둘러 마친 ' : '할 일을 다 마쳤다고 여긴 ';
   log('god', 3, `${how}${J(immTok(im), '은')} 누구도 닿을 수 없는 ${placeOf(target)}의 ${kind}${josa(kind, '로')} 물러났다. 그 뒤로 ${J(immTok(im), '은')} 세상을 내려다볼 뿐, 생명의 일에 손대지 않았다.`, locR(target));
