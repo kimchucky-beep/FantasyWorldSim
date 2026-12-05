@@ -110,6 +110,8 @@ export function initUI(map) {
   cn.innerHTML = Object.entries(CX).map(([k, v]) => `<button data-cx="${k}" class="${k === ui.codexTab ? 'on' : ''}">${v}</button>`).join('');
   cn.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ui.codexTab = b.dataset.cx; cn.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderCodex(); });
   document.body.addEventListener('click', e => {
+    const chain = e.target.closest('[data-place-chain]');
+    if (chain) return openChain(Number(chain.dataset.placeChain));
     const ex = e.target.closest('[data-export]'); if (ex) { const v = ex.dataset.export; downloadAge(ui.map, v === 'all' ? null : G.S.ages[+v]); return; }
     const sg = e.target.closest('[data-saga]'); if (sg) { openSaga(+sg.dataset.saga); return; }
     const ai = e.target.closest('[data-ai]'); if (ai) { openAI(ai.dataset.ai); return; }
@@ -331,10 +333,11 @@ function placeHistory(tw) {
     rows.push([k, e]);
   }
   const keep = rows.length > 16 ? [...rows.slice(0, 5), null, ...rows.slice(-10)] : rows;
-  if (rows.length < 2) return '';
+  const linked = rows.filter(([k, e]) => Number.isInteger(e.c) && C[e.c]?.challenge === 'done');
+  if (rows.length < 2 && !linked.length) return '';
   const towns = [...chain].map(i => S.towns[i]).sort((a, b) => a.founded - b.founded);
   const head = towns.length > 1 ? `<p class="muted">이 자리에는 ${towns.map(t => L('t', t.id, t.name) + (t.ruined != null ? '(' + yr(t.ruined) + ' 몰락)' : '')).join(' → ')}${josaI(towns[towns.length - 1].name) === '을' ? '이' : '가'} 차례로 섰다.</p>` : '';
-  return `<div class="hist"><div class="live-h">이 땅의 역사</div>${head}${keep.map(r => r ? `<div class="pl-log"><span class="muted">${yr(r[1].y)}</span> ${linkify(r[1].text)}${r[2] && r[2].n > 1 ? ` <span class="muted">(이후 ${yr(r[2].last)}까지 ${r[2].n - 1}번 더)</span>` : ''}</div>` : '<div class="muted">…</div>').join('')}</div>`;
+  return `<div class="hist"><div class="live-h">이 땅의 역사</div>${head}${linked.map(([k, e]) => `<button type="button" data-place-chain="${k}">${yr(e.y)} 왕위 교체의 까닭</button>`).join('')}${keep.map(r => r ? `<div class="pl-log"><span class="muted">${yr(r[1].y)}</span> ${linkify(r[1].text)}${r[2] && r[2].n > 1 ? ` <span class="muted">(이후 ${yr(r[2].last)}까지 ${r[2].n - 1}번 더)</span>` : ''}</div>` : '<div class="muted">…</div>').join('')}</div>`;
 }
 export function renderLive() {
   const el = document.getElementById('liveStories'), S = G.S; if (!el || !S) return;

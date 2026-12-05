@@ -432,7 +432,9 @@ function usurp(h, rng) {
   if (rng.chance(clamp(p, 0.05, 0.85))) {
     const kill = h.moral.mercy < 0 || rng.chance(0.5);
     h.family = h.family; n.dynasty = null;
-    log('hero', 3, `${J(R.h(h), '이')} ${R.n(n)}의 ${rulerTitle(n)} ${J(R.h(r), '을')} ${kill ? '죽이고' : '몰아내고'} 왕좌를 빼앗았다.`, locR(S.towns[n.capital].region));
+    const capital = S.towns[n.capital];
+    const place = backing ? R.t(capital) + '에서 ' : '';
+    log('hero', 3, `${J(R.h(h), '이')} ${place}${R.n(n)}의 ${rulerTitle(n)} ${J(R.h(r), '을')} ${kill ? '죽이고' : '몰아내고'} 왕좌를 빼앗았다.`, locR(capital.region), backing ? d.last : undefined);
     if (kill) { r.alive = false; r.died = S.year; r.cause = `${J(R.h(h), '의')} 손에 죽었다`.replace('의의', '의'); }
     else { r.role = 'adventurer'; r.exiled = true; }
     setRuler(n, h); h.fame += 3;
