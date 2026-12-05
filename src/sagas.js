@@ -145,7 +145,7 @@ export function onHeroEnd(h) {
   let end;
   if (h.away) end = `${J(R.h(h), '은')} 죽지 않았다. ${{ depart: '어느 저녁, 그는 지는 해를 따라 세상 끝으로 걸어갔다', under: '그는 산 밑 동굴로 내려가 다시는 해를 보지 않았다', hermit: '그는 모든 것을 내려놓고 깊은 곳에 숨어 살았다' }[h.away]}. 떠나기 전 그가 남긴 말은 이것뿐이었다. ${sayAny(h, 'last', 'away')} ${remembered(h)}`;
   else end = `${age}살, ${J(R.h(h), '은')} ${h.cause ? plain(h.cause) : '숨을 거두었다'}. 그의 마지막 말은 이랬다. ${sayAny(h, 'last', 'end')} ${tragic ? `${failedDestiny ? '예언은 끝내 이루어지지 못했다. ' : ''}${young ? '너무 이른 끝이었다. ' : ''}노래꾼들은 지금도 그 이름을 부를 때면 목소리를 낮춘다.` : remembered(h)}`;
-  const title = `${h.name}${h.epithet ? ', ' + h.epithet : ''}`;
+  const title = tragic ? `${h.name}의 비극` : `${h.name}${h.epithet ? ', ' + h.epithet : ''}`;
   publish(kind, title, `${KINDS[kind]} · ${yearText(h.born)} – ${yearText(h.died ?? h.awayYear ?? S.year)}`, [opening, who, ...body, end], ['h:' + h.id]);
 }
 
