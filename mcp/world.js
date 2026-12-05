@@ -5,7 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { G, yearText } from '../src/state.js';
 import { newWorld, loadWorld, step } from '../src/sim.js';
-import { plain, spName, natName, heroName, placeOf, featLabel, collapseRuns } from '../src/chron.js';
+import { plain, spName, natName, heroName, placeOf, featLabel, collapseRuns, causesOf, effectsOf } from '../src/chron.js';
 import { DOMAIN, GOV, ROLES, EFFECTS, TECH, techTier, eraName } from '../src/data.js';
 import { BOND } from '../src/gods.js';
 import { describeArch } from '../src/races.js';
@@ -127,6 +127,8 @@ function events(ref, limit = 60, minImp = 1) {
   const pick = ks.length > limit ? ks.filter(k => S.chron[k].imp >= minImp + 1).slice(-limit) : ks;
   return collapseRuns(pick.map(k => S.chron[k])).map(evOut);
 }
+// 기록의 번호(id)와 까닭(because)·이어진 일의 수(ledTo)를 함께 내보낸다
+export const evOutK = (e, k) => ({ id: k, ...evOut(e), ...(e.c != null ? { because: [].concat(e.c) } : {}), ...(G.kids && G.kids[k] ? { ledTo: G.kids[k].length } : {}) });
 export const evOut = e => ({ year: yearText(e.y), y: mortalYear(e.y), importance: e.imp, category: e.cat, text: plain(e.text), refs: e.refs });
 const nm = {
   h: id => heroName(G.S.heroes[id]), n: id => natName(G.S.nations[id]), i: id => G.S.imms[id].name, s: id => spName(G.S.species[id]),
@@ -278,11 +280,27 @@ export function get(ref, { timeline = 60 } = {}) {
 }
 const strip = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && !(Array.isArray(v) && !v.length)));
 
-export function chronicle({ from, to, ref, minImportance = 2, category, limit = 80 } = {}) {
+export function chronicle({ from, to, ref, minImportance = 2, category, limit = 80, eventId } = {}) {
+  if (eventId != null) return chain(eventId);
   const S = G.S, a = from != null ? toSimYear(from) : -Infinity, b = to != null ? toSimYear(to) : Infinity;
-  let es = ref ? (G.idx[ref] || []).map(k => S.chron[k]) : S.chron;
-  es = es.filter(e => e.y >= a && e.y <= b && e.imp >= minImportance && (!category || e.cat === category));
-  return { total: es.length, events: es.slice(-limit).map(evOut) };
+  const keep = k => { const e = S.chron[k]; return e.y >= a && e.y <= b && e.imp >= minImportance && (!category || e.cat === category); };
+  let sel;
+  if (ref) sel = (G.idx[ref] || []).filter(keep);
+  else { sel = []; for (let k = 0; k < S.chron.length; k++) if (keep(k)) sel.push(k); }
+  return { total: sel.length, events: sel.slice(-limit).map(k => evOutK(S.chron[k], k)) };
+}
+
+// 한 기록의 까닭과 그 기록이 부른 일. 기록의 번호(id)는 chronicle이 돌려준다
+export function chain(id) {
+  const S = G.S, e = S.chron[id];
+  if (!e) return { error: '그런 기록이 없습니다', id };
+  const line = k => evOutK(S.chron[k], k);
+  return {
+    event: line(id),
+    causes: causesOf(id, 6, 24).map(c => ({ depth: c.depth, ...line(c.k) })),
+    effects: effectsOf(id, 3, 30).map(c => ({ depth: c.depth, ...line(c.k) })),
+    note: 'causes는 가까운 까닭부터, effects는 가까운 일부터다. 연대기에 까닭이 적히지 않은 일(자연스러운 흐름, 인과를 따로 묶지 않은 사건)은 비어 있을 수 있다.',
+  };
 }
 
 export function overview() {

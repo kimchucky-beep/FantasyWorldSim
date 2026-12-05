@@ -1,6 +1,6 @@
 // 문명: 정착지, 나라, 신앙, 선악, 외교, 전쟁, 기술, 마법 습득
 import { G } from './state.js';
-import { log, R, J, placeOf, locR, nameFeature, featLabel, natName, spName } from './chron.js';
+import { log, R, J, placeOf, locR, nameFeature, featLabel, natName, spName, lastAbout } from './chron.js';
 import { makeLanguage, deriveLanguage, nameFrom, conceptsFor, lex, josa, makeWord, styleForDomain } from './lang.js';
 import { TECHS, TECH, GOV, townKind, EFFECTS, DOMAIN, techTier, eraName, TECH_ERAS } from './data.js';
 import { suit, deriveLifespan, hybridize } from './life.js';
@@ -662,6 +662,9 @@ function maybeWar(a, b, rng) {
   declareWar(att, def, rng, why);
 }
 
+// 방금 시작된 전쟁 기록에 선포한 기록의 번호를 달아, 뒤이은 싸움·화평이 그 전쟁을 따라가게 한다
+const markWar = () => { const L = G.S.warlog; if (L && L.length) L[L.length - 1].open = G.S.chron.length - 1; };
+
 export function declareWar(a, b, rng, why) {
   const S = G.S;
   if (atWar(a, b)) return;
@@ -669,10 +672,14 @@ export function declareWar(a, b, rng, why) {
   warBegan(a, b, why);
   a.allies = a.allies.filter(x => x !== b.id); b.allies = b.allies.filter(x => x !== a.id);
   const holy = why && why.includes('이교도');
-  log('war', a.towns.length + b.towns.length >= 6 || holy ? 2 : 1, `${J(R.n(a), '이')} ${why ? why + ' ' : ''}${R.n(b)}에 ${holy ? '성전(聖戰)' : '전쟁'}을 선포했다.`, locR(S.towns[b.capital].region));
+  // 무엇이 이 전쟁을 불렀는가: 두 나라가 함께 나온 가장 가까운 기록(전의 싸움·약속·외면), 굶주림 때문이라면 그 흉년과 기근
+  const grievance = lastAbout(['n:' + a.id, 'n:' + b.id], 80, e => e.cat !== 'nature')
+    ?? (why && /굶주|흉년/.test(why) ? lastAbout(['n:' + a.id], 15, e => /기근|굶주|흉년/.test(e.text)) : null);
+  log('war', a.towns.length + b.towns.length >= 6 || holy ? 2 : 1, `${J(R.n(a), '이')} ${why ? why + ' ' : ''}${R.n(b)}에 ${holy ? '성전(聖戰)' : '전쟁'}을 선포했다.`, locR(S.towns[b.capital].region), grievance ?? null);
+  markWar();
   remember(b, 'n:' + a.id, -30);
   if (why === '반역자를 벌하겠다며') return;
-  const join = (al, text) => { al.wars.push(a.id); a.wars.push(al.id); al.warStart[a.id] = a.warStart[al.id] = S.year; warBegan(al, a, '침공에 맞서'); log('war', 2, text, locR(S.towns[b.capital].region)); remember(b, 'n:' + al.id, 35); remember(al, 'n:' + a.id, -15); };
+  const join = (al, text) => { al.wars.push(a.id); a.wars.push(al.id); al.warStart[a.id] = a.warStart[al.id] = S.year; warBegan(al, a, '침공에 맞서'); log('war', 2, text, locR(S.towns[b.capital].region)); markWar(); remember(b, 'n:' + al.id, 35); remember(al, 'n:' + a.id, -15); };
   for (const al of b.allies.map(i => S.nations[i])) {
     if (al.fallen != null || atWar(al, a)) continue;
     // 악한 동맹은 맹약보다 제 이익을 먼저 센다
@@ -695,7 +702,7 @@ export function declareWar(a, b, rng, why) {
       // 악한 이웃은 함께 싸우지 않고, 상처 입은 쪽의 빈틈을 노린다
       c.wars.push(b.id); b.wars.push(c.id); c.warStart[b.id] = b.warStart[c.id] = S.year; warBegan(c, b, '빈틈을 노려');
       remember(b, 'n:' + c.id, -35);
-      log('war', 2, `${J(R.n(b), '이')} ${J(R.n(a), '과')} 싸우는 틈을 타, ${J(R.n(c), '이')} 그 등 뒤를 쳤다.`, locR(S.towns[b.capital].region));
+      log('war', 2, `${J(R.n(b), '이')} ${J(R.n(a), '과')} 싸우는 틈을 타, ${J(R.n(c), '이')} 그 등 뒤를 쳤다.`, locR(S.towns[b.capital].region)); markWar();
     }
   }
 }
@@ -831,6 +838,11 @@ function absorb(big, small, conquered = false) {
 export function fallNation(n, msg) {
   const S = G.S;
   if (n.fallen != null) return;
+  // 무엇 때문에 무너졌는가: 가장 가까운 싸움의 기록과, 치르던 전쟁을 선포한 기록
+  const lastFight = lastAbout(['n:' + n.id], 3, e => e.cat === 'war');
+  let declared = null; const WL = S.warlog || [];
+  for (let i = WL.length - 1; i >= 0 && declared == null; i--) { const w = WL[i]; if (w.end == null && w.open != null && (w.a === n.id || w.b === n.id)) declared = w.open; }
+  const fallCause = [lastFight, declared].filter(x => x != null);
   n.fallen = S.year;
   for (const oid of n.wars) warEnded(n, S.nations[oid]);
   for (const o of S.nations) { o.wars = o.wars.filter(x => x !== n.id); o.allies = o.allies.filter(x => x !== n.id); }
@@ -838,7 +850,7 @@ export function fallNation(n, msg) {
   const r = S.heroes[n.ruler]; if (r && r.alive) { r.role = 'adventurer'; r.exiled = true; }
   onNationGone(n, null);
   for (const k of n.tech) checkLost(k);
-  log('civ', 3, msg || `${J(R.n(n), '이')} 무너졌다. ${n.founded != null ? (S.year - n.founded) + '년 만의 일이었다.' : ''}`);
+  log('civ', 3, msg || `${J(R.n(n), '이')} 무너졌다. ${n.founded != null ? (S.year - n.founded) + '년 만의 일이었다.' : ''}`, null, fallCause.length ? fallCause : null);
   onNationFall(n);
 }
 

@@ -1,6 +1,6 @@
 // 연대기·백과·살펴보기
 import { G, yearText } from './state.js';
-import { J, CATS, spName, natName, heroName, featLabel, featName, skyName, worldName, placeOf, nameMode, townName } from './chron.js';
+import { J, CATS, spName, natName, heroName, featLabel, featName, skyName, worldName, placeOf, nameMode, townName, causesOf, effectsOf } from './chron.js';
 import { DOMAIN, GOV, TECH, TECHS, EFFECTS, ROLES, CURSE, techTier, eraName, NEED_TEXT } from './data.js';
 import { BIOMES } from './planet.js';
 import { SUFFIX, josa } from './lang.js';
@@ -137,6 +137,7 @@ export function initUI(map) {
   };
   document.getElementById('btnBook').onclick = () => { const l = G.S.sagas || []; if (l.length) downloadSagas(l, `${G.S.worldName ? G.S.worldName.name : '세계'}의 이야기책.html`); };
   document.getElementById('chronList').addEventListener('click', e => {
+    const c = e.target.closest('[data-chain]'); if (c) return openChain(+c.dataset.chain);
     const g = e.target.closest('[data-goto]'); if (!g) return;
     const [x, y] = g.dataset.goto.split(',').map(Number); map.centerOn(x, y, 3); map.sel = { x, y };
   });
@@ -297,6 +298,19 @@ export function sagaArrived() {
   if (tabOn) renderSagas(); else document.getElementById('sagaBadge').textContent = ui.unread;
 }
 
+// 한 일의 까닭(위)과 그 일이 부른 일(아래)을 책장처럼 펼쳐 보인다
+export function openChain(k) {
+  const C = G.S.chron, e = C[k]; if (!e) return;
+  const row = (j, cls, d) => `<div class="chn ${cls}" style="margin-left:${Math.min(d, 4) * 14}px"><span class="yy">${yr(C[j].y)}</span>${linkify(C[j].text)}</div>`;
+  const up = causesOf(k, 6, 20).reverse(), down = effectsOf(k, 3, 30);
+  const maxUp = up.reduce((m, x) => Math.max(m, x.depth), 0);
+  document.getElementById('readerBody').innerHTML = `<h2>까닭과 이어진 일</h2><div class="sub">연대기에 남은 한 일이 무엇에서 비롯되었고, 무엇으로 이어졌는가</div>`
+    + (up.length ? `<h3 class="chnh">▲ 이 일의 까닭</h3>` + up.map(x => row(x.k, 'cause', maxUp - x.depth)).join('') : `<p class="muted">이 일에 기록된 까닭은 없습니다.</p>`)
+    + `<h3 class="chnh">● 이 일</h3>` + row(k, 'now', maxUp)
+    + (down.length ? `<h3 class="chnh">▼ 이 일이 부른 일 (${down.length}${down.length >= 30 ? '+' : ''})</h3>` + down.map(x => row(x.k, 'effect', maxUp + x.depth)).join('') : `<p class="muted">이 일에서 이어진 기록은 아직 없습니다.</p>`);
+  document.getElementById('reader').hidden = false;
+}
+
 export function renderChron(force) {
   if (!ui.dirtyChron && !force) return;
   ui.dirtyChron = false;
@@ -307,7 +321,7 @@ export function renderChron(force) {
     const e = C[k];
     if (e.imp < ui.minImp || !ui.filters.has(e.cat)) continue;
     const note = G.S.llm?.notes?.[k];
-    out.push(`<div class="ev imp${e.imp}"><div class="when"><span>${yr(e.y)}</span><span class="cat cat-${e.cat}">${CATS[e.cat]}</span>${e.x != null ? `<span class="goto" data-goto="${e.x},${e.yy}" title="지도에서 보기">⌖</span>` : ''}</div><div class="txt">${linkify(e.text)}</div>${note ? `<div class="llm-note"><span class="muted">✒ 이야기꾼의 기록</span>${mdBody(note.text)}</div>` : ''}</div>`);
+    out.push(`<div class="ev imp${e.imp}"><div class="when"><span>${yr(e.y)}</span><span class="cat cat-${e.cat}">${CATS[e.cat]}</span>${e.x != null ? `<span class="goto" data-goto="${e.x},${e.yy}" title="지도에서 보기">⌖</span>` : ''}${e.c != null || (G.kids && G.kids[k]) ? `<span class="chain" data-chain="${k}" title="이 일의 까닭과 이어진 일">⛓</span>` : ''}</div><div class="txt">${linkify(e.text)}</div>${note ? `<div class="llm-note"><span class="muted">✒ 이야기꾼의 기록</span>${mdBody(note.text)}</div>` : ''}</div>`);
   }
   el.innerHTML = out.join('') || '<p class="muted">아직 기록이 없습니다.</p>';
 }

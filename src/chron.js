@@ -83,22 +83,80 @@ export function honor(h, rank) {
   return true;
 }
 
-export function log(cat, imp, text, loc) {
+// 인과: 한 일이 다른 일의 까닭이 되면 그 까닭의 번호(연대기의 몇 번째 기록인가)를 e.c에 남긴다. 까닭이 여럿이면 배열.
+// cause를 주지 않으면(undefined) 전쟁 기록만 그 전쟁을 선포한 기록을 까닭으로 삼고, null을 주면 까닭이 없다는 뜻이다.
+export function log(cat, imp, text, loc, cause) {
   const S = G.S;
   if (imp <= 0) return null;
   const refs = [...new Set([...text.matchAll(/\{\{(\w):([\w]+)\|/g)].map(m => m[1] + ':' + m[2]))];
   const e = { y: S.year, m: S.month, cat, imp, text, refs };
   if (loc) { e.x = loc.x; e.yy = loc.y; }
+  const k = S.chron.length;
+  const c = fixCause(cause === undefined ? (cat === 'war' ? warCause(refs, k) : null) : cause, k);
+  if (c != null) e.c = c;
   S.chron.push(e);
-  const k = S.chron.length - 1;
   if (G.idx) for (const r of refs) (G.idx[r] || (G.idx[r] = [])).push(k);
+  if (c != null) linkKids(c, k);
   if (G.ui && G.ui.onLog) G.ui.onLog(e, k);
   return e;
 }
 
+// 까닭으로 쓸 수 있는 번호만 남긴다: 정수이고, 이 기록보다 앞서고, 겹치지 않는 것
+function fixCause(c, k) {
+  if (c == null) return null;
+  const list = [...new Set([].concat(c).filter(x => Number.isInteger(x) && x >= 0 && x < k))];
+  return list.length === 0 ? null : list.length === 1 ? list[0] : list;
+}
+function linkKids(c, k) { const K = G.kids || (G.kids = {}); for (const p of [].concat(c)) (K[p] || (K[p] = [])).push(k); }
+
+// 싸움·화평·점령 같은 전쟁 기록은 두 나라가 맞붙은 전쟁의 선포 기록을 까닭으로 삼는다
+function warCause(refs, k) {
+  const L = G.S.warlog; if (!L || !L.length) return null;
+  const ns = refs.filter(r => r[0] === 'n').map(r => +r.slice(2));
+  if (ns.length < 2) return null;
+  for (let i = L.length - 1, seen = 0; i >= 0 && seen < 400; i--, seen++) {
+    const w = L[i];
+    if (w.open == null || w.open >= k) continue;
+    if (w.end != null && w.end < G.S.year) continue;
+    if (ns.includes(w.a) && ns.includes(w.b)) return w.open;
+  }
+  return null;
+}
+
+// 어떤 대상들이 함께 나온 가장 최근의 기록(within년 안). 까닭을 짚을 때 쓴다
+export function lastAbout(keys, within = 60, pred = null) {
+  const S = G.S, ix = G.idx && G.idx[keys[0]]; if (!ix) return null;
+  for (let i = ix.length - 1; i >= 0; i--) {
+    const e = S.chron[ix[i]]; if (!e) continue;
+    if (e.y < S.year - within) break;
+    if (keys.every(r => e.refs.includes(r)) && (!pred || pred(e))) return ix[i];
+  }
+  return null;
+}
+const parentsOf = k => { const c = G.S.chron[k] && G.S.chron[k].c; return c == null ? [] : [].concat(c); };
+// 한 일의 까닭들(가까운 것부터 먼 것으로), 그 일이 부른 일들(가까운 것부터). 둘 다 { k, depth } 목록
+export function causesOf(k, maxDepth = 6, max = 24) {
+  const out = [], seen = new Set([k]); let layer = [k];
+  for (let d = 1; d <= maxDepth && layer.length && out.length < max; d++) {
+    const next = [];
+    for (const x of layer) for (const p of parentsOf(x)) if (!seen.has(p)) { seen.add(p); next.push(p); out.push({ k: p, depth: d }); }
+    layer = next;
+  }
+  return out.slice(0, max);
+}
+export function effectsOf(k, maxDepth = 3, max = 24) {
+  const out = [], seen = new Set([k]); let layer = [k];
+  for (let d = 1; d <= maxDepth && layer.length && out.length < max; d++) {
+    const next = [];
+    for (const x of layer) for (const c of (G.kids && G.kids[x]) || []) if (!seen.has(c)) { seen.add(c); next.push(c); out.push({ k: c, depth: d }); }
+    layer = next;
+  }
+  return out.slice(0, max);
+}
+
 export function rebuildIndex() {
-  G.idx = {};
-  G.S.chron.forEach((e, k) => { for (const r of e.refs) (G.idx[r] || (G.idx[r] = [])).push(k); });
+  G.idx = {}; G.kids = {};
+  G.S.chron.forEach((e, k) => { for (const r of e.refs) (G.idx[r] || (G.idx[r] = [])).push(k); if (e.c != null) linkKids(e.c, k); });
 }
 
 // 같은 꼴의 기록이 셋 이상 이어지면 첫 기록 하나와 요약 한 줄로 묶는다

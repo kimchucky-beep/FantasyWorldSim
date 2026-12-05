@@ -196,3 +196,12 @@ a.ref:hover { color: #fff3c8; }
 .dfig { margin: 6px 0 2px; text-align: center; }
 .dfig img { width: 72%; max-width: 260px; height: auto; display: inline-block; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.55)); }
 .dfig.gone img { filter: drop-shadow(0 6px 14px rgba(0,0,0,0.55)) grayscale(0.7); opacity: 0.6; }
+
+/* 까닭과 이어진 일 */
+.ev .chain { cursor: pointer; color: var(--muted); font-size: 11px; }
+.ev .chain:hover { color: #e9c46a; }
+.book .chn { margin: 0 0 8px; padding: 2px 0 2px 12px; border-left: 3px solid #d8c9a6; font-size: 15px; line-height: 1.7; }
+.book .chn .yy { color: #8a7a60; font-size: 12px; margin-right: 8px; }
+.book .chn.now { border-left-color: #7a3d10; background: rgba(122,61,16,0.09); font-weight: 600; }
+.book .chn.effect { border-left-color: #b5a47c; }
+.book h3.chnh { font-size: 14px; color: #6a5a40; margin: 18px 0 8px; }
