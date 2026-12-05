@@ -6,7 +6,7 @@ import { josa } from './lang.js';
 import { portrait, sayAny, immSay, remembered } from './quotes.js';
 import { RNG, hashStr } from './rng.js';
 
-export const KINDS = { treasure: '보물의 내력', war: '전쟁사', hero: '영웅 서사시', empire: '흥망사', race: '떠난 이들의 노래', tragedy: '비가(悲歌)' };
+export const KINDS = { treasure: '보물의 내력', war: '전쟁사', hero: '영웅 서사시', empire: '흥망사', race: '떠난 이들의 노래', tragedy: '비가(悲歌)', dragon: '용의 전설' };
 const S_ = () => G.S;
 
 // pin: 줄이더라도 반드시 남길 기록 번호들(그 책을 쓰게 만든 성취와 결말). 처음과 끝 기록도 늘 남긴다
@@ -66,9 +66,11 @@ const EPIGRAPH = {
   war: () => rand(['칼과 불의 노래를 들으라.', '피로 쓰인 해들의 이야기를 들으라.']),
   empire: () => rand(['높이 오른 것은 끝내 내려오기 마련이니, 이것은 한 나라가 오르고 내려온 이야기다.', '왕관은 녹슬고 성벽은 무너지나, 이름은 남는다.']),
   race: () => rand(['떠난 이들을 위하여 부르는 노래.', '이제는 볼 수 없는 이들의 노래.']),
+  dragon: () => rand(['비늘 달린 벗의 노래를 들으라.', '하늘을 건너온 날개의 이야기를 들으라.']),
   treasure: () => rand(['손에서 손으로 건너간 것의 이야기.', '사람은 죽어도 보물은 남아, 다음 손을 기다린다.']),
 };
 const CODA = {
+  dragon: () => '그가 앉았던 산등성이에는 지금도 바람이 유난히 오래 머문다고 한다.',
   hero: w => `노래는 여기서 끝나지만, ${w}의 하늘에 두 해가 뜨는 한 그 이름은 잊히지 않으리라.`,
   war: () => '그 땅의 흙 속에는 지금도 녹슨 칼날이 묻혀 있다고 한다.',
   empire: w => `${w}의 바람은 지금도 무너진 성벽 사이를 지나며 그 나라의 이름을 부른다.`,
@@ -196,6 +198,24 @@ export function warEnded(a, b) {
     paras.push('이 전쟁의 사람들. ' + lines.join(' '));
   }
   publish('war', name, `${KINDS.war} · ${yearText(w.start)} – ${yearText(w.end)} · ${w.battles}번의 싸움`, paras, ['n:' + A.id, 'n:' + B.id], 'war:' + w.id);
+}
+
+// ── 선한 드래곤의 전설: 종족들에게 도움을 주고, 곡절을 겪은 드래곤만 ──
+// 도움: 마법을 가르침·선물·벗·나라의 수호. 곡절: 입은 상처·품은 원한·누군가의 손에 쓰러짐·큰 사건의 수.
+export function onDragonEnd(d, kindName) {
+  styleFor('d:' + d.id);
+  const S = S_();
+  if (d.moral <= 0) return;
+  const gave = (d.taught || 0) * 2 + (d.gifts || 0) * 2 + d.friends.length + (d.guarded || 0) * 4;
+  const big = (G.idx['d:' + d.id] || []).filter(k => S.chron[k].imp >= 3).length;
+  const twists = d.wounds.length + d.grudges.length + (d.killer ? 1 : 0) + Math.floor(big / 10);
+  if (gave < 4 || twists < 2) return;
+  const deeds = [d.taught ? `마법을 물려받은 이 ${d.taught}명` : '', d.gifts ? `받은 선물 ${d.gifts}번` : '', d.friends.length ? `벗 ${d.friends.length}명` : '', d.guarded ? `하늘을 지켜 준 나라 ${d.guarded}곳` : ''].filter(Boolean);
+  const im = S.imms[d.opp];
+  const intro = `${J(R.d(d), '은')} ${yearText(d.arrived)}에 다른 세계에서 건너온 ${kindName}의 드래곤이었다. 사람들은 그를 「${d.title}」${josa(d.title, '이라')} 불렀다.${im ? ` 그 힘은 불멸자 ${R.i(im)}를 거꾸로 비춘 듯했다.` : ''} ${deeds.length ? `그가 세상에 남긴 것은 ${deeds.join(', ')}이었다. ` : ''}그러나 그의 세월이 맑기만 하지는 않았다. 이것은 그가 세상에 머문 ${d.died - d.arrived}년의 이야기다.`;
+  const body = weave(entriesFor(['d:' + d.id], d.arrived, d.died, 2, null, 45));
+  const end = `${yearText(d.died)}, ${J(R.d(d), '은')} ${plain(d.cause || '숨을 거두었다')}. ${d.killer ? '그가 베푼 것을 아는 이들은 그 소식에 오래 말이 없었다.' : '그가 날아오르지 않는 하늘을, 그가 도운 이들은 한참 올려다보았다.'}`;
+  publish('dragon', `${d.name}, ${d.title}`, `${KINDS.dragon} · ${yearText(d.arrived)} – ${yearText(d.died)}`, [intro, ...body, end], ['d:' + d.id]);
 }
 
 // ── 보물의 내력 ──

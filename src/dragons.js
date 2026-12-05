@@ -16,6 +16,7 @@ import { wrapDx, milPower, remember } from './civ.js';
 import { heroLearn } from './heroes.js';
 import { makeItem, moveItem, heldBy } from './treasure.js';
 import { relicFromDragon } from './relics.js';
+import { onDragonEnd } from './sagas.js';
 import { castBless } from './mystic.js';
 
 // 드래곤의 자연 수명: 4,000~7,000년 사이에서 정규 분포로 정해진다. 아무도 미리 알지 못한다
@@ -125,6 +126,7 @@ function dragonGone(d, cause, killer, rng) {
   if (many) log('magic', 3, `${R.d(d)}의 둥지에 쌓여 있던 보물 ${hoard.length}가지가 ${to.t === 'n' ? `${R.n(S.nations[to.id])}의 보물고로` : `${R.h(S.heroes[to.id])}의 손으로`} 넘어갔다. ${hoard.slice(0, 3).map(it => R.q(it)).join(', ')}${hoard.length > 3 ? ' 그리고 그 밖의 것들' : ''}.`, locR(d.lair));
   if (to.t === 'n') { const n = S.nations[to.id]; const t = S.towns[n.capital]; if (t) t.pop *= 1; n.stability = Math.min(1, n.stability + 0.1); }
   const slot = S.dragonSlots.find(s => s.from === d.from); if (slot) { slot.due = S.year + 500; slot.cur = null; }
+  onDragonEnd(d, DRAGON_KINDS[d.from].name);   // 선한 드래곤의 곡절 많은 일생은 이야기책에 남긴다
 }
 
 // ── 해마다 ─────────────────────────
@@ -175,7 +177,7 @@ function kindYear(d, rng) {
     const ns = S.nations.filter(n => n.fallen == null && n.guardian == null && S.towns[n.capital] && dist(S.towns[n.capital], d) < 160 * K() && (n.memory?.['d:' + d.id] ?? 0) >= 0);
     if (ns.length) {
       const n = rng.wpick(ns, x => 1 + Math.max(0, x.moral.mercy + x.moral.honor));
-      n.guardian = d.id; d.guardOf = n.id; remember(n, 'd:' + d.id, 60);
+      n.guardian = d.id; d.guardOf = n.id; d.guarded = (d.guarded || 0) + 1; remember(n, 'd:' + d.id, 60);
       log('god', 3, `${J(R.d(d), '은')} ${R.n(n)}의 사람들이 마음에 들었다. 그날부터 그는 ${R.n(n)}의 하늘을 지키는 수호자가 되었다.`, locR(S.towns[n.capital].region));
     }
   }
