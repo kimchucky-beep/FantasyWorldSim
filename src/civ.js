@@ -11,6 +11,7 @@ import { warBegan, warBattle, warEnded, onNationFall } from './sagas.js';
 import { pickArch, archOf, archFeud, landAffinity, customsOf, archForm, likeOf, likePrefix } from './races.js';
 import { nationItemMods, onCapitalTaken, onNationGone, covet, covetWeight } from './treasure.js';
 import { epochMod } from './epochs.js';
+import { conquestDrive } from './desires.js';
 import { regionFood, harvest, climateZone, gameFill, fishFill } from './food.js';
 import { nationSiteMods } from './mysteries.js';
 
@@ -609,6 +610,7 @@ function aggression(n) {
   g += nationItemMods(n).aggr;
   if (n.darkLord != null && r && r.darkLord != null && r.alive) g += 0.3;
   if (r && r.traits.includes('광기 어린')) g += 0.05;
+  g += conquestDrive(n);
   return g;
 }
 

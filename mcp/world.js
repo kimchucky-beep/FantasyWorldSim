@@ -22,7 +22,9 @@ import { doctrine } from '../src/doctrine.js';
 import { CRAFT } from '../src/storycraft.js';
 import { nationOrder, NATION_ORDERS } from '../src/civ.js';
 import { heroOrder, HERO_ORDERS } from '../src/heroes.js';
+import { DESIRE } from '../src/desires.js';
 import { GOAL_NAMES, goalText } from '../src/goals.js';
+import { partnersOf } from '../src/trade.js';
 import { DRAGON_KINDS, dragonPower, dragonAge, alignName, BONDS } from '../src/dragons.js';
 
 export const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -213,6 +215,7 @@ export function get(ref, { timeline = 60 } = {}) {
         lovedBy: S.imms.filter(i => i.lover && i.lover.t === 'h' && i.lover.id === h.id).map(i => link('i:' + i.id)), kin: S.heroes.filter(o => o !== h && o.family === h.family).slice(0, 12).map(o => link('h:' + o.id)), remembered: h.died != null || h.away ? plain(remembered(h)) : null,
         ruled: n.ruler === h.id || h.reignStart != null ? natName(n) : null,
         legend: !!h.legend, party: (h.party || []).map(x => link('h:' + x)), companionOf: h.companionOf != null ? link('h:' + h.companionOf) : h.exParty != null ? link('h:' + h.exParty) : null,
+        desire: h.desire ? { kind: DESIRE[h.desire.kind], because: h.desire.why, since: yearText(h.desire.since), state: { open: '품은 채', done: '이룸', broken: '꺾임' }[h.desire.state], entry: h.desire.entry ?? null } : null,
         goal: h.goal ? { kind: GOAL_NAMES[h.goal.kind], oath: plain(goalText(h.goal)), state: { open: '좇는 중', done: '이룸', lost: '남이 먼저 이룸', failed: '이루지 못함' }[h.goal.state], since: Y(h.goal.since), end: h.goal.end != null ? Y(h.goal.end) : null } : null,
         dragonBond: h.dragonBond ? { kind: BONDS[h.dragonBond.kind], dragon: S.dragons[h.dragonBond.d]?.name, ref: 'd:' + h.dragonBond.d, met: h.dragonBond.state === 'pending' ? '아직 만나지 못했다' : h.dragonBond.met ? Y(h.dragonBond.met) : '태어날 때부터' } : null,
         pastGoals: (h.pastGoals || []).map(g => `${plain(g.line).replace(/겠다는$/, '겠다')} — ${{ done: '이룸', lost: '남이 먼저 이룸', failed: '이루지 못함' }[g.state]}`) };
@@ -230,7 +233,7 @@ export function get(ref, { timeline = 60 } = {}) {
     case 'n': { const n = S.nations[id];
       d = { kind: '나라', name: natName(n), meaning: n.meaning, race: link('s:' + n.sp), government: GOV[n.gov].name, founded: Y(n.founded), fallen: Y(n.fallen), parent: n.parent != null ? link('n:' + n.parent) : null, reborn: n.reborn != null ? link('n:' + n.reborn) : null,
         character: moralDetail(n.moral), towns: n.towns.length, peakTowns: n.peak || n.towns.length, capital: n.capital != null ? S.towns[n.capital].name : null, population: Math.round(n.pop), era: eraName(techTier(n)), techs: n.tech.map(k => TECH[k].name),
-        faith: n.faith != null ? link('r:' + n.faith) : null, ruler: n.ruler != null ? link('h:' + n.ruler) : null, rulers: n.rulers, wars: n.wars.map(x => link('n:' + x)), allies: n.allies.map(x => link('n:' + x)), spells: n.spells.map(x => S.spells[x].name),
+        faith: n.faith != null ? link('r:' + n.faith) : null, ruler: n.ruler != null ? link('h:' + n.ruler) : null, rulers: n.rulers, wars: n.wars.map(x => link('n:' + x)), allies: n.allies.map(x => link('n:' + x)), trade: partnersOf(n).slice(0, 8).map(p => ({ with: link('n:' + p.nation.id), volume: p.vol >= 8 ? '활발' : p.vol >= 4 ? '꾸준' : '드묾' })), spells: n.spells.map(x => S.spells[x].name),
         darkLord: n.darkLord != null ? link('i:' + n.darkLord) : null, treasures: (S.items || []).filter(it => it.destroyed == null && it.holder.t === 'n' && it.holder.id === n.id).map(it => link('q:' + it.id)),
         memory: Object.entries(n.memory || {}).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 12).map(([k, v]) => ({ ...link(k), feeling: v < 0 ? '원한' : '은혜', strength: Math.round(v) })), monsterFriends: (S.hordes || []).filter(h => h.gone == null && h.friend === n.id).map(h => link('w:' + h.id)), greatHeroes: S.heroes.filter(h => h.nation === n.id && h.fame >= 6).sort((a, b) => b.fame - a.fame).slice(0, 12).map(h => link('h:' + h.id)) };
       break; }

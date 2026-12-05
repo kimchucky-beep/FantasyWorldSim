@@ -1,6 +1,7 @@
 // 연대기·백과·살펴보기
 import { G, yearText } from './state.js';
 import { lastAbout, R, J, CATS, spName, natName, heroName, featLabel, featName, skyName, worldName, placeOf, nameMode, townName, causesOf, effectsOf, plain } from './chron.js';
+import { DESIRE } from './desires.js';
 import { scribeLine, KINDS as SCRIBE_KINDS } from './scribe.js';
 import { DOMAIN, GOV, TECH, TECHS, EFFECTS, ROLES, CURSE, techTier, eraName, NEED_TEXT } from './data.js';
 import { BIOMES } from './planet.js';
@@ -10,6 +11,7 @@ import { moralLabel, moralDetail, FACETS, moralScore, techContext, foodOf } from
 import { BOND } from './gods.js';
 import { heroAge } from './heroes.js';
 import { GOAL_NAMES, goalText } from './goals.js';
+import { partnersOf } from './trade.js';
 import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE, DRAGON_ALIGN, dragonAlign, alignName, BONDS } from './dragons.js';
 import { phaseName, moonAngle } from './sky.js';
 import { WAYS } from './withdraw.js';
@@ -568,6 +570,7 @@ export function inspect(ref, center) {
       <span class="k">신앙</span><span>${n.faith != null ? L('r', n.faith, S.faiths[n.faith].name) + ` (${S.faiths[n.faith].deity != null ? L('i', S.faiths[n.faith].deity, S.imms[S.faiths[n.faith].deity].name) : esc(S.creator.name) + ' · 창조주'})` : '없음'}</span>
       <span class="k">전쟁 중</span><span>${n.wars.map(x => L('n', x, natName(S.nations[x]))).join(', ') || '없음'}</span>
       <span class="k">동맹</span><span>${n.allies.map(x => L('n', x, natName(S.nations[x]))).join(', ') || '없음'}</span>
+      <span class="k">교역 상대</span><span>${partnersOf(n).slice(0, 6).map(p => `${L('n', p.nation.id, natName(p.nation))} <span class="muted">(${p.vol >= 8 ? '활발' : p.vol >= 4 ? '꾸준' : '드묾'})</span>`).join(', ') || '없음'}</span>
       <span class="k">기술 단계</span><span>${eraName(techTier(n))}</span>
       <span class="k">기술</span><span>${n.tech.map(k => `<span class="tag">${TECH[k].name}</span>`).join('') || '없음'}</span>
       ${n.fallen == null ? `<span class="k">다음 기술</span><span>${nextTechHtml(n)}</span>` : ''}
@@ -606,6 +609,7 @@ export function inspect(ref, center) {
       <span class="k">마법</span><span>${x.spells.map(s => L('m', s, S.spells[s].name)).join(', ') || '없음'}</span><span class="k">명성</span><span>${Math.round(x.fame)}</span>
       ${(() => { const fs = heroFeats(x); return fs.length ? `<span class="k">업적</span><span>${fs.join('<br>')}</span>` : ''; })()}
       ${x.dragonBond ? `<span class="k">드래곤과의 인연</span><span><b>${BONDS[x.dragonBond.kind]}</b> — ${L('d', x.dragonBond.d, S.dragons[x.dragonBond.d].name)} <span class="muted">(${DRAGON_KINDS[S.dragons[x.dragonBond.d].from].name}의 드래곤${x.dragonBond.state === 'pending' ? ' · 아직 만나지 못했다' : x.dragonBond.met ? ' · ' + yr(x.dragonBond.met) : ''})</span></span>` : ''}
+      ${x.desire ? `<span class="k">욕망</span><span><b>${DESIRE[x.desire.kind]}</b> <span class="muted">(${esc(x.desire.why || '')} · ${yr(x.desire.since)}부터 · ${{ open: '품은 채', done: '이룸', broken: '꺾임' }[x.desire.state]})</span></span>` : ''}
       ${x.goal ? `<span class="k">목적</span><span><b>${GOAL_NAMES[x.goal.kind]}</b> — ${linkify(goalText(x.goal))} <span class="muted">(${yr(x.goal.since)}부터 · ${{ open: '좇는 중', done: '이룸', lost: '남이 먼저 이룸', failed: '이루지 못함' }[x.goal.state]})</span></span>` : ''}
       ${(x.pastGoals || []).length > (x.goal && x.goal.state !== 'open' ? 1 : 0) ? `<span class="k">지난 맹세</span><span>${x.pastGoals.slice(0, x.goal && x.goal.state !== 'open' ? -1 : undefined).map(g => `${linkify(g.line.replace(/겠다는$/, '겠다'))} <span class="muted">(${{ done: '이룸', lost: '남이 먼저 이룸', failed: '이루지 못함' }[g.state]})</span>`).join('<br>')}</span>` : ''}
       ${x.legend ? `<span class="k">일행</span><span>${party.map(i => L('h', i, heroName(S.heroes[i])) + ` (${ROLES[S.heroes[i].role] || ''})`).join(', ') || '아직 없음'}</span>` : ''}

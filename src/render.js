@@ -4,6 +4,7 @@ import { BIOMES, W, H } from './planet.js';
 import { featName, natName, heroName, townName } from './chron.js';
 import { wrapDx } from './civ.js';
 import { holderLoc } from './treasure.js';
+import { openRoutes } from './trade.js';
 import { beastImage, dragonImage } from './portraits.js';
 import { DRAGON_KINDS, dragonAlign } from './dragons.js';
 
@@ -478,6 +479,11 @@ export class MapView {
       const cap = S.towns[n.capital]; if (!cap || (cap.ruined == null && cap.nation !== n.id && S.nations[cap.nation].fallen == null && false)) continue;
       if (!n.peak || n.peak < 3) continue;
       this.each(cap.x, cap.y + 1.2, (sx, sy) => { ctx.font = `italic ${10 * dpr}px "Noto Serif KR", serif`; ctx.fillStyle = 'rgba(210,195,170,0.55)'; ctx.fillText(`옛 ${n.name}`, sx, sy + 10 * dpr); });
+    }
+    // 교역로: 정치 지도에서 수도와 수도를 잇는 가는 금빛 길(굵기는 교역량). 표시만 하며 난수를 쓰지 않는다
+    if (m === 'politics') for (const t of openRoutes()) {
+      const A = S.nations[t.a], B = S.nations[t.b], ta = A && S.towns[A.capital], tb = B && S.towns[B.capital]; if (!ta || !tb || A.fallen != null || B.fallen != null) continue;
+      this.each(ta.x, ta.y, (sx, sy) => { ctx.save(); ctx.strokeStyle = 'rgba(240,205,120,0.38)'; ctx.lineWidth = Math.min(3.2, 0.7 + t.vol * 0.12) * dpr; ctx.setLineDash([2 * dpr, 4 * dpr]); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + wrapDx(tb.x - ta.x) * v.scale, sy + (tb.y - ta.y) * v.scale); ctx.stroke(); ctx.restore(); });
     }
     // 움직이는 것들
     for (const u of S.units) {

@@ -1,11 +1,12 @@
 // 영웅과 괴수
 import { G } from './state.js';
 import { log, R, J, placeOf, locR, nameFeature, featLabel, honor, causeFromText } from './chron.js';
+import { desireMult, desireMeet } from './desires.js';
 import { personName, makeWord, josa, ADJS, nameFrom } from './lang.js';
 import { GOV, HERO_TRAITS, EFFECTS, SPELL_WORDS, ROLES, pickTraits, addTrait } from './data.js';
 import { roomFor, bfs, pathTo, spawnUnit, moveUnit, alive as aliveNations, setRuler, foundNation, learnSpell, atWar, shiftMoral, FACETS, wrapDx, spellPow, computeTerritory, seaRange, declareWar } from './civ.js';
 import { castCurse, castBless, liftCurse, makeProphecy, fulfill, fail, pickCurseFor, cursesOn, heroBlessDuel } from './mystic.js';
-import { makeSpell, BOND, makeBeast } from './gods.js';
+import { makeSpell, BOND, makeBeast, ensureSanctum } from './gods.js';
 import { makeSpecies, suit, seedPop } from './life.js';
 import { applyEdit } from './planet.js';
 import { discoverHidden, hermits, meetHermit } from './withdraw.js';
@@ -285,7 +286,7 @@ function chooseQuest(h, rng, forced = null, target = null) {
     dragonsteal: aliveDragons().some(d => dragonEvil(d)) ? (h.role === 'adventurer' && h.stats.amb >= 8 && h.moral.honesty < 0 ? 0.2 : 0.02) : 0,
     prophesy: (h.role === 'seer' ? 0.5 : h.spells.some(id => S.spells[id].effect === 'sight') ? 0.15 : 0) * (S.props.filter(p => p.fulfilled == null && p.failed == null).length < 8 ? 1 : 0),
   };
-  const q = forced || rng.wpick(QUESTS, k => W[k]); if (!q) return;
+  const q = forced || rng.wpick(QUESTS, k => W[k] * desireMult(h, k)); if (!q) return;
   switch (q) {
     case 'learn': return questLearn(h, rng);
     case 'hunt': return questHunt(h, rng, target);
@@ -606,6 +607,8 @@ function duel(h, b, rng) {
 
 // 은거한 불멸자를 만나다: 불멸자는 손대지 않고, 말과 우정만 나눈다
 function meetImmortal(h, im, rng) {
+  if (im.state !== 'active' && !im.sanctum) ensureSanctum(im, rng);
+  if (desireMeet(h, im, rng)) return;
   const S = G.S, sp = S.species[h.sp];
   const guard = S.imms.find(x => x.tier === 1 && x.lord === im.id && x.state === 'withdrawn');
   let p = (im.state === 'active' ? 0.45 : 0) + (servantAid(h, rng, 'pilgrim') ? 0.3 : 0) - 0.05 + h.stats.wis * 0.03 + h.stats.mag * 0.015 + (im.friends.includes(sp.id) ? 0.2 : 0) + (h.role === 'priest' ? 0.1 : 0);

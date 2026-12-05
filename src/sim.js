@@ -17,6 +17,8 @@ import { returnYear, afterReturnedGoal, slay as slayImm } from './return.js';
 import { monstersYear, monstersAncient } from './monsters.js';
 import { hordesYear, hordesAncient, heroAssault } from './hordes.js';
 import { dragonsYear } from './dragons.js';
+import { tradeYear } from './trade.js';
+import { desiresYear } from './desires.js';
 import { epochsYear } from './epochs.js';
 import { mysteryFert, siteInfo } from './mysteries.js';
 import { agesYear, startAges } from './ages.js';
@@ -140,6 +142,8 @@ function yearly(rng) {
   monstersYear(rng);
   hordesYear(rng);
   dragonsYear(rng);
+  desiresYear(rng);
+  tradeYear();
   ensureCoreRaces(rng);
   epochsYear(rng);
   mysticYear(rng);
