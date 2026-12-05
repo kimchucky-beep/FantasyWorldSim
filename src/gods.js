@@ -39,6 +39,42 @@ export function initPantheon(rng) {
   for (const d of doms) makeImmortal(d.key, rng);
 }
 
+// 불멸자의 동기: 신이 세상에 내려와 업적을 쌓는 까닭. 무엇을 자주 하는가(act)와 무엇을 이루면 「할 일을 다 했다」고 느끼는가(call)를 함께 기울인다.
+// 동기는 영역·성정·선악에서 기운 확률로 정해지고, 같은 영역의 불멸자라도 서로 다른 까닭으로 같은 일을 한다.
+export const MOTIVES = {
+  teach:    { name: '지식 전수', why: '아는 것을 필멸자에게 가르치려는 뜻으로',       want: 0.8,  act: { spell: 2, name: 1.8, prophecy: 2, uplift: 2.5, mystery: 1.3 }, call: { spells: 1.8, names: 1.6, races: 1.4 } },
+  help:     { name: '도움', why: '힘없는 이들을 돕고 싶다는 마음으로',             want: 0.8,  act: { bless: 3, uplift: 1.8, treasure: 1.5, quarrel: 0.5 }, call: { races: 1.6, servants: 1.4 } },
+  pleasure: { name: '쾌락', why: '즐거움과 아름다움을 좇는 마음으로',               want: 0.5,  act: { treasure: 1.6, wonder: 1.8, mystery: 1.4, race: 1.3, quarrel: 0.5 }, call: { items: 1.8, mysteries: 1.5 } },
+  judge:    { name: '징벌과 단죄', why: '죄를 묻고 벌하려는 뜻으로',                 want: 0.45, act: { curse: 4, beast: 1.8, quarrel: 1.5, prophecy: 1.5 }, call: { beasts: 1.8, servants: 1.3 } },
+  law:      { name: '율법', why: '세상에 지킬 법도를 세우려는 뜻으로',             want: 0.7,  act: { prophecy: 2.5, name: 2, servant: 2, spell: 1.4 }, call: { names: 2, servants: 1.6, spells: 1.3 } },
+  nature:   { name: '자연', why: '살아 있는 것들을 자라게 하려는 뜻으로',         want: 0.6,  act: { life: 1.8, beast: 1.8, shape: 2.5, wonder: 1.5 }, call: { species: 2, beasts: 1.6 } },
+  love:     { name: '사랑', why: '곁에 둘 이들을 사랑하는 마음으로',               want: 0.9,  act: { race: 1.8, corace: 2.5, bless: 2.2, life: 1.4 }, call: { races: 1.8, servants: 1.5, species: 1.3 } },
+  hope:     { name: '소망', why: '이루지 못한 소망을 이루어 주려는 마음으로',     want: 0.75, act: { bless: 2.5, prophecy: 1.6, uplift: 1.8, treasure: 1.3 }, call: { races: 1.5, items: 1.3, names: 1.3 } },
+  ascetic:  { name: '고행', why: '스스로를 갈고닦으려는 뜻으로',                   want: 0.2,  act: { mystery: 2, spell: 1.4, quarrel: 0.2, race: 0.6, bless: 0.7 }, call: { mysteries: 2, spells: 1.4, items: 0.6 } },
+  envy:     { name: '질투', why: '남이 가진 것을 넘어서려는 질투로',               want: 0.35, act: { quarrel: 3, curse: 1.6, treasure: 1.8, wonder: 1.4 }, call: { items: 2, beasts: 1.4 } },
+  battle:   { name: '전투', why: '맞설 상대와 싸움을 구하는 마음으로',             want: 0.4,  act: { beast: 2, quarrel: 2.5, servant: 1.8, treasure: 1.4 }, call: { beasts: 2, items: 1.5, servants: 1.4 } },
+  ambition: { name: '야망', why: '세상에 이름과 왕국을 남기려는 야망으로',         want: 0.85, act: { servant: 3, race: 1.6, wonderRace: 2.5, wonder: 2, corace: 1.4 }, call: { servants: 2, races: 1.8, mysteries: 1.3 } },
+  survival: { name: '생존', why: '자신의 자리를 지키고 살아남으려는 마음으로',     want: 0.4,  act: { beast: 1.4, shape: 1.4, servant: 1.8, treasure: 1.4, spell: 1.6, quarrel: 0.5 }, call: { servants: 1.8, beasts: 1.4, items: 1.4 } },
+};
+const MOTIVE_DOMAIN = {
+  sea: ['nature', 'survival'], fire: ['ambition', 'battle', 'pleasure'], earth: ['law', 'survival', 'nature'], sky: ['pleasure', 'hope'], wild: ['nature', 'survival'],
+  beast: ['survival', 'battle', 'nature'], death: ['judge', 'ascetic', 'law'], dream: ['hope', 'pleasure', 'love'], time: ['law', 'ascetic'], star: ['teach', 'ascetic', 'hope'],
+  light: ['help', 'judge', 'teach'], dark: ['envy', 'ambition', 'survival'], war: ['battle', 'ambition', 'judge'], wisdom: ['teach', 'law', 'ascetic'], frost: ['ascetic', 'survival'],
+  life: ['love', 'help', 'nature'], fate: ['law', 'judge', 'hope'], song: ['pleasure', 'love', 'hope'],
+};
+const MOTIVE_TEMPER = { kind: ['help', 'love', 'hope'], stern: ['law', 'judge', 'ascetic'], fickle: ['pleasure', 'envy'], cruel: ['ambition', 'envy', 'battle', 'judge'], calm: ['ascetic', 'teach', 'nature'] };
+const GOOD_MOTIVE = ['teach', 'help', 'love', 'hope', 'law', 'nature'], BAD_MOTIVE = ['pleasure', 'envy', 'ambition', 'judge', 'battle'];
+function pickMotive(domain, temper, moral, lord, rng) {
+  return rng.wpick(Object.keys(MOTIVES), k => {
+    let w = 1;
+    if ((MOTIVE_DOMAIN[domain] || []).includes(k)) w += 2;
+    if ((MOTIVE_TEMPER[temper] || []).includes(k)) w += 1.5;
+    if (moral >= 0.3 && GOOD_MOTIVE.includes(k)) w += 1; else if (moral <= -0.3 && BAD_MOTIVE.includes(k)) w += 1;
+    if (lord && lord.motive === k) w += 2;   // 권속은 주인의 뜻을 닮기 쉽다
+    return w;
+  });
+}
+
 function makeImmortal(domain, rng, lord = null) {
   const S = G.S, d = DOMAIN[domain], L = divine();
   // 신들의 말에서 겹치지 않는 이름을 찾는다. 다 쓰였으면 꼬리를 늘인다(끝없이 맴돌지 않도록)
@@ -50,13 +86,14 @@ function makeImmortal(domain, rng, lord = null) {
   const moral = { kind: 0.7, stern: 0.2, fickle: 0, cruel: -0.7, calm: 0.25 }[temper] + rng.range(-0.2, 0.2) + (['dark', 'death', 'war'].includes(domain) ? -0.15 : ['light', 'life', 'song', 'wisdom'].includes(domain) ? 0.15 : 0);
   // 머무는 성향: 일찍 물러나는 이부터 여러 시대를 거니는 이까지
   const linger = lord == null ? rng.wpick(['early', 'normal', 'long', 'ages'], k => ({ early: 2, normal: 4, long: 3, ages: 1.2 })[k]) : 'normal';
+  const mv = Math.max(-1, Math.min(1, moral)), motive = pickMotive(domain, temper, mv, lord != null ? S.imms[lord] : null, rng);
   const im = {
     linger, deadline: { early: rng.int(60, 180), normal: rng.int(250, 450), long: rng.int(650, 1100), ages: rng.int(1300, 2200) }[linger],
-    id: S.imms.length, name: nm, domain, title: lord == null ? rng.pick(d.titles) : null, temper, moral: Math.max(-1, Math.min(1, moral)),
+    motive, id: S.imms.length, name: nm, domain, title: lord == null ? rng.pick(d.titles) : null, temper, moral: Math.max(-1, Math.min(1, moral)),
     tier: lord == null ? 0 : 1, creator: lord, lord, power: lord == null ? rng.range(6, 10) : rng.range(2, 5),
     state: 'waiting', descended: null, home: null, sanctum: null, withdrew: null,
     works: { species: 0, races: 0, spells: 0, beasts: 0, names: 0, servants: 0 },
-    goal: lord != null ? rng.int(2, 4) : { early: rng.int(6, 9), normal: rng.int(9, 14), long: rng.int(18, 26), ages: rng.int(30, 45) }[linger], wantsRace: rng.chance(0.65), rel: {}, bonds: {}, friends: [], visitors: [], color: d.color,
+    goal: lord != null ? rng.int(2, 4) : rng.int(20, 27), wantsRace: rng.chance(MOTIVES[motive].want), rel: {}, bonds: {}, friends: [], visitors: [], color: d.color,
   };
   S.imms.push(im);
   return im;
@@ -106,7 +143,7 @@ function descend(im, rng) {
   const r = G.P.regions[im.home];
   const verbs = { sea: '물보라를 일으키며 바다에서 걸어 나왔다', fire: '불기둥이 되어 땅에 떨어졌다', sky: '바람을 타고 내려앉았다', star: '별똥별처럼 떨어졌다', dark: '그림자 속에서 몸을 일으켰다', earth: '바위를 가르고 솟아올랐다', frost: '눈보라와 함께 내려왔다', death: '안개를 끌고 고요히 내려왔다' };
   const how = verbs[im.domain] || '하늘이 갈라진 틈으로 내려왔다';
-  log('god', 3, `${DOMAIN[im.domain].name}의 불멸자 ${J(immTok(im), '이')} ${placeOf(im.home)}에 ${how}. 그는 「${im.title}」${josa(im.title, '이라')} 불렸다.${{ early: '', normal: '', long: ' 그는 서두르는 법이 없었다.', ages: ' 그는 이 세상을 오래도록 거닐 작정이었다.' }[im.linger] || ''}`, locR(im.home));
+  log('god', 3, `${DOMAIN[im.domain].name}의 불멸자 ${J(immTok(im), '이')} ${placeOf(im.home)}에 ${how}. 그는 「${im.title}」${josa(im.title, '이라')} 불렸다. ${MOTIVES[im.motive] ? `${MOTIVES[im.motive].why} 내려온 길이었다.` : ''}${{ early: '', normal: '', long: ' 그는 서두르는 법이 없었다.', ages: ' 그는 이 세상을 오래도록 거닐 작정이었다.' }[im.linger] || ''}`, locR(im.home));
   // 다른 불멸자와의 첫 관계
   for (const o of S.imms) {
     if (o === im || o.state === 'waiting') continue;
@@ -347,6 +384,7 @@ const CALL_TEMPER = { kind: { servants: 1.5, races: 1.3 }, stern: { spells: 1.4,
 export function callingOf(im) {
   const w = { ...CALL_BASE };
   for (const [k, m] of Object.entries(CALL_DOMAIN[im.domain] || {})) w[k] *= m;
+  for (const [k, m] of Object.entries(MOTIVES[im.motive]?.call || {})) w[k] *= m;
   const t = CALL_TEMPER[im.temper];
   if (t) for (const [k, m] of Object.entries(t)) w[k] *= m;
   else for (const k of Object.keys(w)) w[k] *= 0.6 + 0.8 * (((im.id * 2654435761 + k.length * 40503) >>> 0) % 1000) / 1000;   // 변덕스러운 이는 불멸자마다 제멋대로
@@ -439,7 +477,8 @@ function act(im, rng, raceOk) {
     ['servant', im.tier === 0 && im.works.servants < 2 ? 0.3 + (im.power > 8 ? 0.3 : 0) : 0],
     ['quarrel', rivals.length ? 0.5 + tm.curse * 0.15 : 0],
   ];
-  const a = rng.wpick(acts, x => x[1]); if (!a) return;
+  const mact = MOTIVES[im.motive]?.act;
+  const a = rng.wpick(acts, x => x[1] * (mact?.[x[0]] ?? 1)); if (!a) return;
   switch (a[0]) {
     case 'life': createLife(im, rng); break;
     case 'spell': leaveSpell(im, rng); break;
@@ -527,10 +566,9 @@ function heavenDrift(rng, scale) {
 export function godsYear(rng) {
   const S = G.S;
   { const c = S.creator; if ((c.mysteries || 0) < 7 && rng.chance(0.004)) { makeMystery({ t: 'o' }, rng); c.mysteries = (c.mysteries || 0) + 1; } if ((c.items || 0) < 5 && rng.chance(0.002)) { makeItem({ t: 'o' }, rng, { t: 'lost', region: rng.pick(G.P.regions.filter(r => r.land)).id }, '아무도 모르게'); c.items = (c.items || 0) + 1; } }
-  const since = S.year - S.mortalStart;
   for (const im of active()) {
     if (rng.chance(im.linger === 'ages' ? 0.05 : im.linger === 'long' ? 0.07 : 0.09)) act(im, rng, true);
-    if (im.state === 'active' && !isDone(im) && since > (im.deadline ?? 300 + im.id * 40)) {
+    if (im.state === 'active' && !isDone(im) && S.year - Math.max(S.mortalStart, im.descended ?? 0) > (im.deadline ?? 300 + im.id * 40)) {
       S.creator.acts++;
       log('god', 2, `${R.o()}의 규칙에 따라 ${J(immTok(im), '도')} 더는 세상에 머물 수 없었다.`.replace('도도', '도'));
       withdraw(im, rng);

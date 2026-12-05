@@ -3,6 +3,7 @@ import { G, yearText } from './state.js';
 import { DOMAIN } from './data.js';
 import { hashStr } from './rng.js';
 import { josa } from './lang.js';
+import { MOTIVES } from './gods.js';
 
 const pick = (im, salt, arr) => arr[hashStr(im.id + ':' + salt + ':' + (G.S?.seed || '')) % arr.length];
 
@@ -45,6 +46,8 @@ export function immCharacter(im) {
   // 성정
   const good = im.moral >= 0.3 ? '그 마음은 선한 쪽으로 기울어 있다' : im.moral <= -0.3 ? '그 마음에는 어두운 그늘이 짙다' : '그 마음은 선과 악 어느 쪽에도 쉽게 기울지 않는다';
   paras.push(`성정이 ${T.adj}. ${pick(im, 'how1', T.how)}. ${good}. ${pick(im, 'talk', T.talk)}. 그러나 ${T.flaw}.`);
+  // 세상에 내려온 까닭
+  if (im.motive && MOTIVES[im.motive]) paras.push(`그가 세상에서 업적을 쌓는 까닭은 「${MOTIVES[im.motive].name}」이다. ${MOTIVES[im.motive].why} 일을 벌이고, 그 뜻이 찰 때까지 손을 놓지 않는다.`);
   // 좋아하는 것·싫어하는 것
   const love = pick(im, 'love', L.love), love2 = pick(im, 'love2', L.love.filter(x => x !== love)) || love, hate = pick(im, 'hate', L.hate);
   paras.push(`그는 ${love}${josa(love, '과')} ${J(love2, '을')} 아끼고, ${J(hate, '을')} 가장 미워한다.`);
