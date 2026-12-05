@@ -92,7 +92,7 @@ export function log(cat, imp, text, loc, cause) {
   const e = { y: S.year, m: S.month, cat, imp, text, refs };
   if (loc) { e.x = loc.x; e.yy = loc.y; }
   const k = S.chron.length;
-  const c = fixCause(cause === undefined ? (cat === 'war' ? warCause(refs, k) : null) : cause, k);
+  const c = fixCause(cause === undefined ? defaultCause(cat, refs, k) : cause, k);
   if (c != null) e.c = c;
   S.chron.push(e);
   if (G.idx) for (const r of refs) (G.idx[r] || (G.idx[r] = [])).push(k);
@@ -108,6 +108,16 @@ function fixCause(c, k) {
   return list.length === 0 ? null : list.length === 1 ? list[0] : list;
 }
 function linkKids(c, k) { const K = G.kids || (G.kids = {}); for (const p of [].concat(c)) (K[p] || (K[p] = [])).push(k); }
+
+// 까닭을 주지 않은 기록의 기본 짐작: 전쟁은 선포 기록, 괴수·드래곤·무리의 습격은 그것이 나타난 일(앞선 습격이 아니라), 불멸자의 일은 같은 이의 바로 앞선 큰일
+function defaultCause(cat, refs, k) {
+  if (cat === 'war') { const w = warCause(refs, k); if (w != null) return w; }
+  const kinds = cat === 'god' ? 'i' : (cat === 'war' || cat === 'nature') ? 'bdw' : '';
+  if (!kinds) return null;
+  const who = refs.find(r => kinds.includes(r[0]));
+  if (!who) return null;
+  return lastAbout([who], 40, e => e.imp >= 2 && e.cat !== 'hero' && (cat !== 'war' || e.cat !== 'war'));
+}
 
 // 싸움·화평·점령 같은 전쟁 기록은 두 나라가 맞붙은 전쟁의 선포 기록을 까닭으로 삼는다
 function warCause(refs, k) {
@@ -132,6 +142,19 @@ export function lastAbout(keys, within = 60, pred = null) {
     if (keys.every(r => e.refs.includes(r)) && (!pred || pred(e))) return ix[i];
   }
   return null;
+}
+// 글 속에 나온 대상(자기 자신 빼고)과 함께 있던 가장 가까운 기록들을 까닭 후보로 삼는다.
+export function causeFromText(text, subj = [], within = 40) {
+  const refs = [...new Set([...String(text).matchAll(/\{\{(\w):([\w]+)\|/g)].map(m => m[1] + ':' + m[2]))].filter(r => !subj.includes(r));
+  const out = [];
+  for (const r of refs) {
+    const k = (subj.length ? lastAbout([r, subj[0]], within) : null) ?? lastAbout([r], Math.min(within, 12));
+    if (k != null && !out.includes(k)) out.push(k);
+    if (out.length >= 2) break;
+  }
+  // 대상이 없는 글이면, 이 사람이 떠나거나 맞서기로 한 가장 가까운 기록을 짚는다 (늙어 죽은 일 같은 것은 이어 붙이지 않는다)
+  if (!out.length && subj.length && /맞서|전투|토벌|싸우|찾다가|시련|처형/.test(plain(text))) { const k = lastAbout([subj[0]], 8, e => e.imp >= 1 && /떠났다|맹세|치러|쓰러뜨리러|나섰|노렸다/.test(plain(e.text))); if (k != null) out.push(k); }
+  return out.length ? out : null;
 }
 const parentsOf = k => { const c = G.S.chron[k] && G.S.chron[k].c; return c == null ? [] : [].concat(c); };
 // 한 일의 까닭들(가까운 것부터 먼 것으로), 그 일이 부른 일들(가까운 것부터). 둘 다 { k, depth } 목록

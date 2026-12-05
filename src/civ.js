@@ -1,6 +1,6 @@
 // 문명: 정착지, 나라, 신앙, 선악, 외교, 전쟁, 기술, 마법 습득
 import { G } from './state.js';
-import { log, R, J, placeOf, locR, nameFeature, featLabel, natName, spName, lastAbout } from './chron.js';
+import { log, R, J, placeOf, locR, nameFeature, featLabel, natName, spName, lastAbout, causeFromText } from './chron.js';
 import { makeLanguage, deriveLanguage, nameFrom, conceptsFor, lex, josa, makeWord, styleForDomain } from './lang.js';
 import { TECHS, TECH, GOV, townKind, EFFECTS, DOMAIN, techTier, eraName, TECH_ERAS } from './data.js';
 import { suit, deriveLifespan, hybridize } from './life.js';
@@ -966,7 +966,7 @@ export function ruinTown(t, msg) {
   t.ruined = S.year; t.ruinWhy = t.ruinWhy || msg; t.lastNation = n.id; t.pop = 0;
   n.towns = n.towns.filter(x => x !== t.id);
   G.townAtRegion[t.region] = null;
-  log('war', 2, msg, { x: t.x, y: t.y });
+  log('war', 2, msg, { x: t.x, y: t.y }, causeFromText(msg, ['t:' + t.id], 30) ?? lastAbout(['t:' + t.id], 15, e => e.imp >= 2));
   if (!n.towns.length) fallNation(n);
   else if (n.capital === t.id) n.capital = n.towns[0];
   computeTerritory();

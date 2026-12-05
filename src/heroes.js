@@ -1,6 +1,6 @@
 // 영웅과 괴수
 import { G } from './state.js';
-import { log, R, J, placeOf, locR, nameFeature, featLabel, honor } from './chron.js';
+import { log, R, J, placeOf, locR, nameFeature, featLabel, honor, causeFromText } from './chron.js';
 import { personName, makeWord, josa, ADJS, nameFrom } from './lang.js';
 import { GOV, HERO_TRAITS, EFFECTS, SPELL_WORDS, ROLES, pickTraits, addTrait } from './data.js';
 import { roomFor, bfs, pathTo, spawnUnit, moveUnit, alive as aliveNations, setRuler, foundNation, learnSpell, atWar, shiftMoral, FACETS, wrapDx, spellPow, computeTerritory, seaRange, declareWar } from './civ.js';
@@ -95,7 +95,7 @@ export function heroDies(h, cause) {
   const n = S.nations[h.nation];
   const isRuler = n && n.ruler === h.id && n.fallen == null;
   const imp = h.fame >= 4 || h.destiny ? 3 : isRuler && GOV[n.gov].rank >= 2 ? 2 : h.fame >= 2 || isRuler ? 1 : 0;
-  if (imp > 0 || isRuler) log('hero', Math.max(1, imp), `${isRuler ? `${R.n(n)}의 ${rulerTitle(n)} ` : ''}${J(R.h(h), '이')} ${cause}. ${heroAge(h)}살이었다.`, { x: h.x, y: h.y });
+  if (imp > 0 || isRuler) log('hero', Math.max(1, imp), `${isRuler ? `${R.n(n)}의 ${rulerTitle(n)} ` : ''}${J(R.h(h), '이')} ${cause}. ${heroAge(h)}살이었다.`, { x: h.x, y: h.y }, causeFromText(cause, ['h:' + h.id]));
   if (h.destiny && h.destiny.prop != null) { const p = S.props[h.destiny.prop]; if (p.fulfilled == null && p.failed == null) fail(p, `예언의 아이 ${J(R.h(h), '은')} 뜻을 이루지 못하고 죽었다.`); }
   onGoalDeath(h);
   onSlain(h);
