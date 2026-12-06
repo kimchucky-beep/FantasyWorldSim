@@ -18,7 +18,7 @@ import { heroItemDuel, heroSeaLuck, itemBattle, onHeroGone, treasureTargets, ite
 import { servantAid, onDarkLordDeath } from './servants.js';
 import { makeMonster, miscastMonster } from './monsters.js';
 import { legendsYear, legendAim, partyPower, fallInstead, legendSpared, onLegendGone, partyOf } from './legends.js';
-import { goalsYear, goalAim, chainOath, targetLive, onDeposed, onRestored, healingRemedy, treatPatient, onSlain, onGoalDeath } from './goals.js';
+import { goalsYear, goalAim, chainOath, targetLive, onDeposed, onRestored, healingRemedy, treatPatient, onSlain, onGoalDeath, rememberHealingRemedy, pinHealingRemedy } from './goals.js';
 import { alignmentDay } from './sky.js';
 import { startImperialSuccession, successionClaimant } from './imperialSuccession.js';
 import { tyrantsYear, darkAmbition } from './tyrants.js';
@@ -75,7 +75,7 @@ export function heroLearn(h, sid, force) {
   const S = G.S;
   if (sid == null || h.spells.includes(sid)) return false;
   const sp = S.spells[sid]; if (!sp) return false;
-  if (h.spells.length < spellCap(h)) { h.spells.push(sid); return true; }
+  if (h.spells.length < spellCap(h)) { h.spells.push(sid); rememberHealingRemedy(h, 'm:' + sid); return true; }
   const held = h.spells.map(id => S.spells[id]).filter(Boolean).sort((a, b) => spellWorth(h, a) - spellWorth(h, b));
   const worth = spellWorth(h, sp);
   // 같은 계열의 더 못한 마법이 있으면 그 자리를 갈아치운다
@@ -85,6 +85,7 @@ export function heroLearn(h, sid, force) {
   if (!drop) return false;
   h.spells = h.spells.filter(id => id !== drop.id);
   h.spells.push(sid);
+  rememberHealingRemedy(h, 'm:' + sid);
   (h.forgot || (h.forgot = [])).push({ year: S.year, forgot: drop.id, learned: sid });
   if (h.fame >= 8) log('magic', 1, `${J(R.h(h), '은')} 더는 머릿속에 자리가 없었다. ${J(R.m(drop), '을')} 잊고 ${J(R.m(sp), '을')} 들였다.`, { x: h.x, y: h.y });
   return true;
@@ -114,7 +115,7 @@ export function heroDies(h, cause) {
   if (imp > 0 || isRuler) { const de = log('hero', Math.max(1, imp), `${isRuler ? `${R.n(n)}의 ${rulerTitle(n)} ` : ''}${J(R.h(h), '이')} ${cause}. ${heroAge(h)}살이었다.${h.legend && h.lifespan !== Infinity && heroAge(h) < h.lifespan * 0.6 ? ' 전설이 이토록 일찍 꺾일 줄은 아무도 몰랐다.' : ''}`, { x: h.x, y: h.y }, fell ? (h.goal.decision?.last ?? h.goal.tail ?? h.goal.entry) : causeFromText(cause, ['h:' + h.id]));
     if (fell && de) de.oath = { hero: h.id, root: S.chron[h.goal.entry]?.oath?.root ?? h.goal.entry }; }
   if (h.destiny && h.destiny.prop != null) { const p = S.props[h.destiny.prop]; if (p.fulfilled == null && p.failed == null) fail(p, `예언의 아이 ${J(R.h(h), '은')} 뜻을 이루지 못하고 죽었다.`); }
-  onGoalDeath(h);
+  onGoalDeath(h, imp > 0 || isRuler ? deathEntry : null);
   onSlain(h);
   onLegendGone(h);
   heroLastStand(h, cause, G.rng);
@@ -605,11 +606,12 @@ function goHome(h) {
   const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path, tx: t.x, ty: t.y, speed: 4 * heroRelicSpeed(h), quest: { kind: 'return' } });
   h.unit = u.id;
   if (delivering && g.returnEntry == null) {
+    const remedy = pinHealingRemedy(h, S.chron.length, true);
     log('hero', 1, J(R.h(h), '은') + ' 병든 ' + g.rel + ' ' + J(g.who, '을') +
       ' 치료하러 ' + R.t(t) + '까지 길을 나섰다.', { x: h.x, y: h.y },
-      g.decision?.phase === 'done' ? g.decision.last : g.entry);
+      remedy ?? (g.decision?.phase === 'done' ? g.decision.last : g.entry));
     g.returnEntry = S.chron.length - 1;
-    S.chron[g.returnEntry].oath = { hero: h.id, root: S.chron[g.entry]?.oath?.root ?? g.entry };
+    S.chron[g.returnEntry].oath = { hero: h.id, root: S.chron[g.entry]?.oath?.root ?? g.entry, returnedRoad: true };
   }
 }
 

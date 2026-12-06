@@ -6,6 +6,7 @@ import { DOMAIN } from './data.js';
 import { castCurse, casterPower } from './mystic.js';
 import { bfs, pathTo, spawnUnit } from './civ.js';
 import { makeMonster } from './monsters.js';
+import { rememberHealingRemedy } from './goals.js';
 
 // 보물마다 고유한 힘(boon) 하나와, 때로는 대가(bane) 하나를 지닌다.
 // 왕실 보물도 실제로 지닌 사람과 곁의 동료에게만 작용한다.
@@ -197,6 +198,7 @@ function scaleCarriedLife(h, factor) {
 }
 function onGain(it, h) {
   if (!h) return;
+  if (boonOf(it).eff === 'life') rememberHealingRemedy(h, 'q:' + it.id);
   if (h.lifespan == null) return;
   if (boonOf(it).ageless) { if (h.lifespan !== Infinity) { h.lifeBeforeRing = h.lifespan; h.lifespan = Infinity; } return; }
   const f = lifeFactor(it);
