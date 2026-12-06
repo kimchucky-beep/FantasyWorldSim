@@ -235,10 +235,21 @@ export const covetWeight = it => it.power * (baneOf(it)?.covet || 1);
 export function onCapitalTaken(a, b) { for (const it of heldBy('n', b.id)) moveItem(it, { t: 'n', id: a.id }, `{item}이 {from}의 보물고에서 {to}의 손으로 넘어갔다.`); }
 export function onNationGone(n, by) {
   const S = G.S, cap = S.towns[n.capital];
-  for (const it of heldBy('n', n.id)) {
-    if (by) moveItem(it, { t: 'n', id: by.id }, `{item}은 {from}과 함께 {to}의 것이 되었다.`);
-    else if (n.departing === 'depart') { it.destroyed = G.S.year; it.holder = { t: 'gone' }; log('magic', 2, `${J(R.q(it), '은')} ${R.n(n)}의 사람들과 함께 세상을 떠났다.`); }
-    else moveItem(it, { t: 'lost', region: cap ? cap.region : G.P.regions.find(r => r.land).id }, `{from}이 사라지자 {item}도 잊히고 말았다. 그것은 지금도 어딘가에 묻혀 있다.`);
+  const its = heldBy('n', n.id); if (!its.length) return;
+  const list = arr => { const t = arr.map(it => R.q(it)); return t.length > 1 ? t.join(', ') + ' 모두' : J(t[0], '은'); };
+  const imp = it => its.some(x => x.power >= 3) ? 3 : 2;
+  // 보물이 여럿이어도 한 문장으로 묶어 적는다
+  if (by) {
+    const loc = cap ? { x: cap.x, y: cap.y } : null;
+    for (const it of its) moveItem(it, { t: 'n', id: by.id }, null);
+    log('magic', imp(), `${J(R.n(n), '이')} 사라지자 ${list(its)} 모두 ${J(R.n(by), '의')} 보물고로 넘어갔다.`.replace('의의', '의'), loc);
+  } else if (n.departing === 'depart') {
+    for (const it of its) { it.destroyed = S.year; it.holder = { t: 'gone' }; }
+    log('magic', imp(), `${list(its)} 모두 ${R.n(n)}의 사람들과 함께 세상을 떠났다.`);
+  } else {
+    const rid = cap ? cap.region : G.P.regions.find(r => r.land).id;
+    for (const it of its) moveItem(it, { t: 'lost', region: rid }, null);
+    log('magic', imp(), `${J(R.n(n), '이')} 사라지자 ${list(its)} 모두 잊히고 말았다. 그것들은 지금도 ${placeOf(rid)} 어딘가에 묻혀 있다.`, locR(rid));
   }
 }
 // 여럿이 나누어 가진다: 값진 것부터 차례로 한 사람씩. 받는 이의 능력치도 함께 오른다
