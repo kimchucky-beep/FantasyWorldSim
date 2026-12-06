@@ -30,6 +30,7 @@ const shop = () => G.S.workshops[1];
 
 fixture();
 const rng = G.rng.s;
+G.hooks.storySaga = () => assert.fail('workshop sagas must not enqueue automatic AI writing');
 advance(3);
 assert.deepEqual(stages(), ['proposed']);
 assert.equal(G.S.workshops[0], undefined);

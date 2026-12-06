@@ -49,7 +49,7 @@ function close(s, t, n, reason, stage = 'ended') {
     workshopSaga(t, n, a.id + ':end', [a.root, a.entry, k]);
   } else if (s.proposal) {
     const p = s.proposal;
-    const k = record(s, t, n, stage, J(R.t(t), '의') + ' 공방 조합과 ' + J(R.n(n), '의') +
+    const k = record(s, t, n, 'cancelled', J(R.t(t), '의') + ' 공방 조합과 ' + J(R.n(n), '의') +
       ' 협상이 중단되었다. ' + reason, p.root);
     workshopSaga(t, n, p.id + ':result', [p.root, k]);
   }

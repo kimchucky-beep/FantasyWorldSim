@@ -91,7 +91,8 @@ function publish(kind, title, subtitle, paras, refs, key) {
   S.sagas.push(sg);
   log('name', 2, `이야기 한 편이 쓰였다: 『${title}』`);
   if (G.ui && G.ui.onSaga) G.ui.onSaga(sg);
-  G.hooks.storySaga && G.hooks.storySaga(sg);
+  // 공방 기록은 여러 해에 걸칠 수 있다. 원문은 자동으로 쓰되 AI 각색은 읽는 이가 직접 신청할 때만.
+  if (kind !== 'workshop') G.hooks.storySaga && G.hooks.storySaga(sg);
 }
 
 export function workshopSaga(t, n, key, entries) {
@@ -100,7 +101,7 @@ export function workshopSaga(t, n, key, entries) {
   const events = [...new Set(entries)].map(i => S.chron[i]).filter(Boolean);
   const stage = events.at(-1)?.workshop?.stage;
   const label = { accepted: '협약 성립', counter: '역제안 성립', rejected: '협상 결렬', delivered: '첫 납품',
-    resumed: '납품 재개', interrupted: '납품 중단', breached: '협약 파기', ended: '협약 종료', expired: '협약 만료' }[stage] || '협약';
+    resumed: '납품 재개', interrupted: '납품 중단', breached: '협약 파기', cancelled: '협상 중단', ended: '협약 종료', expired: '협약 만료' }[stage] || '협약';
   publish('workshop', t.name + ' 공방 조합과 ' + natName(n), label + ' · ' + yearText(S.year), weave(events),
     ['t:' + t.id, 'n:' + n.id], id);
 }
