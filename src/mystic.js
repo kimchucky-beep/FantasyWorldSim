@@ -14,11 +14,11 @@ export const BLESSES = [
   { key: 'peace', name: '평안의 축복', target: 'nation', text: '{nation}의 집집마다 다툼이 없으리라', eff: { stab: 0.15 } },
   { key: 'line', name: '핏줄의 축복', target: 'dynasty', text: '{family} 가문의 피는 오래도록 왕좌를 지키리라', eff: { stab: 0.1 } },
   { key: 'shield', name: '수호의 축복', target: 'hero', text: '{hero}는 어떤 칼에도 쉽게 쓰러지지 않으리라', eff: { duel: 6 } },
-  { key: 'gleam', name: '빛나는 보물의 축복', target: 'item', text: '{item}을 지닌 이는 결코 길을 잃지 않으리라', eff: { stab: 0.08 } },
+  { key: 'gleam', name: '빛나는 보물의 축복', target: 'item', text: '{item}을 지닌 이는 결코 길을 잃지 않으리라', eff: { quest: 0.03 } },
 ];
 export const BLESS = Object.fromEntries(BLESSES.map(b => [b.key, b]));
 CURSE.doom = { key: 'doom', name: '단명의 저주', target: 'hero', text: '{hero}는 서른 해를 넘기지 못하리라', eff: { doom: 30 }, d: ['death', 'fate', 'dark'] };
-CURSE.blight = { key: 'blight', name: '탐욕의 저주', target: 'item', text: '{item}을 가진 자는 결코 그것을 내려놓지 못하고, 그 때문에 무너지리라', eff: { stab: -0.2, war: 1 }, d: ['dark', 'fate', 'war'] };
+CURSE.blight = { key: 'blight', name: '탐욕의 저주', target: 'item', text: '{item}을 가진 자는 탐욕에 눈이 멀어 제 칼끝이 흔들리리라', eff: { duel: -1 }, d: ['dark', 'fate', 'war'] };
 if (!CURSES.includes(CURSE.doom)) CURSES.push(CURSE.doom, CURSE.blight);
 
 const defOf = c => c.kind === 'bless' ? BLESS[c.key] : CURSE[c.key];
@@ -61,7 +61,7 @@ function nationCurseModsRaw(n) {
   for (const c of S.curses) {
     if (!c.active) continue;
     const t = c.target;
-    const hit = (t.t === 'nation' && t.id === n.id) || (t.t === 'dynasty' && n.dynasty != null && t.family === n.dynasty) || (t.t === 'region' && ids.has(t.id)) || (t.t === 'species' && t.id === n.sp) || (t.t === 'item' && S.items && S.items[t.id] && S.items[t.id].holder.t === 'n' && S.items[t.id].holder.id === n.id);
+    const hit = (t.t === 'nation' && t.id === n.id) || (t.t === 'dynasty' && n.dynasty != null && t.family === n.dynasty) || (t.t === 'region' && ids.has(t.id)) || (t.t === 'species' && t.id === n.sp);
     if (!hit) continue;
     const e = defOf(c).eff, k = K(c.power);
     if (e.growth && t.t !== 'species') out.growth *= scaleMul(e.growth, k);

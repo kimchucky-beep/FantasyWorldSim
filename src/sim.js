@@ -12,7 +12,7 @@ import { heroesYear, heroesMonth, chosenOne, riseLowly, heroDeed, founderArrives
 import { mysticYear } from './mystic.js';
 import { withdrawYear, withdrawMonth } from './withdraw.js';
 import { relicsYear } from './relics.js';
-import { treasureYear, makeItem, boonOf, heroItemDuel } from './treasure.js';
+import { treasureYear, makeItem, boonOf, heroItemDuel, normalizeTreasureCarriage } from './treasure.js';
 import { servantsYear } from './servants.js';
 import { revelationYear } from './revelation.js';
 import { returnYear, afterReturnedGoal, slay as slayImm, unseal } from './return.js';
@@ -40,6 +40,7 @@ G.hooks = { tactic, heroItemDuel, heroAssault, remember, ruinTown, withdrawImm: 
 
 export function newWorld(seed) {
   const S = freshState(seed);
+  S.treasureCarryVersion = 1;
   G.S = S;
   G.rng = new RNG(hashStr('sim|' + seed));
   G.P = generatePlanet(seed, []);
@@ -73,6 +74,7 @@ export function loadWorld(S) {
   G.P = generatePlanet(S.seed, S.edits);
   rebuildCivIndex();
   rebuildIndex();
+  normalizeTreasureCarriage();
   fillMissingWarBooks();
   G.flags.terrain = G.flags.politics = true;
 }

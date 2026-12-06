@@ -16,7 +16,7 @@ import { WAYS } from '../src/withdraw.js';
 import { KINDS as HKINDS, rankOf, alignText } from '../src/hordes.js';
 import { portrait, remembered } from '../src/quotes.js';
 import { siteDesc, siteInfo } from '../src/mysteries.js';
-import { boonSay, baneOf } from '../src/treasure.js';
+import { boonSay, baneOf, HERO_ITEM_LIMIT } from '../src/treasure.js';
 import { immCharacter } from '../src/immlore.js';
 import { adventureSeeds } from '../src/adventure.js';
 import { doctrine } from '../src/doctrine.js';
@@ -212,7 +212,7 @@ export function get(ref, { timeline = 60 } = {}) {
       d = { kind: '영웅', name: heroName(h), meaning: h.meaning, family: h.family, race: spName(S.species[h.sp]), nation: link('n:' + h.nation), role: ROLES[h.role], traits: h.traits, stats: h.stats, character: moralDetail(h.moral), portrait: plain(portrait(h)),
         born: Y(h.born), died: Y(h.died), cause: h.cause ? plain(h.cause) : null, away: h.away ? (h.away === 'depart' ? '세상 끝으로 떠남' : h.away === 'under' ? '땅속으로 내려감' : '숨어 삶') : null, ageless: h.lifespan === Infinity || h.lifespan == null,
         demigodOf: h.demigod != null ? link('i:' + h.demigod) : null, destiny: h.destiny ? { prophecy: h.destiny.prop != null ? plain(S.props[h.destiny.prop].text) : null, curse: h.destiny.curse != null ? S.curses[h.destiny.curse].name : null, beast: h.destiny.beast != null ? S.beasts[h.destiny.beast].name : null } : null,
-        fame: Math.round(h.fame), spells: (h.spells || []).map(x => S.spells[x].name), items: (S.items || []).filter(it => it.destroyed == null && it.holder.t === 'h' && it.holder.id === h.id).map(it => link('q:' + it.id)),
+        fame: Math.round(h.fame), itemLimit: HERO_ITEM_LIMIT, spells: (h.spells || []).map(x => S.spells[x].name), items: (S.items || []).filter(it => it.destroyed == null && it.holder.t === 'h' && it.holder.id === h.id).map(it => link('q:' + it.id)),
         lovedBy: S.imms.filter(i => i.lover && i.lover.t === 'h' && i.lover.id === h.id).map(i => link('i:' + i.id)), kin: S.heroes.filter(o => o !== h && o.family === h.family).slice(0, 12).map(o => link('h:' + o.id)), remembered: h.died != null || h.away ? plain(remembered(h)) : null,
         ruled: n.ruler === h.id || h.reignStart != null ? natName(n) : null,
         legend: !!h.legend, party: (h.party || []).map(x => link('h:' + x)), companionOf: h.companionOf != null ? link('h:' + h.companionOf) : h.exParty != null ? link('h:' + h.exParty) : null,
@@ -235,7 +235,7 @@ export function get(ref, { timeline = 60 } = {}) {
       d = { kind: '나라', name: natName(n), meaning: n.meaning, race: link('s:' + n.sp), government: GOV[n.gov].name, founded: Y(n.founded), fallen: Y(n.fallen), parent: n.parent != null ? link('n:' + n.parent) : null, reborn: n.reborn != null ? link('n:' + n.reborn) : null,
         character: moralDetail(n.moral), towns: n.towns.length, peakTowns: n.peak || n.towns.length, capital: n.capital != null ? S.towns[n.capital].name : null, population: Math.round(n.pop), era: eraName(techTier(n)), techs: n.tech.map(k => TECH[k].name),
         faith: n.faith != null ? link('r:' + n.faith) : null, ruler: n.ruler != null ? link('h:' + n.ruler) : null, rulers: n.rulers, wars: n.wars.map(x => link('n:' + x)), allies: n.allies.map(x => link('n:' + x)), trade: partnersOf(n).slice(0, 8).map(p => ({ with: link('n:' + p.nation.id), volume: p.vol >= 8 ? '활발' : p.vol >= 4 ? '꾸준' : '드묾' })), spells: n.spells.map(x => S.spells[x].name),
-        darkLord: n.darkLord != null ? link('i:' + n.darkLord) : null, treasures: (S.items || []).filter(it => it.destroyed == null && it.holder.t === 'n' && it.holder.id === n.id).map(it => link('q:' + it.id)),
+        royalTreasuresInUse: (S.items || []).filter(it => it.destroyed == null && it.royalNation === id).map(it => link('q:' + it.id)), darkLord: n.darkLord != null ? link('i:' + n.darkLord) : null, treasures: (S.items || []).filter(it => it.destroyed == null && it.holder.t === 'n' && it.holder.id === n.id).map(it => link('q:' + it.id)),
         memory: Object.entries(n.memory || {}).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 12).map(([k, v]) => ({ ...link(k), feeling: v < 0 ? '원한' : '은혜', strength: Math.round(v) })), monsterFriends: (S.hordes || []).filter(h => h.gone == null && h.friend === n.id).map(h => link('w:' + h.id)), greatHeroes: S.heroes.filter(h => h.nation === n.id && h.fame >= 6).sort((a, b) => b.fame - a.fame).slice(0, 12).map(h => link('h:' + h.id)) };
       break; }
     case 's': { const s = S.species[id];
@@ -269,7 +269,7 @@ export function get(ref, { timeline = 60 } = {}) {
         raids: h.raids, wins: h.wins, losses: h.losses, razed: h.razed, slainBy: h.slainBy != null ? link('h:' + h.slainBy) : null, history: h.deeds.map(x => `${Y(x.y)} — ${x.text}`) };
       break; }
     case 'q': { const it = S.items[id];
-      d = { kind: '보물', name: it.name, native: it.native, type: it.kind, power: it.power, effect: boonSay(it), drawback: baneOf(it) ? baneOf(it).say : null, made: Y(it.year), maker: it.maker.t === 'o' ? S.creator.name : link((it.maker.t === 'i' ? 'i:' : 'h:') + it.maker.id), where: holderText(it.holder), hiddenBy: it.hiddenBy != null ? link('h:' + it.hiddenBy) : null, destroyed: Y(it.destroyed), moves: it.moves };
+      d = { kind: '보물', name: it.name, native: it.native, type: it.kind, power: it.power, effect: boonSay(it), drawback: baneOf(it) ? baneOf(it).say : null, made: Y(it.year), maker: it.maker.t === 'o' ? S.creator.name : link((it.maker.t === 'i' ? 'i:' : 'h:') + it.maker.id), where: holderText(it.holder), effectActive: it.destroyed == null && it.holder.t === 'h' && !!S.heroes[it.holder.id]?.alive, royalNation: it.royalNation != null ? link('n:' + it.royalNation) : null, hiddenBy: it.hiddenBy != null ? link('h:' + it.hiddenBy) : null, destroyed: Y(it.destroyed), moves: it.moves };
       break; }
     case 'x': { const s = S.sites[id];
       d = { kind: s.sanctum ? '은거처' : s.mystery ? '신비' : '성소', name: s.name, meaning: s.meaning, type: s.kind, description: siteDesc(s), effect: siteInfo(s)?.text || null, place: plain(placeOf(s.region)), founder: s.imm != null ? link('i:' + s.imm) : S.creator.name, spells: s.spells.map(x => S.spells[x].name) };

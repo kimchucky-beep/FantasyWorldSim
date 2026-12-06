@@ -7,6 +7,7 @@ import { josa } from './lang.js';
 import { GOV, ROLES } from './data.js';
 import { alive as aliveNations, wrapDx } from './civ.js';
 import { makeHero } from './heroes.js';
+import { heroRelicSupport } from './treasure.js';
 import { bindLegend } from './dragons.js';
 
 export const LEGEND_LIFE = 200;
@@ -18,7 +19,14 @@ export const partyOf = h => (h.party || []).map(id => G.S.heroes[id]).filter(x =
 // 일행이 싸움에 보태는 힘
 export function partyPower(h, kind) {
   let s = 0;
-  for (const c of partyOf(h)) {
+  const companions = partyOf(h).filter(c => !c.away);
+  // 장비의 공유는 실제 곁에 있는 동료에게만 적용한다.
+  const nearby = companions.filter(c => Math.hypot(wrapDx(c.x - h.x), c.y - h.y) <= 4 * G.P.W / 512);
+  const support = key => Math.max(heroRelicSupport(h, key), ...nearby.map(c => heroRelicSupport(c, key)));
+  if (kind === 'supply') return support('supply');
+  if (kind === 'lift') s += support('heal') * 0.025;
+  if (nearby.length && (kind === 'duel' || kind === 'horde')) s += support('guard') * (kind === 'duel' ? 2 : 8);
+  for (const c of companions) {
     if (kind === 'duel') s += (c.stats.str * 1.3 + c.stats.mag * 0.8) * 0.5;
     else if (kind === 'horde') s += (c.stats.str * 9 + c.stats.mag * 5) * 0.6;
     else if (kind === 'lift') s += (c.role === 'priest' || c.role === 'mage' || c.role === 'sage' ? 0.08 : 0.03);
