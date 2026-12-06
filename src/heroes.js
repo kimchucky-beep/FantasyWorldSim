@@ -20,6 +20,7 @@ import { makeMonster, miscastMonster } from './monsters.js';
 import { legendsYear, legendAim, partyPower, fallInstead, legendSpared, onLegendGone, partyOf } from './legends.js';
 import { goalsYear, goalAim, chainOath, targetLive, onDeposed, onRestored, healingRemedy, treatPatient, onSlain, onGoalDeath } from './goals.js';
 import { alignmentDay } from './sky.js';
+import { startImperialSuccession, successionClaimant } from './imperialSuccession.js';
 import { tyrantsYear, darkAmbition } from './tyrants.js';
 import { confrontOf, confrontCause, confrontEnd, confrontFall, tactic } from './challenges.js';
 import { meetDragon, dragonFor, aliveDragons, isEvil as dragonEvil, bondAim, bindLegend } from './dragons.js';
@@ -107,6 +108,7 @@ export function heroDies(h, cause) {
   if (h.unit) { const u = S.units.find(x => x.id === h.unit); if (u) u.done = true; h.unit = null; }
   const n = S.nations[h.nation];
   const isRuler = n && n.ruler === h.id && n.fallen == null;
+  const deathEntry = S.chron.length;
   const fell = h.goal?.decision?.phase === 'fell' || h.goal?.fell === true;
   const imp = h.fame >= 4 || h.destiny ? 3 : isRuler && GOV[n.gov].rank >= 2 ? 2 : fell ? 2 : h.fame >= 2 || isRuler || h.challengeCount > 0 ? 1 : 0;
   if (imp > 0 || isRuler) { const de = log('hero', Math.max(1, imp), `${isRuler ? `${R.n(n)}의 ${rulerTitle(n)} ` : ''}${J(R.h(h), '이')} ${cause}. ${heroAge(h)}살이었다.${h.legend && h.lifespan !== Infinity && heroAge(h) < h.lifespan * 0.6 ? ' 전설이 이토록 일찍 꺾일 줄은 아무도 몰랐다.' : ''}`, { x: h.x, y: h.y }, fell ? (h.goal.decision?.last ?? h.goal.tail ?? h.goal.entry) : causeFromText(cause, ['h:' + h.id]));
@@ -119,14 +121,16 @@ export function heroDies(h, cause) {
   onHeroGone(h, far, cause); h.diedTo = null;
   relicFromHero(h, G.rng);
   onDarkLordDeath(h);
-  if (isRuler) succession(n);
+  if (isRuler) succession(n, null, deathEntry);
   onHeroEnd(h);
 }
 
-export function succession(n, forced) {
+export function succession(n, forced, deathEntry) {
   const S = G.S, rng = G.rng;
   const old = S.heroes[n.ruler];
-  let heir = forced || S.heroes.find(h => h.alive && h.nation === n.id && h.family === n.dynasty && h.role !== 'ruler' && heroAge(h) >= h.adult);
+  const eligible = h => h.alive && h.nation === n.id && h.family === n.dynasty && h.role !== 'ruler' && heroAge(h) >= h.adult;
+  const courtHeir = n.gov === 'empire' && S.imperialSuccessionEnabled !== false ? S.heroes.find(h => eligible(h) && !h.away && !h.exiled && h.home === n.capital) : null;
+  let heir = forced || courtHeir || S.heroes.find(eligible);
   let newLine = false;
   if (!heir) {
     if (rng.chance(0.78)) heir = makeHero(n, { role: 'ruler', family: n.dynasty });
@@ -136,11 +140,13 @@ export function succession(n, forced) {
     }
   }
   setRuler(n, heir);
+  const recordAt = S.chron.length;
   const mad = n.dynasty != null && S.curses.some(c => c.active && c.target.t === 'dynasty' && c.target.family === heir.family);
   if (mad && !heir.traits.includes('광기 어린')) { heir.traits = addTrait(heir.traits, '광기 어린'); heir.moral.mercy = clamp(heir.moral.mercy - 0.4, -1, 1); }
   if (GOV[n.gov].rank >= 1) log('hero', GOV[n.gov].rank >= 3 ? 2 : 1, newLine
     ? `${R.n(n)}의 왕좌는 새 가문으로 넘어갔다. ${J(heir.family, '가')} 가문의 ${J(R.h(heir), '이')} ${rulerTitle(n)}${josa(rulerTitle(n), '이')} 되었다.`.replace(/가 가문/, ' 가문')
     : `${J(R.h(heir), '이')} ${R.n(n)}의 ${rulerTitle(n)} 자리를 이었다.${mad ? ' 그날 밤 그의 눈빛이 이상하게 흔들렸다 — 핏줄의 저주였다.' : ''}`, locR(S.towns[n.capital]?.region));
+  if (!forced && old && !old.alive) startImperialSuccession(n, old, heir, [deathEntry, recordAt]);
 }
 
 function heroDeed(h, kind, obj) {
@@ -177,7 +183,7 @@ export function heroesYear(rng) {
   }
   goalsYear(rng);
   tyrantsYear(rng, usurp);
-  for (const h of S.heroes) if (h.alive && !h.unit && !h.ctrl && h.goal?.decision?.phase !== 'decision' && h.role !== 'ruler' && h.companionOf == null && heroAge(h) >= h.adult && rng.chance(h.legend ? 0.45 : h.goal?.state === 'open' ? 0.3 : 0.15)) {
+  for (const h of S.heroes) if (h.alive && !h.unit && !h.ctrl && h.goal?.decision?.phase !== 'decision' && h.role !== 'ruler' && !successionClaimant(S.nations[h.nation], h) && h.companionOf == null && heroAge(h) >= h.adult && rng.chance(h.legend ? 0.45 : h.goal?.state === 'open' ? 0.3 : 0.15)) {
     if (h.legend && bondQuest(h, rng)) continue;
     if (h.goal?.state === 'open' && rng.chance(0.75) && goalQuest(h, rng)) continue;
     h.legend ? legendQuest(h, rng) : chooseQuest(h, rng);
@@ -474,7 +480,7 @@ export function founderArrives(u, rng) {
 const isOpenGoal = g => g && g.state === 'open';
 function usurp(h, rng) {
   const S = G.S, n = S.nations[h.nation], r = S.heroes[n.ruler];
-  if (!r || !r.alive || r === h) return;
+  if (!r || !r.alive || r === h || successionClaimant(n, h)) return;
   const backing = h.goal?.backing != null && S.heroes[h.goal.backing]?.alive ? 0.08 : 0;
   const p = 0.3 + backing + (h.stats.str + h.stats.cha - r.stats.cha - 5) * 0.04 + (0.45 - n.stability);
   shiftMoral(h.moral, 'honor', -0.2); shiftMoral(h.moral, 'honesty', -0.15);

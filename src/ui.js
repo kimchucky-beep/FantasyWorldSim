@@ -1,3 +1,4 @@
+import { successionCharter } from './imperialSuccession.js';
 // 연대기·백과·살펴보기
 import { activeImmWounds, healedImmWounds } from './immwounds.js';
 import { G, yearText } from './state.js';
@@ -623,6 +624,7 @@ export function inspect(ref, center) {
       <span class="k">기술</span><span>${n.tech.map(k => `<span class="tag">${TECH[k].name}</span>`).join('') || '없음'}</span>
       ${n.fallen == null ? `<span class="k">다음 기술</span><span>${nextTechHtml(n)}</span>` : ''}
       <span class="k">마법</span><span>${n.spells.map(x => L('m', x, S.spells[x].name)).join(', ') || '없음'}</span></div>
+      ${n.successionCrisis ? (() => { const q = n.successionCrisis, rival = S.heroes[q.claimant]; return '<h3>승계 위기</h3><p>' + L('h', rival.id, heroName(rival)) + ' 지지 도시: ' + q.backers.filter(i => S.towns[i]?.nation === n.id && S.towns[i]?.ruined == null).map(i => L('t', i, S.towns[i].name)).join(' · ') + '</p>'; })() : ''}
       <h3>성향</h3>${moralHtml(n.moral)}
       ${n.fallen != null ? (() => {
         const mine = S.towns.filter(t => t.origNation === n.id || t.lastNation === n.id);
@@ -652,7 +654,7 @@ export function inspect(ref, center) {
       <div class="kv"><span class="k">나라</span><span>${L('n', n.id, natName(n))}${n.capital === tw.id ? ' (수도)' : ''}</span><span class="k">사는 이들</span><span>${L('s', tw.sp, spName(S.species[tw.sp]))}</span>
       <span class="k">인구</span><span>${n0(tw.pop)}</span><span class="k">세움</span><span>${yr(tw.founded)}${tw.origNation !== tw.nation ? ` (처음엔 ${L('n', tw.origNation, natName(S.nations[tw.origNation]))})` : ''}</span>
       <span class="k">충성</span><span>${statBar(Math.round(tw.loyalty * 10))}</span><span class="k">곳</span><span>${linkPlace(tw.region)}</span>
-      ${tw.ruined == null && n.fallen == null ? foodLine(tw, n) : ''}${workshopLine}${charterLine}</div>${placeHistory(tw)}`;
+      ${tw.ruined == null && n.fallen == null ? foodLine(tw, n) : ''}${workshopLine}${charterLine}${successionCharter(tw,n) ? '<span class="k">승계 자치권</span><span>지방 징집권 보장 · ' + yr(successionCharter(tw,n).until) + ' 만료</span>' : ''}</div>${placeHistory(tw)}`;
       at = tw; break;
     }
     case 'h': {
