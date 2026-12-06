@@ -28,22 +28,28 @@ export function healImmWoundsYear() {
     const lastAid = im.aided?.at(-1)?.year;
     const recent = [im.withdrew, im.hidingSince, im.unsealed, im.emerged, im.fell,
       lastAid == null || (im.withdrew ?? -Infinity) >= lastAid ? null : lastAid + 15,
-      im.lastWoundHeal, ...open.map(w => w.year)].filter(Number.isFinite);
+      ...open.map(w => w.year)].filter(Number.isFinite);
     const since = recent.length ? Math.max(...recent) : (im.woundRecoverySince ??= S.year);
     if (S.year - since < IMM_HEAL_YEARS) continue;
-    let w = open.reduce((a,b) => (a.year ?? -Infinity) <= (b.year ?? -Infinity) ? a : b);
-    if (typeof w === 'string') {
-      const i = im.wounds.indexOf(w);
-      w = im.wounds[i] = { what: w }; // 날짜가 없는 옛 상처는 그대로 날짜를 비워 둔다.
-    }
-    const original = w.entry ?? (w.what && Number.isFinite(w.year) ? lastAbout(['i:' + im.id], S.year - w.year,
-      e => e.y === w.year && e.cat === 'god' && plain(e.text).includes(plain(w.what))) : null);
-    w.healed = im.lastWoundHeal = S.year;
-    if (Number.isFinite(w.loss) && w.loss > 0) im.power += w.loss;
+    const originals = [];
+    const names = [];
     const k = S.chron.length;
+    for (let i = 0; i < im.wounds.length; i++) {
+      let w = im.wounds[i];
+      if (w.year > S.year || (w.healed != null && w.healed <= S.year)) continue;
+      if (typeof w === 'string') w = im.wounds[i] = { what: w }; // 시점과 힘 손실을 기록하지 않았던 옛 상처
+      const original = w.entry ?? (w.what && Number.isFinite(w.year) ? lastAbout(['i:' + im.id], S.year - w.year,
+        e => e.y === w.year && e.cat === 'god' && plain(e.text).includes(plain(w.what))) : null);
+      if (Number.isInteger(original)) originals.push(original);
+      w.healed = S.year;
+      w.healedEntry = k;
+      if (Number.isFinite(w.loss) && w.loss > 0) im.power += w.loss;
+      if (w.what) names.push('「' + w.what + '」');
+    }
+    im.lastWoundHeal = S.year;
     log('god', 2, J(R.i(im), '은') + ' ' + (S.year - since).toLocaleString('ko-KR') +
-      '년 동안 은거한 끝에 오래된 상처 하나에서 회복하였다. 기록에 남은 그 상처는 「' +
-      (w.what ?? String(w)) + '」이다.', locR(im.sanctum?.region ?? im.home), original);
-    w.healedEntry = k;
+      '년 동안 은거한 끝에 남아 있던 상처에서 모두 회복하였다.' +
+      (names.length ? ' 기록에 남은 상처: ' + names.join(', ') + '.' : ''),
+    locR(im.sanctum?.region ?? im.home), originals);
   }
 }
