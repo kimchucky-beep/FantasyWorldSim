@@ -13,6 +13,7 @@ import { BOND } from './gods.js';
 import { heroAge } from './heroes.js';
 import { GOAL_NAMES, goalText } from './goals.js';
 import { partnersOf } from './trade.js';
+import { nationPortrait } from './nationPortrait.js';
 import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE, DRAGON_ALIGN, dragonAlign, alignName, BONDS, bondLabel } from './dragons.js';
 import { phaseName, moonAngle } from './sky.js';
 import { WAYS } from './withdraw.js';
@@ -600,14 +601,17 @@ export function inspect(ref, center) {
     }
     case 'n': {
       const n = S.nations[id], sp = S.species[n.sp], r = S.heroes[n.ruler], cap = S.towns[n.capital];
-      h = `<span class="nation-emblem">${emblemSVG(n,92)}</span><h2 style="color:hsl(${n.hue},70%,72%)">${esc(natName(n))}</h2><div class="sub">뜻: ${esc(n.meaning)} · ${L('s', sp.id, spName(sp))}의 나라 · ${esc(S.langs[n.lang].name || '')}</div>
+      const partners = partnersOf(n);
+      const portrait = nationPortrait(n, S, P, partners);
+      const portraitHtml = portrait.length ? '<h3>나라의 모습</h3>' + portrait.map(({ label, text }) => `<p><b>${esc(label)}</b> · ${esc(text)}</p>`).join('') : '';
+      h = `<span class="nation-emblem">${emblemSVG(n,92)}</span><h2 style="color:hsl(${n.hue},70%,72%)">${esc(natName(n))}</h2><div class="sub">뜻: ${esc(n.meaning)} · ${L('s', sp.id, spName(sp))}의 나라 · ${esc(S.langs[n.lang].name || '')}</div>${portraitHtml}
       <div class="kv"><span class="k">세움</span><span>${yr(n.founded)}${n.parent != null ? ` (${L('n', n.parent, natName(S.nations[n.parent]))}에서 갈라짐)` : ''}</span>${n.fallen != null ? `<span class="k">무너짐</span><span>${yr(n.fallen)}</span>` : ''}
       <span class="k">${GOV[n.gov].ruler}</span><span>${r ? L('h', r.id, heroName(r)) : '없음'}</span><span class="k">수도</span><span>${cap ? L('t', cap.id, cap.name) : '-'}</span>
       <span class="k">인구</span><span>${n0(n.pop)}명 · ${n.towns.length}개 정착지</span><span class="k">안정</span><span>${statBar(Math.round(n.stability * 10))}${n.hunger > 0.03 ? ` · <b style="color:#d9822b">굶주림 ${Math.round(Math.min(1, n.hunger) * 100)}%</b>` : ''}</span>
       <span class="k">신앙</span><span>${n.faith != null ? L('r', n.faith, S.faiths[n.faith].name) + ` (${S.faiths[n.faith].deity != null ? L('i', S.faiths[n.faith].deity, S.imms[S.faiths[n.faith].deity].name) : esc(S.creator.name) + ' · 창조주'})` : '없음'}</span>
       <span class="k">전쟁 중</span><span>${n.wars.map(x => L('n', x, natName(S.nations[x]))).join(', ') || '없음'}</span>
       <span class="k">동맹</span><span>${n.allies.map(x => L('n', x, natName(S.nations[x]))).join(', ') || '없음'}</span>
-      <span class="k">교역 상대</span><span>${partnersOf(n).slice(0, 6).map(p => `${L('n', p.nation.id, natName(p.nation))} <span class="muted">(${p.vol >= 8 ? '활발' : p.vol >= 4 ? '꾸준' : '드묾'})</span>`).join(', ') || '없음'}</span>
+      <span class="k">교역 상대</span><span>${partners.slice(0, 6).map(p => `${L('n', p.nation.id, natName(p.nation))} <span class="muted">(${p.vol >= 8 ? '활발' : p.vol >= 4 ? '꾸준' : '드묾'})</span>`).join(', ') || '없음'}</span>
       <span class="k">기술 단계</span><span>${eraName(techTier(n))}</span>
       <span class="k">기술</span><span>${n.tech.map(k => `<span class="tag">${TECH[k].name}</span>`).join('') || '없음'}</span>
       ${n.fallen == null ? `<span class="k">다음 기술</span><span>${nextTechHtml(n)}</span>` : ''}
