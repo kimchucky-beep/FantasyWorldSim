@@ -240,7 +240,22 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-function tick(now) {
+// 창이 최소화되거나 가려지면 브라우저가 화면 갱신(requestAnimationFrame)을 멈춘다. 그동안은 별도 타이머(Worker, 덜 조절된다)로 시간을 흘린다
+try {
+  const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 200)'], { type: 'text/javascript' })));
+  w.onmessage = () => { if (!document.hidden) return; try { tick(performance.now(), true); } catch (e) { stumbles++; st.last = performance.now(); } };
+} catch { }
+// 재생 중에는 화면이 꺼지거나 잠자기에 들어가지 않게 요청한다(지원하는 브라우저에서만)
+let wakeLock = null;
+async function keepAwake() {
+  try {
+    if (st.playing && !wakeLock && navigator.wakeLock && !document.hidden) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+    else if (!st.playing && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch { wakeLock = null; }
+}
+setInterval(keepAwake, 5000);
+document.addEventListener('visibilitychange', keepAwake);
+function tick(now, hidden = false) {
   const dt = Math.min(0.25, (now - st.last) / 1000); st.last = now;
   if (G.S && st.playing) {
     const rate = G.S.era === 'mortal' ? SPEEDS[st.speed].m : SPEEDS[st.speed].a;
@@ -252,10 +267,14 @@ function tick(now) {
       if (G.runUntil) { const r = G.runUntil, u = G.S.units.find(x => x.id === r.unit), h = G.S.heroes[r.hero];
         if (!u || u.done || !h || !h.alive || G.S.year >= r.limit) { G.runUntil = null; st.playing = false; st.acc = 0; syncControls(); ui.dirtyChron = true; toast(h && !h.alive ? '여정은 영웅의 죽음으로 끝났습니다.' : '여정이 끝났습니다. 시간을 멈췄습니다.'); break; } }
       if (!wasMortal && G.S.era === 'mortal') { st.acc = 0; break; }
-      if (performance.now() - t0 > 40) { st.acc = Math.min(st.acc, 1); break; }
+      if (performance.now() - t0 > (hidden ? 150 : 40)) { st.acc = Math.min(st.acc, 1); break; }
     }
     map.alpha = G.S.era === 'mortal' ? Math.min(1, st.acc) : 1;
   } else map.alpha = 1;
+  if (hidden) {   // 창이 가려진 동안에는 그리지 않고, 저장만 한다
+    if (G.S && Date.now() - st.lastSave > 90000) { st.lastSave = Date.now(); saveWorld('auto').catch(() => {}); }
+    return;
+  }
   if (G.S) {
     map.draw();
     if (frameN % 120 === 0) updateKey();
