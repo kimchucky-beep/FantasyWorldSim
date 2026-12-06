@@ -15,6 +15,7 @@ import { conquestDrive } from './desires.js';
 import { tyrantAggr, tyrantOf } from './tyrants.js';
 import { regionFood, harvest, climateZone, gameFill, fishFill } from './food.js';
 import { nationSiteMods } from './mysteries.js';
+import { imperialSuccessionYear, successionLevy, successionCharter, successionClaimant } from './imperialSuccession.js';
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const alive = () => G.S.nations.filter(n => n.fallen == null);
@@ -449,6 +450,7 @@ export function civYear(rng) {
     n.pop = pop;
     n.hunger = pop > 0 ? hungry / pop : 0; // 나라 사람 가운데 배곯는 이의 몫(누적)
   }
+  imperialSuccessionYear(nations);
   diplomacy(rng);
   for (const n of alive()) { techYear(n, rng); magicYear(n, rng); govYear(n, rng); moralYear(n, rng); }
   faithYear(rng);
@@ -892,6 +894,7 @@ export function fallNation(n, msg) {
   for (let i = WL.length - 1; i >= 0 && declared == null; i--) { const w = WL[i]; if (w.end == null && w.open != null && (w.a === n.id || w.b === n.id)) declared = w.open; }
   const fallCause = [lastFight, declared].filter(x => x != null);
   n.fallen = S.year;
+  delete n.successionCrisis;
   for (const oid of n.wars) warEnded(n, S.nations[oid], { kind: 'fallen', loser: n.id });
   for (const o of S.nations) { o.wars = o.wars.filter(x => x !== n.id); o.allies = o.allies.filter(x => x !== n.id); }
   n.wars = []; n.allies = [];
@@ -922,7 +925,7 @@ export function civMonth(rng) {
 function sendArmy(a, b, rng) {
   const S = G.S;
   const sea = seaRange(a);
-  const srcs = a.towns.map(id => S.towns[id]).filter(t => t.pop >= 60);
+  const srcs = a.towns.map(id => S.towns[id]).filter(t => t.pop * successionLevy(t, a) >= 60);
   if (!srcs.length) return;
   const byRegion = new Map(srcs.map(t => [t.region, t]));
   // 제 본토와 섬들까지는 걸어서·배로 가지만, 다른 대륙의 깊은 곳은 먼바다를 다스리는 나라만 노린다
@@ -932,10 +935,10 @@ function sendArmy(a, b, rng) {
   if (!res.found.length) return;
   const c = res.found[0];
   const best = { t: byRegion.get(res.root.get(c)), c, res };
-  const size = Math.round(Math.min(best.t.pop * 0.25, a.pop * 0.08));
+  const size = Math.round(Math.min(best.t.pop * 0.25 * successionLevy(best.t, a), a.pop * 0.08));
   if (size < 15) return;
   best.t.pop -= size;
-  const gen = S.heroes.find(h => h.alive && h.nation === a.id && h.role === 'general' && !h.unit && grown(h)) || (rng.chance(0.3) && grown(S.heroes[a.ruler]) ? S.heroes[a.ruler] : null);
+  const gen = S.heroes.find(h => h.alive && h.nation === a.id && h.role === 'general' && !h.unit && grown(h) && !successionClaimant(a, h)) || (rng.chance(0.3) && grown(S.heroes[a.ruler]) ? S.heroes[a.ruler] : null);
   const target = S.towns[G.townAtRegion[best.c]];
   const u = spawnUnit('army', { nation: a.id, enemy: b.id, from: best.t.id, target: target.id, x: best.t.x, y: best.t.y, path: pathTo(best.res, best.c), tx: target.x, ty: target.y, speed: 4 * techMult(a, 'speed'), size, hero: gen && gen.alive ? gen.id : null });
   if (gen && gen.alive) gen.leading = u.id;
@@ -1237,6 +1240,7 @@ function govYear(n, rng) {
     // 굶주린 도시: 수도가 곡식을 거두어 가면 마음이 떠난다
     if (t.hunger > 0.03) target -= Math.min(0.7, t.hunger * 1.6);
     if (S.workshopsEnabled !== false && t.workshopCharter?.nation === n.id && !t.workshopCharter.review) target += 0.12;
+    if (successionCharter(t, n)) target += 0.14;
     t.loyalty = clamp(t.loyalty + (target - t.loyalty) * 0.2, 0, 1);
   }
   // 반란
