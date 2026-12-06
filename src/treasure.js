@@ -253,7 +253,7 @@ export function onHeroGone(h, far, cause = '') {
   const here = () => P.regionOf[Math.floor(h.y) * P.W + (Math.floor(h.x) % P.W)];
   const held = heldBy('h', h.id);
   // 불멸을 얻어 떠나는 영웅·주인을 놓지 않는 보물은 따로 처리한다
-  const rest = [];
+  const rest = [], took = [];
   for (const it of held) {
     if (baneOf(it)?.cling && h.away !== 'depart') { moveItem(it, { t: 'lost', region: here() }, `{item}은 끝내 {from}의 손을 놓지 않았다. 그것은 주인과 함께 묻혔다.`); continue; }
     // 불멸을 얻은 영웅은 세상을 떠나기 전 보물을 어딘가에 숨겨 둔다. 그것을 감당할 이가 언젠가 찾아오도록.
@@ -268,8 +268,13 @@ export function onHeroGone(h, far, cause = '') {
       else moveItem(it, { t: 'lost', region: rid }, `세상을 떠나기 전, {from}은 {item}을 ${placeOf(rid)}의 아무도 모르는 곳에 숨겼다. ${how}.`);
       continue;
     }
-    if (h.away === 'depart') { it.destroyed = S.year; it.holder = { t: 'gone' }; log('magic', 2, `${J(R.h(h), '은')} 세상을 떠나며 ${J(R.q(it), '도')} 가지고 갔다.`.replace('도도', '도')); continue; }
+    if (h.away === 'depart') { it.destroyed = S.year; it.holder = { t: 'gone' }; took.push(it); continue; }
     rest.push(it);
+  }
+  // 떠나며 가져간 보물은 한 문장으로 묶는다
+  if (took.length) {
+    const toks = took.map(it => R.q(it)), last = J(toks[toks.length - 1], '도');
+    log('magic', took.some(it => it.power >= 3) ? 3 : 2, `${J(R.h(h), '은')} 세상을 떠나며 ${toks.length > 1 ? toks.slice(0, -1).join(', ') + ', ' : ''}${last} 가지고 갔다.`.replace('도도', '도'));
   }
   if (!rest.length) return;
   // 몬스터에게 죽었다면 몬스터가 가진다
