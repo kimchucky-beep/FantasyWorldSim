@@ -101,7 +101,11 @@ export function workshopSaga(t, n, key, entries) {
   const events = [...new Set(entries)].map(i => S.chron[i]).filter(Boolean);
   const stage = events.at(-1)?.workshop?.stage;
   const label = { accepted: '협약 성립', counter: '역제안 성립', rejected: '협상 결렬', delivered: '첫 납품',
-    resumed: '납품 재개', interrupted: '납품 중단', breached: '협약 파기', cancelled: '협상 중단', ended: '협약 종료', expired: '협약 만료' }[stage] || '협약';
+    resumed: '납품 재개', interrupted: '납품 중단', breached: '협약 파기', cancelled: '협상 중단', ended: '협약 종료', expired: '협약 만료', 'charter-proposed': '자치권 청원', 'charter-granted': '시장 자치권',
+    'charter-refused': '자치권 보류', 'charter-review': '자치권 재검토', 'charter-renewed': '자치권 유지', 'charter-revoked': '자치권 회수',
+    'charter-lost': '자치권 소멸', 'political-cancelled': '청원 철회', 'release-proposed': '독립 청원',
+    'release-refused': '독립 보류', 'peaceful-independence': '평화 독립', 'treaty-delivered': '독립 후 첫 납품',
+    'treaty-suspended': '특별 통행 종료', 'treaty-ended': '독립 협약 종료' }[stage] || '협약';
   publish('workshop', t.name + ' 공방 조합과 ' + natName(n), label + ' · ' + yearText(S.year), weave(events),
     ['t:' + t.id, 'n:' + n.id], id);
 }

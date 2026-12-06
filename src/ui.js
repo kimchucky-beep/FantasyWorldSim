@@ -609,6 +609,11 @@ export function inspect(ref, center) {
       const tw = S.towns[id], n = S.nations[tw.nation];
       const shopState = S.workshops?.[id], shop = shopState?.nation === n.id && tw.ruined == null ? shopState : null;
       const pact = shop?.agreement;
+      const charter = tw.workshopCharter?.nation === n.id ? tw.workshopCharter : null;
+      const separation = S.workshopTreaties?.[n.id];
+      const charterLine = charter ? '<span class="k">시장 자치권</span><span>' + (charter.review ? '재검토 중' : '조합이 운영 규칙을 정하고 전시 징발을 면함') +
+        '</span>' : separation?.town === tw.id ? '<span class="k">평화 독립</span><span>' + L('n', separation.from, natName(S.nations[separation.from])) + '에서 합의로 독립' +
+        (separation.trade ? ' · 부품 공급 ' + separation.years + '해' : '') + '</span>' : '';
       const workshopLine = !shop ? '' : '<span class="k">증기 공방</span><span>' +
         (shop.idle ? '가동 중단' : shop.formed != null ? '공방 조합' : '운영 정착 중') +
         (pact ? ' · 도시 몫 ' + Math.round(pact.share * 100) + '% · 납품 ' + pact.deliveries + '해' : shop.proposal ? ' · 조정과 협상 중' : '') + '</span>';
@@ -616,7 +621,7 @@ export function inspect(ref, center) {
       <div class="kv"><span class="k">나라</span><span>${L('n', n.id, natName(n))}${n.capital === tw.id ? ' (수도)' : ''}</span><span class="k">사는 이들</span><span>${L('s', tw.sp, spName(S.species[tw.sp]))}</span>
       <span class="k">인구</span><span>${n0(tw.pop)}</span><span class="k">세움</span><span>${yr(tw.founded)}${tw.origNation !== tw.nation ? ` (처음엔 ${L('n', tw.origNation, natName(S.nations[tw.origNation]))})` : ''}</span>
       <span class="k">충성</span><span>${statBar(Math.round(tw.loyalty * 10))}</span><span class="k">곳</span><span>${linkPlace(tw.region)}</span>
-      ${tw.ruined == null && n.fallen == null ? foodLine(tw, n) : ''}${workshopLine}</div>${placeHistory(tw)}`;
+      ${tw.ruined == null && n.fallen == null ? foodLine(tw, n) : ''}${workshopLine}${charterLine}</div>${placeHistory(tw)}`;
       at = tw; break;
     }
     case 'h': {

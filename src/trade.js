@@ -11,7 +11,10 @@ export const tradeKey = (a, b) => a < b ? a + '-' + b : b + '-' + a;
 export function tradeVolume(a, b, had) {
   const S = G.S, P = G.P;
   if (a.fallen != null || b.fallen != null || a.capital == null || b.capital == null) return 0;
-  if (a.contact[b.id] == null || a.wars.includes(b.id)) return 0;
+  if (a.contact[b.id] == null || a.wars.includes(b.id) || b.wars.includes(a.id)) return 0;
+  const pact = [S.workshopTreaties?.[a.id], S.workshopTreaties?.[b.id]].find(p => p &&
+    (p.from === a.id && p.to === b.id || p.from === b.id && p.to === a.id));
+  if (S.workshopsEnabled !== false && pact?.trade && S.year <= pact.end) return 3; // 협약이 보장하는 한정 교역
   const lim = had ? -30 : -5;   // 한번 열린 길은 웬만한 불화에는 끊기지 않는다
   if ((a.rel[b.id] ?? 0) < lim || (b.rel[a.id] ?? 0) < lim) return 0;
   const ta = S.towns[a.capital], tb = S.towns[b.capital]; if (!ta || !tb) return 0;

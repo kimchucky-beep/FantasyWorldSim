@@ -2,6 +2,7 @@ import { G } from './state.js';
 import { J, R, lastAbout, log, plain } from './chron.js';
 import { tradeVolume } from './trade.js';
 import { workshopSaga } from './sagas.js';
+import { reviewCharter, politicalYear, independenceYear } from './workshopRights.js';
 
 // 돈의 전반을 흉내 내지 않는다. 생산·배분·비축은 공방 경제 안에서만 센다.
 const MIN_POP = 2500, READY = 3, WAIT = 5, TERM = 5, BASE = 0.30;
@@ -83,7 +84,7 @@ function operated(s, t, n, gross, year) {
   const due = a && year >= a.start;
   const supply = due ? Math.min(a.quota, gross * 0.25) : 0;
   const share = due ? a.share : BASE, net = gross - supply;
-  const levy = !due && n.wars.length ? net * 0.08 : 0;
+  const levy = !due && n.wars.length && t.workshopCharter?.nation !== n.id ? net * 0.08 : 0;
   const local = net * share - levy, crown = net - local;
   s.reserve = clip(s.reserve * 0.8 + local, 0, gross * 2);
   s.last = { year, gross, local, crown, supply, levy };
@@ -115,6 +116,7 @@ function miss(s, t, n, a, why) {
     close(s, t, n, '납품이 두 해 연속 어긋났다.', 'breached');
     s.trust = clip(s.trust - 0.16, -0.4, 0.4);
     s.retry = G.S.year + WAIT;
+    s.breachYear = G.S.year;
   }
 }
 
@@ -122,6 +124,7 @@ export function workshopsYear() {
   const S = G.S, y = S.year;
   if (S.workshopsEnabled === false || S.mortalStart == null || S.workshopYear === y) return;
   S.workshopYear = y;
+  independenceYear();
   const shops = S.workshops ?? (S.workshops = {});
   if (!Object.keys(shops).length && !S.nations.some(n => live(n) && n.tech.includes('steam'))) return;
   const markets = openMarkets(S);
@@ -131,6 +134,12 @@ export function workshopsYear() {
     if (t && n) close(s, t, n, t.ruined != null ? '도시가 폐허가 되었다.' : !live(n) ?
       '협약의 상대였던 나라가 사라졌다.' : t.nation !== n.id ? '도시의 소속이 바뀌어 협약은 새 주인에게 넘어가지 않았다.' :
       '도시가 수도가 되어 조정과의 별도 협약이 끝났다.');
+    if (t?.workshopCharter?.nation === s.nation && n) {
+      const c = t.workshopCharter;
+      delete t.workshopCharter;
+      const k = record(s, t, n, 'charter-lost', J(R.t(t), '의') + ' 사정이 바뀌어 옛 시장 자치권은 효력을 잃었다.');
+      workshopSaga(t, n, s.id + ':charter-lost:' + y, [c.entry, k]);
+    }
     delete shops[id];
   }
   for (const n of S.nations) {
@@ -154,12 +163,25 @@ export function workshopsYear() {
       let s = shops[t.id];
       if (!s && !gross) continue;
       if (!s) s = shops[t.id] = newShop(t, n);
+      const note = (stage, message, cause, detail) => record(s, t, n, stage, message, cause, detail);
       if (s.agreement && y >= s.agreement.end) {
-        if (s.agreement.deliveries === TERM) s.trust = clip(s.trust + 0.12, -0.4, 0.4);
+        const honored = s.agreement.deliveries === TERM;
         close(s, t, n, '정해 둔 기간이 다했다.', 'expired');
+        if (honored) {
+          s.trust = clip(s.trust + 0.12, -0.4, 0.4);
+          s.breachYear = null;
+          s.completed = (s.completed || 0) + 1; s.lastComplete = y; s.lastCompleteEntry = s.record;
+          s.renewAt = y + 2;
+        }
       }
+      reviewCharter(s, t, n, !!gross, note);
       if (!gross) {
         s.years = 0; s.idle++; s.reserve *= 0.75; s.last = null;
+        if (s.political) {
+          const k = note('political-cancelled', J(R.t(t), '의') + ' 공방 조합은 생산이나 교역을 이어 갈 수 없어 조정에 낸 요구를 거두었다.', s.political.entry);
+          workshopSaga(t, n, s.id + ':politics-cancelled:' + y, [s.political.entry, k]);
+          s.political = null; s.govRetry = y + WAIT;
+        }
         if (s.proposal) { close(s, t, n, '공방이 필요한 생산과 교역을 잇지 못했다.'); s.retry = y + WAIT; }
         if (s.agreement && y >= s.agreement.start) miss(s, t, n, s.agreement,
           !market ? '열린 교역길이 없었다.' : !boiler ? '증기 공방을 운영할 기술을 잃었다.' : '도시의 공방이 가동되지 않았다.');
@@ -169,13 +191,15 @@ export function workshopsYear() {
       if (s.years >= READY) s.formed ??= y;
       n.workshopRevenue ??= { year: y, crown: 0, supply: 0 };
       operated(s, t, n, gross, y);
-      if (s.years < READY || s.agreement || y < s.retry) continue;
+      if (s.years < READY) continue;
 
       // 국가는 교역해도 각 도시는 추정 공방 생산량만큼만 공급에 기여한다.
       const other = total - gross, alternatives = eligible.length - 1;
       const leverage = gross / (gross + other);
+      if (politicalYear(s, t, n, market, leverage, note) || s.agreement || y < s.retry) continue;
+      const renewal = s.renewAt != null && y >= s.renewAt && y - s.lastComplete < WAIT;
       const reinvest = market.peers.length >= 2 && market.vol >= 20 && s.reserve >= gross * 0.95;
-      const pressure = n.wars.length > 0 ? 'requisition' : (t.hunger || 0) >= 0.055 ? 'cost' : reinvest ? 'investment' : null;
+      const pressure = n.wars.length > 0 ? 'requisition' : (t.hunger || 0) >= 0.055 ? 'cost' : reinvest ? 'investment' : renewal ? 'renewal' : null;
       const basis = [pressure, alternatives, Math.round(leverage * 4), ...market.peers.slice().sort((a,b) => a-b)].join('|');
       if (s.proposal) {
         const p = s.proposal;
@@ -190,16 +214,16 @@ export function workshopsYear() {
         if (loss >= 0.78) settle(s, t, n, p, 'accepted', ASK, y, { ...detail, loss, minimum });
         else if (loss >= 0.54 && COUNTER >= minimum) settle(s, t, n, p, 'counter', COUNTER, y, { ...detail, loss, minimum });
         else settle(s, t, n, p, 'rejected', BASE, y, { ...detail, loss, minimum, counterDeclined: loss >= 0.54 });
-      } else if (pressure && leverage >= 0.30 && s.reserve >= gross * 0.48 && s.basis !== basis) {
+      } else if (pressure && leverage >= 0.30 && s.reserve >= gross * 0.48 && (s.basis !== basis || renewal)) {
         const id = s.id + ':' + y + ':' + (++s.sequence);
         const quota = +(gross * 0.18).toFixed(3);
-        const reason = pressure === 'requisition' ? '전시 징발의 부담을 덜고자' : pressure === 'investment' ? '늘어나는 주문을 감당할 새 시설을 마련하고자' : '공방을 유지할 양식과 비용을 마련하고자';
+        const reason = pressure === 'requisition' ? '전시 징발의 부담을 덜고자' : pressure === 'investment' ? '늘어나는 주문을 감당할 새 시설을 마련하고자' : pressure === 'renewal' ? '기존의 납품 협력을 이어 가고자' : '공방을 유지할 양식과 비용을 마련하고자';
         const root = record(s, t, n, 'proposed', J(R.t(t), '의') + ' 증기 공방 조합은 ' + reason + ' ' +
           J(R.n(n), '에') + ' 기관 부품을 ' + TERM + '년간 공급하는 대가로 공방 수입의 ' +
           pct(ASK) + '를 도시에 남겨 달라고 제안했다.', s.record ??
           lastAbout(['n:' + n.id], 30, e => /증기 기관.*(익혔|알아냈|찾아냈)/.test(plain(e.text))),
         { proposal: id, share: ASK, quota, pressure, alternatives });
-        s.proposal = { id, root, quota, basis };
+        s.proposal = { id, root, quota, basis }; s.renewAt = null;
       }
     }
   }

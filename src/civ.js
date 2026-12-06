@@ -188,16 +188,45 @@ export function foundNation(sp, rid, o = {}) {
   L.name = nm.name + '말';
   { const am = archOf(sp).moral; for (const f of Object.keys(FACETS)) n.moral[f] = clamp(n.moral[f] + am[f] * 0.6, -1, 1); }
   S.nations.push(n);
-  const t = foundTown(n, rid, o.pop || 60, sp.id, o.townName);
+  const t = o.existingTown ?? foundTown(n, rid, o.pop || 60, sp.id, o.townName);
+  if (o.existingTown) {
+    const former = S.nations[t.nation];
+    former.towns = former.towns.filter(id => id !== t.id);
+    former.pop = Math.max(0, former.pop - t.pop);
+    t.nation = n.id; t.loyalty = 1;
+    n.towns.push(t.id); n.pop = t.pop;
+  }
   n.capital = t.id;
-  if (n.faith == null) assignFaith(n, rng);
+  if (n.faith == null && !o.existingTown) assignFaith(n, rng);
   const ruler = o.ruler != null ? S.heroes[o.ruler] : makeHero(n, { role: 'ruler', founder: true });
   setRuler(n, ruler, true);
   if (!o.silent) {
     const by = o.by ? o.by + ' ' : '';
     log('civ', o.gov === 'band' ? 2 : 3, `${by}${placeOf(rid)}에 ${J(R.n(n), '이')} 생겨났다. 이름의 뜻은 「${nm.meaning}」. 첫 ${rulerTitle(n)}는 ${R.h(ruler)}.`, locR(rid));
   }
-  nameSurroundings(n, t, rng);
+  if (!o.existingTown) nameSurroundings(n, t, rng);
+  return n;
+}
+
+// 이미 있는 도시만 이양한다. 반란 절차, 가짜 창건 도시나 선전포고를 거치지 않는다.
+export function releaseWorkshopCity(t, parent, peers, years) {
+  const S = G.S, gov = parent.tech.includes('law') && parent.tech.includes('coin') &&
+    (parent.moral.tolerance ?? 0) >= 0 ? 'republic' : 'kingdom';
+  const n = foundNation(S.species[t.sp], t.region, { parent: parent.id, existingTown: t, tech: parent.tech,
+    spells: parent.spells, faith: parent.faith, moral: parent.moral, silent: true, gov });
+  delete t.workshopCharter;
+  n.peaceOrigin = { country: parent.id, year: S.year };
+  parent.peaceReleaseYear = S.year;
+  setRel(parent, n, 24);
+  n.contact[parent.id] = parent.contact[n.id] = S.year;
+  parent.truce[n.id] = n.truce[parent.id] = S.year + years + 1;
+  for (const id of peers) {
+    const other = S.nations[id];
+    if (!other || other.fallen != null || other.id === parent.id) continue;
+    n.contact[id] = other.contact[n.id] = S.year;
+    setRel(n, other, Math.max(-15, relOf(parent, other) - 5));
+  }
+  computeTerritory();
   return n;
 }
 
@@ -383,7 +412,14 @@ export function civYear(rng) {
     let pop = 0, famine = 0, hungry = 0;
     for (const tid of n.towns) {
       const t = S.towns[tid];
-      const K = capacity(t, n);
+      let K = capacity(t, n);
+      // 헌장을 가진 도시는 중앙 허가 없이 공방 비축을 써 흉년의 부족분을 일부 메운다.
+      const shop = S.workshopsEnabled !== false && t.workshopCharter?.nation === n.id && S.workshops?.[tid];
+      if (shop?.last && t.pop > K && shop.reserve > 0) {
+        const spent = Math.min(shop.reserve * 0.15, (t.pop - K) / 2000);
+        shop.reserve -= spent;
+        K += spent * 400;
+      }
       if ((S.year + t.id) % 6 === 0) foodChain(t, n);
       const lv = S.species[t.sp].leaving;
       if (lv && !t.remain) { if (t.founded > lv.start) t.remain = true; else { t.pop *= 0.97; pop += t.pop; continue; } }
@@ -753,6 +789,9 @@ function maybeAlly(a, b, rng) {
 function maybeUnite(a, b, rng) {
   const S = G.S;
   if (atWar(a, b) || relOf(a, b) < 40) return;
+  const pacts = S.workshopTreaties;
+  if (pacts && ((pacts[a.id]?.from === b.id && S.year <= pacts[a.id].end) ||
+    (pacts[b.id]?.from === a.id && S.year <= pacts[b.id].end))) return;
   const [big, small] = a.pop >= b.pop ? [a, b] : [b, a];
   // 작은 나라가 큰 이웃에 스스로 복속한다
   if (!sameLand(a, b)) return;
@@ -1173,6 +1212,7 @@ function govYear(n, rng) {
     if (t.pop > cap.pop * 0.8 && rng.chance(0.3)) target -= 0.15; // 수도와 겨루는 큰 도시
     // 굶주린 도시: 수도가 곡식을 거두어 가면 마음이 떠난다
     if (t.hunger > 0.03) target -= Math.min(0.7, t.hunger * 1.6);
+    if (S.workshopsEnabled !== false && t.workshopCharter?.nation === n.id && !t.workshopCharter.review) target += 0.12;
     t.loyalty = clamp(t.loyalty + (target - t.loyalty) * 0.2, 0, 1);
   }
   // 반란
