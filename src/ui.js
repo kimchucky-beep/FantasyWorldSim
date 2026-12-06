@@ -72,6 +72,13 @@ export const linkify = text => esc(text).replace(/\{\{(\w):([\w]+)\|([^}]*)\}\}(
   return `<a class="ref" data-ref="${t}:${id}">${shown}</a>${pj}`;
 });
 // 보물의 등급을 별 개수로: 허름한 ★ … 전설의 ★★★★★★
+// 보물이 지금 누구 손에 있는지 한마디로 (어떤 소유자 종류여도 화면이 멈추지 않게)
+const holderWord = (S, it) => { const h = it.holder || {}; try {
+  if (it.destroyed != null) return '세상에 없음';
+  if (h.t === 'lost') return '잃어버림'; if (h.t === 'site') return '성소에 잠듦'; if (h.t === 'folk') return '백성이 지님';
+  if (h.t === 'n') return esc(natName(S.nations[h.id])); if (h.t === 'h') return esc(heroName(S.heroes[h.id]));
+  if (h.t === 'b') return esc(S.beasts[h.id].name) + '의 손'; if (h.t === 'w') return esc(S.hordes[h.id].name) + '의 손'; if (h.t === 'd') return esc(S.dragons[h.id].name) + '의 둥지';
+} catch {} return ''; };
 const gradeStars = it => '★'.repeat((it.power ?? 3) + 1);
 const L = (t, id, name) => `<a class="ref" data-ref="${t}:${id}">${esc(name)}</a>`;
 const yr = y => yearText(y);
@@ -291,7 +298,7 @@ export function openSaga(id) {
     ? mdBody(llm).replace(/<\/h2>/, () => `</h2><div class="sub">${esc(s.subtitle)} · ✒ 이야기꾼의 각색</div>${sw}`)
     : `<h2>『${esc(s.title)}』</h2><div class="sub">${esc(s.subtitle)}</div>${sw}` + s.paras.map((p, i) => `<p${i === 0 && s.epigraph ? ' class="epigraph"' : ''}>${linkify(p)}</p>`).join('');
   if (llm && !/^<h2>/.test(mdBody(llm)) && !showRaw) document.getElementById('readerBody').innerHTML = `<h2>『${esc(s.title)}』</h2><div class="sub">${esc(s.subtitle)} · ✒ 이야기꾼의 각색</div>${sw}` + mdBody(llm);
-  if (s.kind === 'hero' || s.kind === 'tragedy') {
+  if (s.kind === 'hero' || s.kind === 'tragedy' || s.kind === 'tyrant') {
     const stories = indexOathStories(G.S.chron)(s);
     const appendix = stories.map(lines => `<details><summary>맹세의 발자취 (${lines.length}걸음)</summary>` +
       lines.map(line => '<p>' + linkify(line) + '</p>').join('') + '</details>').join('');
@@ -483,7 +490,7 @@ export function renderCodex() {
         `<h3 class="muted">예언</h3>` + S.props.map(p => row('p:' + p.id, esc(plainShort(p.text)), p.fulfilled != null ? '이루어짐' : p.failed != null ? '빗나감' : '기다리는 중', p.failed != null)).join('');
       break;
     case 'treasure':
-      h = `<p class="muted">세상에 남은 보물 ${(S.items || []).filter(it => it.destroyed == null).length}개 · 사라진 보물 ${(S.items || []).filter(it => it.destroyed != null).length}개. 지도의 「보물」 레이어에서 자리를 볼 수 있습니다.</p>` + (S.items || []).slice().sort((a, b) => (a.destroyed != null) - (b.destroyed != null) || b.power - a.power).map(it => row('q:' + it.id, `${esc(it.name)} <span class="muted">${esc(it.native)}</span> <span class="stars" title="${esc(gradeOf(it))}" style="color:#e6c15a">${gradeStars(it)}</span>`, it.destroyed != null ? '세상에 없음' : it.holder.t === 'lost' ? '잃어버림' : it.holder.t === 'site' ? '성소에 잠듦' : it.holder.t === 'n' ? esc(natName(S.nations[it.holder.id])) : esc(heroName(S.heroes[it.holder.id])), it.destroyed != null)).join('') || '<p class="muted">아직 보물이 없습니다.</p>';
+      h = `<p class="muted">세상에 남은 보물 ${(S.items || []).filter(it => it.destroyed == null).length}개 · 사라진 보물 ${(S.items || []).filter(it => it.destroyed != null).length}개. 지도의 「보물」 레이어에서 자리를 볼 수 있습니다.</p>` + (S.items || []).slice().sort((a, b) => (a.destroyed != null) - (b.destroyed != null) || b.power - a.power).map(it => row('q:' + it.id, `${esc(it.name)} <span class="muted">${esc(it.native)}</span> <span class="stars" title="${esc(gradeOf(it))}" style="color:#e6c15a">${gradeStars(it)}</span>`, it.destroyed != null ? '세상에 없음' : holderWord(S, it), it.destroyed != null)).join('') || '<p class="muted">아직 보물이 없습니다.</p>';
       break;
     case 'ages': {
       const A = (S.ages || []).slice().reverse();

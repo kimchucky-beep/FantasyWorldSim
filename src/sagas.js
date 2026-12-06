@@ -7,7 +7,7 @@ import { portrait, sayAny, immSay, remembered } from './quotes.js';
 import { RNG, hashStr } from './rng.js';
 import { warBattleEntries, warRecordLines } from './warrecords.js';
 
-export const KINDS = { workshop: '공방과 조정의 협약', treasure: '보물의 내력', war: '전쟁사', hero: '영웅 서사시', empire: '흥망사', race: '떠난 이들의 노래', tragedy: '비가(悲歌)', dragon: '용의 전설' };
+export const KINDS = { workshop: '공방과 조정의 협약', treasure: '보물의 내력', war: '전쟁사', hero: '영웅 서사시', empire: '흥망사', race: '떠난 이들의 노래', tragedy: '비가(悲歌)', tyrant: '폭군의 연대기', dragon: '용의 전설' };
 const S_ = () => G.S;
 
 // pin: 줄이더라도 반드시 남길 기록 번호들(그 책을 쓰게 만든 성취와 결말). 처음과 끝 기록도 늘 남긴다
@@ -64,6 +64,7 @@ function archaize(t) {
 const EPIGRAPH = {
   hero: w => rand([`들으라, ${w}의 두 해 아래 사는 이들아. 이제 한 사람의 노래를 부르리라.`, `불가에 앉으라. 오래된 이름 하나를 꺼내어 노래하리라.`]),
   tragedy: () => rand(['이것은 슬픈 노래다. 노래꾼들은 이것을 부를 때 목소리를 낮춘다.', '이 이야기에는 빛나는 승리가 없다. 다만 잊혀서는 안 될 이름이 있을 뿐이다.']),
+  tyrant: () => rand(['이것은 영광의 노래가 아니다. 한 사람의 야망이 얼마나 많은 이의 목숨 위에 서 있었는지를 적는다.', '이 이름을 입에 올릴 때 늙은이들은 문을 닫는다. 그래도 기억해야 한다.']),
   war: () => rand(['칼과 불의 노래를 들으라.', '피로 쓰인 해들의 이야기를 들으라.']),
   empire: () => rand(['높이 오른 것은 끝내 내려오기 마련이니, 이것은 한 나라가 오르고 내려온 이야기다.', '왕관은 녹슬고 성벽은 무너지나, 이름은 남는다.']),
   race: () => rand(['떠난 이들을 위하여 부르는 노래.', '이제는 볼 수 없는 이들의 노래.']),
@@ -73,6 +74,7 @@ const EPIGRAPH = {
 const CODA = {
   dragon: () => '그가 앉았던 산등성이에는 지금도 바람이 유난히 오래 머문다고 한다.',
   hero: w => `노래는 여기서 끝나지만, ${w}의 하늘에 두 해가 뜨는 한 그 이름은 잊히지 않으리라.`,
+  tyrant: () => '그가 쓰러진 뒤에도 그 이름은 오래도록 아이들을 달랠 때 경고로 쓰였다고 한다.',
   war: () => '그 땅의 흙 속에는 지금도 녹슨 칼날이 묻혀 있다고 한다.',
   empire: w => `${w}의 바람은 지금도 무너진 성벽 사이를 지나며 그 나라의 이름을 부른다.`,
 };
@@ -146,14 +148,16 @@ export function onHeroEnd(h) {
   const oaths = [...(h.pastGoals || []), ...(h.goal ? [h.goal] : [])];
   const oathDone = oaths.some(g => g.state === 'done');
   const oathBroken = oaths.some(g => g.state === 'failed' || g.state === 'abandoned' || g.state === 'lost');
-  const great = oathDone || h.fame >= 11 || (h.destiny && h.fame >= 6) || h.darkLord || (h.challengeCount > 0 && h.fame >= 4);
+  // 많은 사람을 죽이고 세상을 피로 물들인 폭군은 그 자체로 책이 된다
+  const tyrantBook = !!h.tyrant && (h.tyrant.dead >= 20 || h.tyrant.wars + h.tyrant.purges + h.tyrant.razed >= 2);
+  const great = tyrantBook || oathDone || h.fame >= 11 || (h.destiny && h.fame >= 6) || h.darkLord || (h.challengeCount > 0 && h.fame >= 4);
   if (!great) return;
   const n = S.nations[h.nation], sp = S.species[h.sp];
   const died = h.died != null, age = (h.died ?? h.awayYear ?? S.year) - h.born;
   const young = died && h.lifespan !== Infinity && age < h.lifespan * 0.45;
   const failedDestiny = h.destiny && h.destiny.prop != null && S.props[h.destiny.prop].failed != null;
   const tragic = young || failedDestiny || /처형|돌이 되었다|삼켜졌다|나라 잃은/.test(h.cause || '') || (oathBroken && !oathDone);   // 맹세가 꺾이고 이룬 것이 없으면 비극
-  const kind = tragic ? 'tragedy' : 'hero';
+  const kind = tyrantBook ? 'tyrant' : tragic ? 'tragedy' : 'hero';
   const opening = `이것은 ${R.h(h)}의 이야기다. ${J(R.h(h), '은')} ${yearText(h.born)}, ${R.n(n)}의 ${h.family} 가문에서 태어났다.${h.meaning ? ` 그 이름은 「${h.meaning}」${josa(h.meaning, '이라')}는 뜻이었다.` : ''}${h.demigod != null ? ` 그의 핏속에는 불멸자 ${R.i(S.imms[h.demigod])}의 피가 흘렀다.` : ''}${h.destiny ? ' 세 달이 한 줄로 선 해에 태어난 그를, 사람들은 예언의 아이라 불렀다.' : ''}`;
   const prop = h.destiny && h.destiny.prop != null ? S.props[h.destiny.prop] : null;
   const omen = prop ? ` 그가 태어나기 전, 예언은 이렇게 말하였다. 「${plain(prop.text).replace(/^「|」$/g, '')}」` : '';
@@ -166,7 +170,8 @@ export function onHeroEnd(h) {
   const sorrow = /나라 잃은/.test(h.cause || '') || oaths.some(g => g.kind === 'love' && g.state !== 'done');
   const broken = oaths.filter(g => g.state === 'failed' || g.state === 'abandoned' || g.state === 'lost').length;
   const grief = /돌이 되었다|저주/.test(h.cause || '') || h.destiny?.curse != null ? '저주' : failedDestiny || /처형|삼켜졌다/.test(h.cause || '') || young ? (sorrow ? '슬픔' : '비극') : sorrow ? '슬픔' : broken >= 2 ? '고난' : '비극';
-  const title = tragic ? `${h.name}의 ${grief}` : `${h.name}${h.epithet ? ', ' + h.epithet : ''}`;
+  const title = tyrantBook ? `${h.name}${h.epithet ? ', ' + h.epithet : '의 폭정'}` : tragic ? `${h.name}의 ${grief}` : `${h.name}${h.epithet ? ', ' + h.epithet : ''}`;
+  if (tyrantBook) end += ` ${J(R.h(h), '의')} 명과 칼 아래 목숨을 잃은 이는 ${h.tyrant.dead.toLocaleString('ko-KR')}에 이르렀다고 전한다.`.replace('의의', '의');
   publish(kind, title, `${KINDS[kind]} · ${yearText(h.born)} – ${yearText(h.died ?? h.awayYear ?? S.year)}`, [opening, who, ...body, end], ['h:' + h.id]);
 }
 
@@ -326,7 +331,7 @@ export function indexOathStories(chron) {
     byHero.get(hero).add(root);
   }
   return saga => {
-    if (!['hero', 'tragedy'].includes(saga.kind)) return [];
+    if (!['hero', 'tragedy', 'tyrant'].includes(saga.kind)) return [];
     const hero = Number(saga.refs?.[0]?.match(/^h:(\d+)$/)?.[1]);
     return Array.from(byHero.get(hero) || [], root => byRoot.get(root))
       .filter(events => events.length > 1)
