@@ -359,8 +359,8 @@ function quarrel(a, b, rng) {
     log('god', 3, `패한 ${J(immTok(l), '은')} ${J(immTok(w), '의')} 아래에 서기로 맹세했다. 불멸자들 사이에 처음으로 위아래가 생겼다.`);
   } else if (gap > 3.5 && w === a && rng.chance(0.15)) {
     // 싸움을 걸어 세상을 부순 쪽을 태초의 신이 봉인한다
-    w.state = 'sealed'; w.sealed = S.year; w.sealedBy = 'creator'; S.creator.acts++;
-    log('god', 3, `싸움이 세상을 무너뜨릴 지경에 이르자, 오랫동안 지켜보기만 하던 ${J(R.o(), '이')} 손을 들었다. 「불멸자끼리의 싸움이 세상을 무너뜨려서는 안 된다.」 규칙을 어긴 ${J(immTok(w), '은')} ${placeOf(w.home)} 깊은 곳에 봉인되었다.`, locR(w.home));
+    w.state = 'sealed'; w.sealed = S.year; w.sealedBy = 'creator'; w.sealTerm = rng.int(100, 500); S.creator.acts++;
+    log('god', 3, `싸움이 세상을 무너뜨릴 지경에 이르자, 오랫동안 지켜보기만 하던 ${J(R.o(), '이')} 손을 들었다. 「불멸자끼리의 싸움이 세상을 무너뜨려서는 안 된다.」 규칙을 어긴 ${J(immTok(w), '은')} ${placeOf(w.home)} 깊은 곳에 ${w.sealTerm}년 동안 봉인되었다.`, locR(w.home));
   }
   updateBonds(a, b);
   // 동맹들이 편을 든다
