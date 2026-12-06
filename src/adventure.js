@@ -1,6 +1,7 @@
 // 모험의 씨앗: 지금 세계에서 찾아갈 만한 것들을 골라 보여 준다.
 // 잃어버린 보물, 봉인된 불멸자, 이루어지지 않은 예언, 풀리지 않은 저주, 괴수의 소굴, 몬스터 세력, 폐허, 숨은 종족, 은자, 신비의 장소.
 // 시뮬레이션을 바꾸지 않는다(읽기만 한다).
+import { activeImmWounds } from './immwounds.js';
 import { G, yearText } from './state.js';
 import { plain, heroName, natName, spName, placeOf } from './chron.js';
 import { josa } from './lang.js';
@@ -59,8 +60,8 @@ export function adventureSeeds({ limit = 40, near = null } = {}) {
     if (im.state === 'sealed') {
       const rid = im.home != null ? im.home : im.sanctum?.region; if (rid == null) continue;
       push({ kind: 'sealed', ref: 'i:' + im.id, title: `봉인된 ${im.name}`, loc: at(rid), where: place(rid),
-        text: `${DOMAIN[im.domain].name}의 ${im.tier ? '권속' : '불멸자'}. 규칙을 어기고 세상을 지은 이의 손에 봉인되었다${im.sealed ? ` (${ago(im.sealed)})` : ''}. 상처 ${(im.wounds || []).length}개를 안고 잠들어 있다. 봉인을 건드리는 자는 무엇을 깨우게 될까.`,
-        diff: 5, score: 60 + (im.wounds || []).length * 4, reward: '금지된 앎, 혹은 재앙', action: null });
+        text: `${DOMAIN[im.domain].name}의 ${im.tier ? '권속' : '불멸자'}. 규칙을 어기고 세상을 지은 이의 손에 봉인되었다${im.sealed ? ` (${ago(im.sealed)})` : ''}. 상처 ${activeImmWounds(im).length}개를 안고 잠들어 있다. 봉인을 건드리는 자는 무엇을 깨우게 될까.`,
+        diff: 5, score: 60 + activeImmWounds(im).length * 4, reward: '금지된 앎, 혹은 재앙', action: null });
     } else if (im.state === 'withdrawn' && im.sanctum) {
       push({ kind: 'sanctum', ref: 'i:' + im.id, title: `${im.name}의 ${im.sanctum.kind}`, loc: at(im.sanctum.region), where: place(im.sanctum.region),
         text: `${DOMAIN[im.domain].name}의 ${im.tier ? '권속' : '불멸자'} ${Jx(im.name, '이')} 물러난 곳. 시련을 모두 넘은 이만이 그와 말을 나눌 수 있다. 지금까지 ${(im.visitors || []).length}명이 닿았다.`,

@@ -1,4 +1,5 @@
 // 불멸자의 개성과 인물 특징: 영역·성정·선악·관계·상처·사랑에서 결정적으로 엮어 낸 인물 소개
+import { activeImmWounds, healedImmWounds } from './immwounds.js';
 import { G, yearText } from './state.js';
 import { DOMAIN } from './data.js';
 import { hashStr } from './rng.js';
@@ -67,10 +68,11 @@ export function immCharacter(im) {
   if (servants.length) rel.push(`${servants.join('·')}${josa(servants.slice(-1)[0], '을')} 권속으로 거느린다`);
   if (rel.length) paras.push(`불멸자들 사이에서 그는 ${rel.join('. 또한 ')}.`);
   // 상처와 사랑
-  const w = (im.wounds || []).map(x => x.what || x);
+  const w = activeImmWounds(im).map(x => x.what || x), healed = healedImmWounds(im);
   const lost = (im.lost || []).length, lover = im.lover;
   const sc = [];
-  if (w.length) sc.push(`몸에는 지워지지 않는 상처가 ${w.length}개 있다 — ${w.slice(0, 3).join(', ')}${w.length > 3 ? ' 등' : ''}. 불멸자는 죽지 않지만, 그 상처는 영원히 남는다`);
+  if (w.length) sc.push(`몸에는 아직 아물지 않은 상처가 ${w.length}개 있다 — ${w.slice(0, 3).join(', ')}${w.length > 3 ? ' 등' : ''}`);
+  if (healed.length) sc.push(`오래 은거하는 동안 아문 옛 상처가 ${healed.length}개 있다`);
   if (lover) sc.push(`지금 ${lover.t === 'h' ? (S.heroes[lover.id]?.name || lover.name) : lover.name}${josa(lover.t === 'h' ? (S.heroes[lover.id]?.name || lover.name) : lover.name, '을')} 사랑하고 있다. 영원을 사는 이가 한 생을 사는 이를 사랑한 것이다`);
   if (lost) sc.push(`지금까지 필멸의 연인을 ${lost}번 떠나보냈다${lost >= 5 ? '. 그래서인지 사랑을 시작할 때마다 먼저 이별을 헤아린다고 한다' : ''}`);
   if (sc.length) paras.push(sc.join('. ') + '.');

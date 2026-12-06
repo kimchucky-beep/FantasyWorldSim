@@ -1,5 +1,6 @@
 // MCP가 쓰는 세계 읽기 도구: 세계를 불러오고, 인물·나라·불멸자·괴수·몬스터를 사람이 읽을 말로 풀어 준다.
 // 브라우저 시뮬레이터와 같은 코드(src/)를 그대로 쓴다.
+import { activeImmWounds, healedImmWounds } from '../src/immwounds.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -222,7 +223,7 @@ export function get(ref, { timeline = 60 } = {}) {
       break; }
     case 'i': { const i = S.imms[id];
       d = { kind: i.tier === 1 ? '권속' : '불멸자', name: immLabel(i), character: immCharacter(i).join(' '), domain: DOMAIN[i.domain].name, temper: i.temper, goodness: pct(i.moral), state: STATE[i.state], power: pct(i.power), lord: i.lord != null ? link('i:' + i.lord) : null,
-        bonds: Object.entries(i.bonds || {}).map(([o, b]) => ({ with: link('i:' + o), bond: BOND[b] || b })), wounds: (i.wounds || []).map(w => w.what || w), lover: i.lover ? { name: i.lover.t === 'h' ? heroName(S.heroes[i.lover.id]) : i.lover.name, ref: i.lover.t === 'h' ? 'h:' + i.lover.id : null, since: Y(i.lover.since) } : null, lostLoves: (i.lost || []).map(l => `${l.name} (${Y(l.year)}에 잃음)`),
+        bonds: Object.entries(i.bonds || {}).map(([o, b]) => ({ with: link('i:' + o), bond: BOND[b] || b })), wounds: activeImmWounds(i).map(w => w.what || w), healedWounds: healedImmWounds(i).map(w => ({ what: w.what, healed: Y(w.healed) })), lover: i.lover ? { name: i.lover.t === 'h' ? heroName(S.heroes[i.lover.id]) : i.lover.name, ref: i.lover.t === 'h' ? 'h:' + i.lover.id : null, since: Y(i.lover.since) } : null, lostLoves: (i.lost || []).map(l => `${l.name} (${Y(l.year)}에 잃음)`),
         servants: S.imms.filter(x => x.lord === i.id || x.creator === i.id).map(x => link('i:' + x.id)), faiths: (S.faiths || []).filter(f => f.deity === i.id).map(f => link('r:' + f.id)),
         worshippers: S.nations.filter(n => n.fallen == null && n.faith != null && S.faiths[n.faith].deity === i.id).map(n => link('n:' + n.id)),
         madeRaces: S.species.filter(s => s.sentient && (s.origin.by === i.id || s.origin.awakenedBy === i.id)).map(s => link('s:' + s.id)), madeLife: S.species.filter(s => !s.sentient && s.origin.by === i.id).slice(0, 20).map(s => link('s:' + s.id)),

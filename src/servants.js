@@ -1,6 +1,7 @@
 // 권속: 불멸자가 거느린 불멸의 존재.
 // 은거처에서 영웅을 돕거나, 잠시 나와 한 종족을 돕고 다시 은거한다. 권력은 잡지 않는다.
 // 그러나 주인에게서 멀어지면 타락해 괴물이 되거나, 나라를 쥐고 무시무시한 전쟁을 일으키기도 한다.
+import { beginImmRetreat } from './immwounds.js';
 import { G } from './state.js';
 import { log, R, J, placeOf, locR } from './chron.js';
 import { josa } from './lang.js';
@@ -60,7 +61,7 @@ function endAidMaybe(sv, rng) {
   const S = G.S, a = sv.aid;
   if (S.year < a.until && S.nations[a.nation].fallen == null) return;
   if (a.bless != null && S.curses[a.bless].active) liftCurse(S.curses[a.bless], null, `${josa(S.curses[a.bless].name, '은')} 그것을 내린 ${J(R.i(sv), '이')} 떠나며 거두어졌다.`);
-  sv.state = 'withdrawn'; sv.aid = null;
+  beginImmRetreat(sv); sv.aid = null;
   log('god', 2, `할 일을 마친 ${J(R.i(sv), '은')} 다시 은거처로 돌아갔다.`);
 }
 
@@ -81,7 +82,7 @@ export function fall(sv, rng) {
   }
   // 나라를 쥔다
   const ns = S.nations.filter(n => n.fallen == null && GOV[n.gov].rank >= 1).sort((a, b) => (a.stability - b.stability) || (b.pop - a.pop));
-  if (!ns.length) { sv.state = 'withdrawn'; return; }
+  if (!ns.length) { beginImmRetreat(sv); return; }
   const n = ns[0];
   const old = S.heroes[n.ruler];
   const h = makeHero(n, { role: 'ruler', age: 300, boost: 4, epithet: '타락한 불멸자' });

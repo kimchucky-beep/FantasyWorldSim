@@ -1,5 +1,6 @@
 // 불멸자와 필멸자 사이: 상처(죽지 않는다), 대립, 사랑과 교류, 성스러운 업적,
 // 불멸을 얻은 영웅(권속처럼 살다 물러난다), 늙지 않는 종족(느리게 늘고, 오래 조정자로 산다)
+import { activeImmWounds, beginImmRetreat, rememberImmWound } from './immwounds.js';
 import { G } from './state.js';
 import { log, R, J, placeOf, locR, natName, honor } from './chron.js';
 import { josa, personName } from './lang.js';
@@ -11,13 +12,14 @@ import { moralScore, atWar } from './civ.js';
 const WOUNDS = ['한쪽 눈을 잃었다', '날개 한쪽이 꺾여 다시는 온전히 날지 못했다', '목소리의 절반을 잃었다', '왼팔이 돌처럼 굳었다', '가슴에 박힌 화살촉을 끝내 뽑지 못했다', '이름의 한 글자를 빼앗겼다', '빛나던 머리칼이 잿빛으로 변했다', '한쪽 다리를 절게 되었다', '그림자를 잃었다', '심장의 불이 반쯤 꺼졌다'];
 const immTok = i => R.i(i);
 
-// 불멸자는 죽지 않는다. 다만 영원히 남는 상처를 입는다
+// 불멸자는 죽지 않는다. 다만 오래 가는 상처를 입는다
 export function woundImm(im, by, rng, cause) {
   const S = G.S;
-  const w = rng.pick(WOUNDS.filter(x => !(im.wounds || []).some(o => o.what === x))) || rng.pick(WOUNDS);
-  (im.wounds || (im.wounds = [])).push({ year: S.year, what: w, by: by || null, cause: cause || null });
+  const w = rng.pick(WOUNDS.filter(x => !activeImmWounds(im).some(o => o.what === x))) || rng.pick(WOUNDS);
+  const before = im.power;
   im.power = Math.max(1, im.power - rng.range(0.8, 2));
-  log('god', 3, `${J(immTok(im), '은')} ${cause ? cause + ' ' : ''}${w}. 불멸자는 죽지 않았지만, 그 상처는 영원히 남았다.`);
+  rememberImmWound(im, { what: w, by, cause, loss: before - im.power, entry: S.chron.length });
+  log('god', 3, `${J(immTok(im), '은')} ${cause ? cause + ' ' : ''}${w}. 불멸자는 죽지 않았지만, 상처의 무게는 오래 남았다.`);
   return w;
 }
 
@@ -26,7 +28,7 @@ export function fallenDefeated(sv, rng, by) {
   const S = G.S;
   if (sv.state !== 'fallen') return;
   woundImm(sv, by, rng, by ? `${R.h(S.heroes[by])}의 손에 쓰러지며` : '쓰러지며');
-  sv.state = 'withdrawn'; sv.hidingSince = S.year; sv.defeated = (sv.defeated || 0) + 1;
+  beginImmRetreat(sv); sv.hidingSince = S.year; sv.defeated = (sv.defeated || 0) + 1;
   sv.hero = null; sv.beast = null;
   log('god', 3, `그러나 ${J(immTok(sv), '은')} 죽지 않았다. 깊은 상처를 안고 누구도 모르는 곳으로 숨어들었다. 사람들은 언젠가 그가 다시 일어날까 두려워했다.`);
 }

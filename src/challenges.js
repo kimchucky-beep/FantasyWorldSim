@@ -1,3 +1,4 @@
+import { activeImmWounds } from './immwounds.js';
 import { G } from './state.js';
 import { J, R, log } from './chron.js';
 import { heroLearn } from './heroes.js';
@@ -84,7 +85,7 @@ function threatCase(h, g) {
     // 왕좌를 쥔 타락한 불멸자(영웅의 몸)를 봉인하는 맹세도 같은 불멸자의 힘을 가늠한다
     const dl = t === 'h' ? S.heroes[id] : null, im = t === 'h' ? (dl?.alive && dl.darkLord != null ? S.imms[dl.darkLord] : null) : S.imms[id];
     if (!im || ['sealed', 'slain'].includes(im.state)) return null;
-    const p0 = 0.04 + (h.stats.mag + h.stats.wis) * 0.012 + (h.legend ? 0.22 : 0) + (im.state === 'fallen' ? 0.12 : 0) + (im.tier === 1 ? 0.06 : 0) - (im.wounds ? 0 : 0.03);
+    const p0 = 0.04 + (h.stats.mag + h.stats.wis) * 0.012 + (h.legend ? 0.22 : 0) + (im.state === 'fallen' ? 0.12 : 0) + (im.tier === 1 ? 0.06 : 0) - (activeImmWounds(im).length ? 0 : 0.03);
     const pe = ward * 0.1 + item * 0.01 + (G.hooks.partyPower ? G.hooks.partyPower(h, 'lift') : 0);
     edge0 = (p0 - 0.3) * 20; edge = (p0 + pe - 0.3) * 20;
     if (ward > 0) means.push('봉인의 말'); if (item > 0) means.push('보물');

@@ -1,4 +1,5 @@
 // 간단한 초상화: 코드로 그리는 SVG. 같은 대상은 늘 같은 모습.
+import { activeImmWounds } from './immwounds.js';
 import { G } from './state.js';
 import { hashStr } from './rng.js';
 import { DOMAIN } from './data.js';
@@ -231,17 +232,17 @@ const SYMBOL = {
 };
 export function immPortrait(im) {
   const d = DOMAIN[im.domain], c = d.color;
-  const small = im.tier === 1, fallen = im.state === 'fallen' || (im.wounds || []).length >= 2;
+  const small = im.tier === 1, fallen = im.state === 'fallen' || activeImmWounds(im).length >= 2;
   const s = small ? 0.8 : 1;
   let immortalOverlay = small ? `<rect x="13" y="13" width="94" height="94" rx="9" fill="none" stroke="${im.lord != null ? (DOMAIN[G.S.imms[im.lord]?.domain]?.color || c) : c}" stroke-width="3"/><rect width="120" height="120" fill="#071017" opacity="0.12"/>` : '';
   if (im.state === 'withdrawn') immortalOverlay += `<path d="M0 30 Q55 2 120 38 M0 92 Q65 70 120 90" fill="none" stroke="#b9d7e4" stroke-width="18" opacity="0.28"/>`;
   if (im.state === 'sealed') immortalOverlay += `<path d="M10 18 L108 100 M108 18 L10 100 M5 59 H115" fill="none" stroke="#b8bec5" stroke-width="4" opacity="0.83"/>`;
   if (im.state === 'fallen') immortalOverlay += `<rect width="120" height="120" fill="#5d0712" opacity="0.32"/><path d="M13 102 Q30 76 20 50 M106 100 Q91 77 100 43" fill="none" stroke="#d54c37" stroke-width="5" opacity="0.72"/>`;
-  for (let i = 0; i < Math.min(5, (im.wounds || []).length); i++) immortalOverlay += `<path d="M${27+i*15} 13 L${32+i*14} 27 L${29+i*12} 36" fill="none" stroke="#201b22" stroke-width="2.5"/>`;
+  for (let i = 0; i < Math.min(5, activeImmWounds(im).length); i++) immortalOverlay += `<path d="M${27+i*15} 13 L${32+i*14} 27 L${29+i*12} 36" fill="none" stroke="#201b22" stroke-width="2.5"/>`;
   const immArt = artPortrait('immortals', im.domain, immortalOverlay);
   if (immArt) return immArt;
   let o = `<circle cx="60" cy="60" r="${46 * s}" fill="${c}" opacity="${fallen ? 0.12 : 0.25}"/>`;
-  o += `<circle cx="60" cy="60" r="${36 * s}" fill="none" stroke="${c}" stroke-width="3" ${(im.wounds || []).length ? 'stroke-dasharray="14 4 30 6 9 3"' : ''}/>`;
+  o += `<circle cx="60" cy="60" r="${36 * s}" fill="none" stroke="${c}" stroke-width="3" ${activeImmWounds(im).length ? 'stroke-dasharray="14 4 30 6 9 3"' : ''}/>`;
   o += `<path d="M${60 - 22 * s} 120 L60 ${60 + 4} L${60 + 22 * s} 120Z" fill="#f0f0f8" opacity="0.15"/>`;
   o += `<path d="${SYMBOL[im.domain] || SYMBOL.star}" fill="${/M\d+ \d+ Q|L\d+ \d+ M/.test(SYMBOL[im.domain]) && !/Z/.test(SYMBOL[im.domain]) ? 'none' : c}" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(${60 - 60 * s} ${60 - 60 * s}) scale(${s})"/>`;
   if (im.state === 'sealed') o += `<path d="M24 24 L96 96 M96 24 L24 96" stroke="#c0c0c0" stroke-width="2" opacity="0.6"/><circle cx="60" cy="60" r="40" fill="none" stroke="#c0c0c0" stroke-width="4" opacity="0.6"/>`;

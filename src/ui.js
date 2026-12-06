@@ -1,4 +1,5 @@
 // 연대기·백과·살펴보기
+import { activeImmWounds, healedImmWounds } from './immwounds.js';
 import { G, yearText } from './state.js';
 import { lastAbout, R, J, CATS, spName, natName, heroName, featLabel, featName, skyName, worldName, placeOf, nameMode, townName, causesOf, effectsOf, plain } from './chron.js';
 import { DESIRE } from './desires.js';
@@ -504,7 +505,7 @@ export function renderCodex() {
 }
 const plainShort = t => t.replace(/\{\{\w:[\w]+\|([^}]*)\}\}/g, '$1').slice(0, 42) + (t.length > 42 ? '…' : '');
 const natCount = s => G.S.nations.filter(n => n.fallen == null && n.sp === s.id).length;
-function stateWord(i) { return ({ active: '세상을 거닒', withdrawn: i.hidingSince != null ? '상처 입고 숨음' : '은거', sealed: '봉인됨', waiting: '오지 않음', aiding: '세상에 나와 돕는 중', fallen: '타락함', slain: '창조주의 손에 지워짐' }[i.state]) + (i.wounds && i.wounds.length ? ` · 상처 ${i.wounds.length}` : ''); }
+function stateWord(i) { const wounds = activeImmWounds(i).length; return ({ active: '세상을 거닒', withdrawn: i.hidingSince != null && wounds ? '상처 입고 숨음' : '은거', sealed: '봉인됨', waiting: '오지 않음', aiding: '세상에 나와 돕는 중', fallen: '타락함', slain: '창조주의 손에 지워짐' }[i.state]) + (wounds ? ` · 상처 ${wounds}` : ''); }
 function originWord(s) {
   const S = G.S, o = s.origin;
   if (o.type === 'created') return `${S.imms[o.by]?.name ?? '?'}의 창조`;
@@ -776,9 +777,10 @@ function immDeeds(i) {
   const worship = faiths.length
     ? `<div class="kv">${kvList('신앙', faiths.map(f => L('r', f.id, f.name) + (f.parent != null ? ' <span class="muted">(갈라져 나옴)</span>' : '')))}${kvList('지금 섬기는 나라', now.map(n => `${L('n', n.id, natName(n))} <span class="muted">(${n.towns.length}도시)</span>`))}${kvList('예전에 섬기던 나라', past.slice(0, 20).map(n => L('n', n.id, natName(n))))}</div>`
     : `<p class="muted">${lordFaith.length ? `그를 따로 섬기는 이들은 없다. 다만 주인 ${L('i', i.lord, S.imms[i.lord].name)}의 신앙(${lordFaith.map(f => L('r', f.id, f.name)).join(', ')}) 안에서 이름이 불린다.` : '아직 그를 신으로 섬기는 나라는 없다.'}</p>`;
-  const scars = (i.wounds || []).map(w => `<p>· ${yr(w.year)}: ${esc(w.what)}${w.cause ? ` <span class="muted">(${linkify(w.cause)})</span>` : ''}</p>`).join('');
+  const scarLine = w => `<p>· ${yr(w.year)}: ${esc(w.what)}${w.cause ? ` <span class="muted">(${linkify(w.cause)})</span>` : ''}${w.healed == null ? '' : ` · ${yr(w.healed)}에 회복`}</p>`;
+  const scars = activeImmWounds(i).map(scarLine).join(''), healed = healedImmWounds(i).map(scarLine).join('');
   const loves = [i.lover ? `<p>· 지금 사랑하는 이: ${i.lover.t === 'h' ? L('h', i.lover.id, heroName(S.heroes[i.lover.id])) : esc(i.lover.name) + ` (${L('n', i.lover.nation, natName(S.nations[i.lover.nation]))}의 평범한 이)`}</p>` : '', ...(i.lost || []).map(l => `<p>· 떠나보낸 이: ${esc(l.name)} (${yr(l.year)})</p>`), ...S.heroes.filter(h => h.demigod === i.id).map(h => `<p>· 자식: ${L('h', h.id, heroName(h))}</p>`)].join('');
-  return `${scars ? `<h3>영원한 상처</h3>${scars}` : ''}${loves ? `<h3>사랑과 핏줄</h3>${loves}` : ''}<h3>이룬 일</h3><div class="kv">${deeds || '<span class="k"></span><span class="muted">아직 이룬 일이 없다</span>'}</div>
+  return `${scars ? `<h3>아물지 않은 상처</h3>${scars}` : ''}${healed ? `<h3>아문 상처</h3>${healed}` : ''}${loves ? `<h3>사랑과 핏줄</h3>${loves}` : ''}<h3>이룬 일</h3><div class="kv">${deeds || '<span class="k"></span><span class="muted">아직 이룬 일이 없다</span>'}</div>
   <h3>관여한 무리</h3><div class="kv">${involve || '<span class="k"></span><span class="muted">어느 무리에도 손대지 않았다</span>'}</div>
   <h3>추앙하는 나라와 부족</h3>${worship}`;
 }

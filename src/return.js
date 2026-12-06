@@ -2,6 +2,7 @@
 // 은둔은 끝이 아니다. 새 목적이 생기면 — 은거 중에 저절로 돋기도 하고, 누군가의 죽음이나
 // 섬기던 나라의 위기가 불러내기도 한다 — 불멸자도 권속도 영웅도 다시 걸어 나온다.
 // 이루고 나면 새로 맺은 인연이 또 다른 맹세를 낳고, 그러다 상처 입거나 타락하거나 다시 은거한다.
+import { activeImmWounds, beginImmRetreat, healImmWoundsYear } from './immwounds.js';
 import { G } from './state.js';
 import { log, R, J, placeOf, locR } from './chron.js';
 import { josa } from './lang.js';
@@ -21,6 +22,7 @@ const far = (a, b) => Math.hypot(wrapDx(a.x - b.x), a.y - b.y);
 
 export function returnYear(rng) {
   heroReturns(rng);
+  healImmWoundsYear();
   immReturns(rng);
   errandYear(rng);
   unsealYear(rng);
@@ -124,7 +126,7 @@ function immReturns(rng) {
     if (im.state !== 'withdrawn' || im.errand) continue;
     if (S.year - (im.withdrew ?? S.year) < 100) continue;
     const c = immCause(im);
-    const hurt = Math.pow(0.6, (im.wounds || []).length);
+    const hurt = Math.pow(0.6, activeImmWounds(im).length);
     const p = (c ? { free: 0.012, avenge: 0.01, save: 0.008, mourn: 0.004 }[c.kind] : 0.0003) * hurt;
     if (!rng.chance(p)) continue;
     emerge(im, c || { kind: 'mourn' }, rng);
@@ -254,7 +256,7 @@ export function unseal(im, by, rng) {
   const yrs = S.year - (im.sealed ?? S.year);
   const wasFallen = im.fell != null;
   ensureSanctum(im, rng); // 한 번도 은거한 적 없이 봉인되었다면 은거처가 없다
-  im.state = 'withdrawn'; im.unsealed = S.year; im.unsealedBy = by ? (by.t === 'h' ? 'h:' + by.id : 'i:' + by.id) : null;
+  beginImmRetreat(im); im.unsealed = S.year; im.unsealedBy = by ? (by.t === 'h' ? 'h:' + by.id : 'i:' + by.id) : null;
   im.hidingSince = S.year; im.sealedWas = im.sealed ?? im.sealedWas ?? null; im.sealed = null;
   const who = by ? (by.t === 'h' ? R.h(S.heroes[by.id]) : R.i(S.imms[by.id])) : null;
   const where = im.sanctum ? placeOf(im.sanctum.region) : placeOf(im.home);
