@@ -12,7 +12,7 @@ import { applyEdit } from './planet.js';
 import { discoverHidden, hermits, meetHermit } from './withdraw.js';
 import { onHeroEnd } from './sagas.js';
 import { relicFromHero, relicFromBeast, heroLastStand } from './relics.js';
-import { heroItemDuel, onHeroGone, treasureTargets, itemRegion, seekTreasure, nationItemMods } from './treasure.js';
+import { heroItemDuel, heroSeaLuck, itemBattle, onHeroGone, treasureTargets, itemRegion, seekTreasure, nationItemMods } from './treasure.js';
 import { servantAid, onDarkLordDeath } from './servants.js';
 import { makeMonster, miscastMonster } from './monsters.js';
 import { legendsYear, legendAim, partyPower, fallInstead, legendSpared, onLegendGone, partyOf } from './legends.js';
@@ -114,7 +114,7 @@ export function heroDies(h, cause) {
   onSlain(h);
   onLegendGone(h);
   heroLastStand(h, cause, G.rng);
-  onHeroGone(h, far);
+  onHeroGone(h, far, cause); h.diedTo = null;
   relicFromHero(h, G.rng);
   onDarkLordDeath(h);
   if (isRuler) succession(n);
@@ -372,7 +372,7 @@ function questDragon(h, rng, mode, want = null) {
 }
 
 function heroStartRegion(h) { const S = G.S; const t = S.towns[h.home]; return t && t.ruined == null ? t.region : G.P.regionOf[Math.floor(h.y) * G.P.W + Math.floor(h.x)]; }
-function heroSea(h) { const n = G.S.nations[h.nation]; return Math.max(seaRange(n), h.spells.some(id => G.S.spells[id].effect === 'travel') ? 6 : 0); }
+function heroSea(h) { const n = G.S.nations[h.nation]; return Math.max(seaRange(n), h.spells.some(id => G.S.spells[id].effect === 'travel') ? 6 : 0, heroSeaLuck(h)); }
 
 function sendHero(h, target, quest, extraSea = 0, maxD = 30) {
   const start = heroStartRegion(h);
@@ -675,6 +675,7 @@ function resolveQuest(h, u, rng) {
 
 function duel(h, b, rng) {
   const S = G.S;
+  itemBattle(h, rng, R.b(b));
   const conf = confrontOf(h, 'b', b.id);
   const hp = (servantAid(h, rng, 'duel') ? 9 : 0) + heroBlessDuel(h) + heroItemDuel(h) + h.stats.str * 1.3 + h.stats.mag * 0.8 + h.spells.filter(id => S.spells[id].effect === 'war').length * 2 + (h.destiny?.beast === b.id ? 6 : 0) + partyPower(h, 'duel') + (conf?.option === 'means' ? 3 : 0) + rng.range(0, 9);
   const bp = b.power + rng.range(0, 9);
@@ -687,8 +688,10 @@ function duel(h, b, rng) {
     if (h.destiny?.prop != null && S.props[h.destiny.prop].fulfilled == null) fulfill(S.props[h.destiny.prop], `${J(R.h(h), '이')} 예언대로 괴수를 쓰러뜨렸다.`);
   } else if (rng.chance(0.65)) {
     if (conf) confrontFall(h);
+    h.diedTo = { t: 'b', id: b.id };
     if (!fallInstead(h, `${R.b(b)}에게 맞서다 쓰러졌다`, rng, heroDies)) heroDies(h, `${R.b(b)}에게 맞서다 쓰러졌다`);
     else if (conf && h.alive) confrontEnd(h, 'b', b.id, 'fled', hp - bp);
+    if (h.alive) h.diedTo = null;
   } else {
     log('hero', 1, `${J(R.h(h), '은')} ${R.b(b)}에게 패하고 간신히 살아 도망쳤다.`, { x: h.x, y: h.y }, conf ? confrontCause(h) : undefined);
     if (conf) confrontEnd(h, 'b', b.id, 'fled', hp - bp);

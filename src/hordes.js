@@ -11,7 +11,7 @@ import { bfs, milPower, atWar, foundNation, foundTown, computeTerritory } from '
 import { makeSpecies } from './life.js';
 import { makeLanguage, nameFrom } from './lang.js';
 import { customsOf } from './races.js';
-import { nationItemMods } from './treasure.js';
+import { nationItemMods, itemBattle } from './treasure.js';
 import { epochMod } from './epochs.js';
 
 // h: 사는 곳, al: 선악(-1 악 ~ +1 선), str: 전사 하나의 힘, br: 불어나는 빠르기, d: 어울리는 불멸자 영역
@@ -349,6 +349,7 @@ function clash(a, b, rng) {
 export function heroAssault(h, id, rng) {
   const S = G.S, w = (S.hordes || [])[id];
   if (!w || w.gone != null) return log('hero', 1, `${J(R.h(h), '이')} 이르렀을 때 그 무리는 이미 흩어지고 없었다.`, { x: h.x, y: h.y });
+  itemBattle(h, rng, tokW(w));
   const me = 30 + h.stats.str * 9 + h.stats.mag * 5 + (h.spells || []).filter(x => S.spells[x].effect === 'war').length * 12 + (G.hooks.heroItemDuel ? G.hooks.heroItemDuel(h) * 4 : 0) + (G.hooks.partyPower ? G.hooks.partyPower(h, 'horde') : 0);
   const them = power(w) * 0.35;
   if ((me + (G.hooks.tactic && G.hooks.tactic(h, 'w') ? them * 0.12 : 0)) * rng.range(0.6, 1.5) > them * rng.range(0.6, 1.4)) {
@@ -358,7 +359,7 @@ export function heroAssault(h, id, rng) {
     else { w.camps.pop(); log('hero', 2, `${J(R.h(h), '이')} ${tokW(w)}의 부락 하나를 불태우고 족장 ${J(w.chief, '을')} 몰아냈다.`, { x: w.x, y: w.y }); }
   } else {
     w.wins++; log('hero', 2, `${J(R.h(h), '이')} ${tokW(w)}에게 밀려 물러났다.`, { x: w.x, y: w.y });
-    if (rng.chance(0.25) && !(G.hooks.fallInstead && G.hooks.fallInstead(h, `${hordeLabel(w)}와 싸우다 쓰러졌다`, rng, G.hooks.heroDies))) G.hooks.heroDies(h, `${hordeLabel(w)}와 싸우다 쓰러졌다`);
+    if (rng.chance(0.25)) { h.diedTo = { t: 'w', id: w.id }; if (!(G.hooks.fallInstead && G.hooks.fallInstead(h, `${hordeLabel(w)}와 싸우다 쓰러졌다`, rng, G.hooks.heroDies))) G.hooks.heroDies(h, `${hordeLabel(w)}와 싸우다 쓰러졌다`); else h.diedTo = null; }
   }
 }
 

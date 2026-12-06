@@ -63,7 +63,7 @@ export function relicFromDragon(d, to, rng, pw) {
   return out;
 }
 
-// 해마다: 물려받은 물건이 평범한 영웅에게 생기고, 길 위의 물건은 닳는다
+// 해마다: 물려받은 물건이 평범한 영웅에게 생긴다 (부서지는 것은 몬스터와 싸울 때뿐이다)
 export function relicsYear(rng) {
   const S = G.S, has = new Set();
   for (const it of S.items || []) if (it.destroyed == null && it.holder.t === 'h') has.add(it.holder.id);
@@ -73,10 +73,5 @@ export function relicsYear(rng) {
       const kind = rng.pick(ROLE_KINDS[h.role] || ROLE_KINDS.adventurer), power = rng.chance(0.7) ? 0 : 1;
       addItem({ name: `${rng.pick(WORN)} ${kind}`, kind, boon: boonOfKind(kind, rng), bane: null, power, maker: { t: 'h', id: h.id }, holder: { t: 'h', id: h.id }, origin: { kind: 'heirloom' } });
     }
-  }
-  for (const it of S.items || []) {
-    if (it.destroyed != null || it.holder.t !== 'h' || it.power > 3 || it.origin?.kind === 'part') continue;
-    const h = S.heroes[it.holder.id]; if (!h || !h.alive || !h.unit) continue;   // 길을 걷는 동안만 닳는다
-    if (rng.chance([0.02, 0.01, 0.004, 0.0015][it.power])) breakItem(it, `${J(R.h(h), '의')} {item:은} 먼 길에서 ${BREAK[it.kind] || '부서지고 말았다'}.`.replace('의의', '의'), it.power >= 2 ? 2 : 1);
   }
 }

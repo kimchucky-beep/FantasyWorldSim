@@ -91,7 +91,7 @@ map.onHover = (px, py) => {
   else if (t === 'w') { const h = S.hordes[id]; txt = `▲ <b>${e(h.name)} ${e(h.kind)}</b><br><span class="muted">${e(Math.round(h.size))} · 부락 ${e(h.camps.length)}곳${h.master ? ' · 주인을 섬김' : ''}</span>`; }
   else if (t === 'x') { const s = S.sites[id]; txt = `✦ <b>${e(s.name)}</b> · ${e(s.kind)}`; }
   else if (t === 'n') { const nn = S.nations[id]; txt = `${e(nn.name)}${nn.meaning ? ` <span class="muted">「${e(nn.meaning)}」</span>` : ''}`; }
-  else if (t === 'q') { const it = S.items[id]; txt = `◆ <b>${e(it.name)}</b> · ${e(it.kind)}<br><span class="muted">${{ n: '나라의 보물고', h: '영웅의 손', site: '성소에 잠듦', lost: '잃어버림' }[it.holder.t] || ''}</span>`; }
+  else if (t === 'q') { const it = S.items[id]; txt = `◆ <b>${e(it.name)}</b> · ${e(it.kind)}<br><span class="muted">${{ n: '나라의 보물고', h: '영웅의 손', site: '성소에 잠듦', lost: '잃어버림', folk: '백성의 손', b: '괴수의 손', w: '몬스터 무리의 손', d: '드래곤의 둥지' }[it.holder.t] || ''}</span>`; }
   tip.innerHTML = txt; tip.style.display = 'block';
   const W2 = $('mapwrap').clientWidth;
   tip.style.left = Math.min(W2 - 290, px + 14) + 'px'; tip.style.top = (py + 14) + 'px';
@@ -185,7 +185,7 @@ function updateKey() {
   else if (m === 'life') h = '<b>생물</b> — 그 지역에 사는 생물의 가짓수(종 다양성)입니다. 밝을수록 여러 생물이 함께 삽니다.<div class="grad" style="background:linear-gradient(90deg,rgb(40,30,60),rgb(240,230,60))"></div><div class="ends"><span>적음</span><span>많음</span></div>';
   else if (m === 'treasure') {
     const its = (S.items || []).filter(it => it.destroyed == null), c = k => its.filter(it => it.holder.t === k).length;
-    h = `<b>보물</b> — 세상에 남은 보물 ${its.length}개가 지금 있는 자리입니다. 크기가 클수록 힘이 센 보물입니다.<br>■ 나라의 보물고(수도) ${c('n')} · ★ 영웅이 지닌 것 ${c('h')} · ● 성소에 잠든 것 ${c('site')} · ◌ 잃어버려 묻힌 것 ${c('lost')}<br><span class="muted">누르면 그 보물의 내력을 볼 수 있습니다.</span>`;
+    h = `<b>보물</b> — 세상에 남은 보물 ${its.length}개가 지금 있는 자리입니다. 크기가 클수록 힘이 센 보물입니다.<br>■ 나라의 보물고(수도) ${c('n')} · ★ 영웅이 지닌 것 ${c('h')} · ● 성소에 잠든 것 ${c('site')} · ◌ 잃어버려 묻힌 것 ${c('lost')} · 백성이 주운 것 ${c('folk')} · 몬스터가 쥔 것 ${c('b') + c('w') + c('d')}<br><span class="muted">누르면 그 보물의 내력을 볼 수 있습니다.</span>`;
   }
   else if (m === 'mystic') h = '<b>신비</b> — 불멸자와 마법의 흔적입니다. 보라색 땅은 저주가 걸린 곳, 금빛 땅은 축복을 받은 곳입니다.';
   el.innerHTML = h;

@@ -14,7 +14,7 @@ import { DOMAIN, EFFECTS } from './data.js';
 import { BI } from './planet.js';
 import { wrapDx, milPower, remember } from './civ.js';
 import { heroLearn } from './heroes.js';
-import { makeItem, moveItem, heldBy } from './treasure.js';
+import { makeItem, moveItem, heldBy, itemBattle } from './treasure.js';
 import { relicFromDragon } from './relics.js';
 import { onDragonEnd } from './sagas.js';
 import { castBless } from './mystic.js';
@@ -373,8 +373,9 @@ export function meetDragon(h, d, mode, rng) {
   const S = G.S, H = R.h(h), D = R.d(d);
   if (!d.alive) { log('hero', 1, `${J(H, '이')} 이르렀을 때 드래곤의 둥지는 비어 있었다.`, { x: h.x, y: h.y }); return; }
   const hates = d.grudges.some(g => (g.t === 'h' && g.id === h.id) || (g.t === 'n' && g.id === h.nation) || (g.t === 's' && g.id === h.sp));
-  const die = cause => { if (!(G.hooks.fallInstead && G.hooks.fallInstead(h, cause, rng, G.hooks.heroDies))) G.hooks.heroDies(h, cause); };
+  const die = cause => { h.diedTo = { t: 'd', id: d.id }; if (!(G.hooks.fallInstead && G.hooks.fallInstead(h, cause, rng, G.hooks.heroDies))) G.hooks.heroDies(h, cause); else h.diedTo = null; };
   if (mode === 'slay') {
+    itemBattle(h, rng, D);
     const hp = h.stats.str * 1.3 + h.stats.mag * 0.8 + h.spells.filter(id => S.spells[id].effect === 'war').length * 3 + (G.hooks.heroItemDuel ? G.hooks.heroItemDuel(h) : 0) + (G.hooks.partyPower ? G.hooks.partyPower(h, 'duel') * 0.5 : 0) + (G.hooks.tactic && G.hooks.tactic(h, 'd') ? 3 : 0) + rng.range(0, 9);
     const dp = dragonPower(d) + rng.range(0, 12);
     slayScene(h, d, rng, hp, dp, die);

@@ -298,7 +298,7 @@ export function overseasOK(a, b) {
   const rivals = G.S.nations.filter(x => x.fallen == null && x.capital != null && homeLand(x) === bl).length;
   return rivals >= 3 || b.towns.length * 2 < a.towns.length;
 }
-function seaRange(n) { let s = 0; for (const k of n.tech) if (TECH[k].sea) s = Math.max(s, TECH[k].sea); if (spellPow(n, 'travel')) s = Math.max(s, 3); const sp = G.S.species[n.sp]; if (sp.habitat === 'amph' || sp.fly) s = Math.max(s, 3); s = Math.max(s, archOf(sp).sea); return s; }
+function seaRange(n) { let s = nationItemMods(n).sea || 0; for (const k of n.tech) if (TECH[k].sea) s = Math.max(s, TECH[k].sea); if (spellPow(n, 'travel')) s = Math.max(s, 3); const sp = G.S.species[n.sp]; if (sp.habitat === 'amph' || sp.fly) s = Math.max(s, 3); s = Math.max(s, archOf(sp).sea); return s; }
 
 // 새 정착지는 다른 정착지와 한 지역 이상 떨어져야 한다
 export const roomFor = c => { const R2 = G.P.regions; if (!R2[c].land || G.townAtRegion[c] != null) return false; for (const x of R2[c].nb) { if (G.townAtRegion[x] != null) return false; for (const y of R2[x].nbLand) if (G.townAtRegion[y] != null) return false; } return true; };

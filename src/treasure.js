@@ -18,7 +18,19 @@ export const BOONS = {
   bulwark:   { eff: 'ward', def: 1.35, duel: 3, say: '이것이 지키는 성문은 무너지지 않는다' },
   deflect:   { eff: 'ward', def: 1.1, duel: 5, say: '지닌 이를 칼날이 비껴간다' },
   monsterbane: { eff: 'ward', monster: 1.8, duel: 4, say: '괴물들은 이것의 빛을 보면 물러난다' },
-  arcane:    { eff: 'magic', magic: 1.8, mag: 2, say: '쥔 이의 마법을 깊게 한다' },
+  arcane:    { eff: 'magic', magic: 1.8, mag: 2, stat: { mag: 2 }, say: '쥔 이의 마법을 깊게 한다' },
+  // 지닌 영웅의 능력치를 올린다 (등급이 높을수록 많이)
+  might:     { eff: 'might', stat: { str: 2 }, mil: 1.06, say: '쥔 이의 팔에 바위를 밀어낼 힘이 깃든다' },
+  charm:     { eff: 'charm', stat: { cha: 2 }, stab: 0.04, say: '보는 이의 마음이 절로 기운다' },
+  mindful:   { eff: 'sight', stat: { wis: 2 }, research: 1.1, say: '어지러운 생각이 가라앉고 이치가 또렷해진다' },
+  // 항해·농사·역병·교역·행운처럼 나라의 살림에 닿는 힘
+  seafarer:  { eff: 'travel', sea: 4, say: '바다 위에서 순풍을 부르고, 별이 없는 밤에도 길을 잃지 않게 한다' },
+  tide:      { eff: 'bounty', food: 1.15, sea: 3, say: '그물을 던질 때마다 바다가 아낌없이 내어 준다' },
+  rain:      { eff: 'bounty', food: 1.15, growth: 1.08, say: '가뭄이 든 해에도 때맞춰 비를 부른다' },
+  forge:     { eff: 'war', mil: 1.1, def: 1.1, research: 1.1, say: '이것으로 두드린 쇠는 무디어지지 않고, 장인의 솜씨가 빠르게 는다' },
+  trade:     { eff: 'rule', rel: 8, food: 1.06, say: '길이 이어지고 장터가 번성해, 먼 땅의 나라와도 사이가 좋아진다' },
+  fortune:   { eff: 'luck', duel: 3, stab: 0.04, say: '지닌 이에게는 우연이 늘 좋은 쪽으로 구른다' },
+  plaguebane:{ eff: 'life', growth: 1.15, say: '역병과 열병이 이것을 지닌 땅을 비껴간다' },
   wisdom:    { eff: 'sight', research: 1.25, say: '지닌 이의 생각을 맑게 해, 배움이 빨라진다' },
   foresight: { eff: 'sight', stab: 0.05, research: 1.08, say: '먼 곳과 다가올 날을 비춘다' },
   healing:   { eff: 'life', growth: 1.2, say: '아픈 이를 낫게 하고 역병을 물리친다' },
@@ -41,36 +53,48 @@ export const BANES = {
 };
 // 생김새에 어울리는 힘들 (앞의 것일수록 흔하다)
 export const ITEM_KINDS = [
-  { kind: '검', boons: ['valor', 'monsterbane', 'deflect', 'command'] },
-  { kind: '창', boons: ['returning', 'valor', 'monsterbane'] },
-  { kind: '왕관', boons: ['command', 'concord', 'foresight', 'wisdom'] },
-  { kind: '홀', boons: ['command', 'concord', 'arcane', 'wisdom'] },
+  { kind: '검', boons: ['valor', 'monsterbane', 'might', 'deflect', 'command'] },
+  { kind: '창', boons: ['returning', 'valor', 'monsterbane', 'fortune'] },
+  { kind: '왕관', sturdy: true, boons: ['command', 'concord', 'charm', 'foresight', 'wisdom'] },
+  { kind: '홀', sturdy: true, boons: ['command', 'concord', 'charm', 'arcane', 'wisdom', 'trade'] },
   { kind: '방패', boons: ['bulwark', 'monsterbane', 'deflect'] },
-  { kind: '갑옷', boons: ['deflect', 'bulwark', 'longlife'] },
-  { kind: '지팡이', boons: ['arcane', 'healing', 'wisdom', 'harvest'] },
-  { kind: '반지', boons: ['arcane', 'foresight', 'command', 'swift', 'deflect', 'longlife', 'youth'] },
-  { kind: '거울', boons: ['foresight', 'wisdom', 'arcane'] },
+  { kind: '갑옷', boons: ['deflect', 'bulwark', 'might', 'longlife'] },
+  { kind: '지팡이', boons: ['arcane', 'healing', 'wisdom', 'rain', 'harvest'] },
+  { kind: '반지', sturdy: true, boons: ['arcane', 'foresight', 'charm', 'command', 'swift', 'fortune', 'deflect', 'longlife', 'youth'] },
+  { kind: '거울', boons: ['foresight', 'mindful', 'wisdom', 'arcane', 'charm'] },
   { kind: '뿔피리', boons: ['rally', 'valor', 'monsterbane'] },
-  { kind: '잔', boons: ['bounty', 'healing', 'longlife'] },
-  { kind: '씨앗 주머니', boons: ['harvest', 'healing', 'bounty'] },
-  { kind: '망토', boons: ['swift', 'deflect', 'arcane'] },
+  { kind: '잔', boons: ['bounty', 'healing', 'longlife', 'concord'] },
+  { kind: '씨앗 주머니', boons: ['harvest', 'rain', 'healing', 'bounty'] },
+  { kind: '망토', boons: ['swift', 'deflect', 'arcane', 'fortune'] },
+  { kind: '낫', boons: ['harvest', 'rain', 'bounty'] },
+  { kind: '그물', boons: ['tide', 'bounty', 'seafarer'] },
+  { kind: '나침반', boons: ['seafarer', 'foresight', 'trade'] },
+  { kind: '닻', sturdy: true, boons: ['seafarer', 'tide', 'bulwark'] },
+  { kind: '종', sturdy: true, boons: ['concord', 'plaguebane', 'healing', 'rally'] },
+  { kind: '두루마리', boons: ['mindful', 'wisdom', 'arcane', 'foresight'] },
+  { kind: '모루', sturdy: true, boons: ['forge', 'valor', 'might'] },
+  { kind: '하프', boons: ['charm', 'concord', 'healing'] },
+  { kind: '저울', sturdy: true, boons: ['trade', 'concord', 'fortune'] },
+  { kind: '팔찌', sturdy: true, boons: ['might', 'fortune', 'charm', 'deflect'] },
   // 괴수와 드래곤의 몸에서 나온 것(만들어지는 것이 아니라 남는 것): 무작위로 빚는 보물에는 쓰이지 않는다
-  { kind: '송곳니', part: 'beast', boons: ['valor', 'monsterbane', 'deflect'] },
-  { kind: '발톱', part: 'beast', boons: ['returning', 'valor', 'swift'] },
-  { kind: '가죽', part: 'beast', boons: ['deflect', 'bulwark', 'swift'] },
-  { kind: '뿔', part: 'beast', boons: ['monsterbane', 'healing', 'arcane'] },
-  { kind: '깃', part: 'beast', boons: ['swift', 'foresight', 'wisdom'] },
-  { kind: '심장', part: 'beast', boons: ['longlife', 'valor', 'healing'] },
-  { kind: '눈', part: 'beast', boons: ['foresight', 'wisdom', 'arcane'] },
-  { kind: '비늘', part: 'dragon', boons: ['bulwark', 'deflect', 'monsterbane'] },
-  { kind: '이빨', part: 'dragon', boons: ['valor', 'monsterbane', 'returning'] },
-  { kind: '용의 심장', part: 'dragon', boons: ['longlife', 'healing', 'arcane', 'youth'] },
-  { kind: '용의 눈', part: 'dragon', boons: ['foresight', 'wisdom', 'arcane'] },
+  { kind: '송곳니', part: 'beast', sturdy: true, boons: ['valor', 'monsterbane', 'deflect'] },
+  { kind: '발톱', part: 'beast', sturdy: true, boons: ['returning', 'valor', 'swift'] },
+  { kind: '가죽', part: 'beast', sturdy: true, boons: ['deflect', 'bulwark', 'swift'] },
+  { kind: '뿔', part: 'beast', sturdy: true, boons: ['monsterbane', 'healing', 'arcane'] },
+  { kind: '깃', part: 'beast', sturdy: true, boons: ['swift', 'foresight', 'wisdom'] },
+  { kind: '심장', part: 'beast', sturdy: true, boons: ['longlife', 'valor', 'healing'] },
+  { kind: '눈', part: 'beast', sturdy: true, boons: ['foresight', 'wisdom', 'arcane'] },
+  { kind: '비늘', part: 'dragon', sturdy: true, boons: ['bulwark', 'deflect', 'monsterbane'] },
+  { kind: '이빨', part: 'dragon', sturdy: true, boons: ['valor', 'monsterbane', 'returning'] },
+  { kind: '용의 심장', part: 'dragon', sturdy: true, boons: ['longlife', 'healing', 'arcane', 'youth'] },
+  { kind: '용의 눈', part: 'dragon', sturdy: true, boons: ['foresight', 'wisdom', 'arcane'] },
 ];
 // 보물의 등급: 힘 0(허름한)에서 5(전설의)까지. 힘의 세기는 등급에 비례한다
 export const GRADES = ['허름한', '쓸 만한', '빼어난', '대단한', '진귀한', '전설의'];
 export const gradeOf = it => GRADES[it.power ?? 3] || '대단한';
 const KIND = Object.fromEntries(ITEM_KINDS.map(k => [k.kind, k]));
+// 몬스터와 싸우는 동안 부서질 수 있는가: 전설의 보물과 질긴 것(반지·왕관·몸에서 나온 것 등)은 부서지지 않는다
+export const breakable = it => (it.power ?? 3) < 5 && !(KIND[it.kind] && KIND[it.kind].sturdy);
 // 예전 세계의 보물: 종류에서 결정적으로 힘을 정해 준다
 function ensureEff(it) {
   if (!it.boon) { const ks = (KIND[it.kind] || ITEM_KINDS[0]).boons.filter(b => b !== 'youth'); it.boon = ks[it.id % ks.length]; it.bane = it.bane ?? null; }
@@ -85,7 +109,7 @@ export const kindOf = it => ({ ...boonOf(it), kind: it.kind, say: itemSay(it) })
 const fillT = (t, v) => t.replace(/\{(\w+)\}(이|은|을|과)?/g, (m, k, p) => p ? J(v[k], p) : v[k]);
 const K = p => ({ 0: 0.2, 1: 0.4, 2: 0.7, 3: 1, 4: 1.4, 5: 1.8 })[p ?? 3];
 const items = () => (G.S.items || (G.S.items = []));
-export const holderTok = it => { const S = G.S, h = it.holder; return h.t === 'n' ? R.n(S.nations[h.id]) : h.t === 'h' ? R.h(S.heroes[h.id]) : h.t === 'd' ? R.d(S.dragons[h.id]) : h.t === 'site' ? R.x(S.sites[h.id]) : placeOf(h.region); };
+export const holderTok = it => { const S = G.S, h = it.holder; return h.t === 'n' ? R.n(S.nations[h.id]) : h.t === 'h' ? R.h(S.heroes[h.id]) : h.t === 'd' ? R.d(S.dragons[h.id]) : h.t === 'site' ? R.x(S.sites[h.id]) : h.t === 'b' ? R.b(S.beasts[h.id]) : h.t === 'w' ? R.w(S.hordes[h.id]) : h.t === 'folk' ? `${placeOf(h.region)}의 백성` : placeOf(h.region); };
 
 export function makeItem(maker, rng, holder, why) {
   const S = G.S;
@@ -132,7 +156,9 @@ export function holderLoc(it) {
   if (h.t === 'h') { const x = S.heroes[h.id]; return { x: x.x, y: x.y }; }
   if (h.t === 'site') { const s = S.sites[h.id]; return { x: s.x, y: s.y }; }
   if (h.t === 'd') { const d = S.dragons[h.id]; return { x: d.x, y: d.y }; }
-  if (h.t === 'lost') return locR(h.region);
+  if (h.t === 'lost' || h.t === 'folk') return locR(h.region);
+  if (h.t === 'b') { const b = S.beasts[h.id]; return b ? { x: b.x, y: b.y } : null; }
+  if (h.t === 'w') { const w = S.hordes[h.id]; return w ? { x: w.x, y: w.y } : null; }
   return null;
 }
 export const heldBy = (t, id) => items().filter(it => it.destroyed == null && it.holder.t === t && it.holder.id === id);
@@ -159,26 +185,34 @@ function worthABook(it) {
 // 영웅의 수명에 닿는 힘: 손에 넣을 때 걸고, 놓을 때 거둔다
 function lifeFactor(it) { const b = boonOf(it), c = baneOf(it); return (b.life || 1) * (c && c.life ? c.life : 1); }
 function onGain(it, h) {
-  if (!h || h.lifespan == null) return;
+  if (!h) return;
+  const st = boonOf(it).stat;
+  if (st && h.stats) {
+    const got = (h.itemStat || (h.itemStat = {}));
+    if (!got[it.id]) { got[it.id] = {}; for (const k of Object.keys(st)) { const d = Math.max(1, Math.round(st[k] * K(it.power))); got[it.id][k] = d; h.stats[k] += d; } }
+  }
+  if (h.lifespan == null) return;
   if (boonOf(it).ageless) { if (h.lifespan !== Infinity) { h.lifeBeforeRing = h.lifespan; h.lifespan = Infinity; } return; }
   const f = lifeFactor(it);
   if (f !== 1 && h.lifespan !== Infinity) { h.lifespan *= f; (h.itemLife || (h.itemLife = {}))[it.id] = f; }
 }
 function onLose(it, h) {
   if (!h) return;
+  const got = h.itemStat && h.itemStat[it.id];
+  if (got) { for (const k of Object.keys(got)) h.stats[k] -= got[k]; delete h.itemStat[it.id]; }
   if (boonOf(it).ageless) { if (h.lifeBeforeRing != null) { h.lifespan = h.lifeBeforeRing; h.lifeBeforeRing = null; } return; }
   const f = h.itemLife && h.itemLife[it.id];
   if (f) { if (h.lifespan !== Infinity) h.lifespan /= f; delete h.itemLife[it.id]; }
 }
 // 나라와 영웅에게 주는 힘 (힘의 세기는 보물의 힘 1~3에 비례, 대가는 그대로)
 export function nationItemMods(n) {
-  const out = { mil: 1, def: 1, stab: 0, food: 1, magic: 1, research: 1, growth: 1, rel: 0, aggr: 0, monster: 1, lure: 0 };
+  const out = { mil: 1, def: 1, stab: 0, food: 1, magic: 1, research: 1, growth: 1, rel: 0, aggr: 0, monster: 1, lure: 0, sea: 0 };
   for (const it of heldBy('n', n.id)) {
     const k = boonOf(it), s = K(it.power), c = baneOf(it);
     if (k.mil) out.mil *= 1 + (k.mil - 1) * s; if (k.def) out.def *= 1 + (k.def - 1) * s;
     if (k.stab) out.stab += k.stab * s; if (k.food) out.food *= 1 + (k.food - 1) * s; if (k.magic) out.magic *= 1 + (k.magic - 1) * s;
     if (k.research) out.research *= 1 + (k.research - 1) * s; if (k.growth) out.growth *= 1 + (k.growth - 1) * s;
-    if (k.rel) out.rel += k.rel * s; if (k.monster) out.monster *= 1 + (k.monster - 1) * s;
+    if (k.sea) out.sea = Math.max(out.sea, Math.round(k.sea * (0.5 + s * 0.5))); if (k.rel) out.rel += k.rel * s; if (k.monster) out.monster *= 1 + (k.monster - 1) * s;
     if (c) {
       if (c.stab) out.stab += c.stab; if (c.food) out.food *= c.food; if (c.growth) out.growth *= c.growth;
       if (c.rel) out.rel += c.rel; if (c.aggr) out.aggr += c.aggr; if (c.lure) out.lure++;
@@ -186,6 +220,7 @@ export function nationItemMods(n) {
   }
   return out;
 }
+export const heroSeaLuck = h => { let v = 0; for (const it of heldBy('h', h.id)) { const k = boonOf(it); if (k.sea) v = Math.max(v, Math.round(k.sea * (0.5 + K(it.power) * 0.5))); } return v; };
 export function heroItemDuel(h) { let d = 0; for (const it of heldBy('h', h.id)) d += (boonOf(it).duel || 0) * K(it.power) + (boonOf(it).mag || 0); return d; }
 // 탐낼 만한 보물: 이웃이 가진 것 (탐욕을 부르는 보물이 먼저)
 export function covet(a, b) {
@@ -206,25 +241,27 @@ export function onNationGone(n, by) {
     else moveItem(it, { t: 'lost', region: cap ? cap.region : G.P.regions.find(r => r.land).id }, `{from}이 사라지자 {item}도 잊히고 말았다. 그것은 지금도 어딘가에 묻혀 있다.`);
   }
 }
-export function onHeroGone(h, far) {
+// 여럿이 나누어 가진다: 값진 것부터 차례로 한 사람씩. 받는 이의 능력치도 함께 오른다
+function divide(items, heirs, h, text) {
+  const order = items.slice().sort((x, y) => y.power - x.power || x.id - y.id), hs = heirs.slice().sort((x, y) => x.id - y.id);
+  order.forEach((it, i) => moveItem(it, { t: 'h', id: hs[i % hs.length].id }, text));
+}
+export function onHeroGone(h, far, cause = '') {
   const S = G.S, n = S.nations[h.nation];
   const P = G.P;
   const ascended = h.immortalSince != null || (h.lifespan === Infinity && !S.species[h.sp].ageless);
-  for (const it of heldBy('h', h.id)) {
-    // 쓰러진 곳이 싸움터면, 허름한 물건은 주인과 함께 부서진다
-    if (far && it.power <= 1 && G.rng.chance(0.35)) { breakItem(it, `${J(R.h(h), '의')} {item:은} 그와 함께 부러지고 말았다.`.replace('의의', '의'), 1); continue; }
-    if (baneOf(it)?.cling && h.away !== 'depart') {
-      const rid = G.P.regionOf[Math.floor(h.y) * G.P.W + (Math.floor(h.x) % G.P.W)];
-      moveItem(it, { t: 'lost', region: rid }, `{item}은 끝내 {from}의 손을 놓지 않았다. 그것은 주인과 함께 묻혔다.`);
-      continue;
-    }
+  const here = () => P.regionOf[Math.floor(h.y) * P.W + (Math.floor(h.x) % P.W)];
+  const held = heldBy('h', h.id);
+  // 불멸을 얻어 떠나는 영웅·주인을 놓지 않는 보물은 따로 처리한다
+  const rest = [];
+  for (const it of held) {
+    if (baneOf(it)?.cling && h.away !== 'depart') { moveItem(it, { t: 'lost', region: here() }, `{item}은 끝내 {from}의 손을 놓지 않았다. 그것은 주인과 함께 묻혔다.`); continue; }
     // 불멸을 얻은 영웅은 세상을 떠나기 전 보물을 어딘가에 숨겨 둔다. 그것을 감당할 이가 언젠가 찾아오도록.
     if (ascended && (h.away === 'depart' || h.away === 'hermit')) {
-      const here = P.regionOf[Math.floor(h.y) * P.W + (Math.floor(h.x) % P.W)];
-      const far = [];
-      for (const r of P.regions) if (r.land && S.owner[r.id] < 0 && G.townAtRegion[r.id] == null) { const d = Math.hypot(r.x - h.x, r.y - h.y); if (d > 15 * P.W / 1024 && d < 120 * P.W / 1024) far.push(r); }
+      const far2 = [];
+      for (const r of P.regions) if (r.land && S.owner[r.id] < 0 && G.townAtRegion[r.id] == null) { const d = Math.hypot(r.x - h.x, r.y - h.y); if (d > 15 * P.W / 1024 && d < 120 * P.W / 1024) far2.push(r); }
       const site = S.sites.find(s => s.mystery && Math.hypot(s.x - h.x, s.y - h.y) < 120 * P.W / 1024 && G.rng.chance(0.4));
-      const rid = far.length ? G.rng.pick(far).id : here;
+      const rid = far2.length ? G.rng.pick(far2).id : here();
       it.hiddenBy = h.id;
       const how = G.rng.pick(['언젠가 그것을 감당할 이가 찾아오리라 하며', '그 힘이 다시 전쟁을 부르지 않기를 바라며', '자신이 걸어온 길의 끝에 표식처럼', '아무에게도 그 자리를 말하지 않은 채']);
       if (site) moveItem(it, { t: 'site', id: site.id }, `세상을 떠나기 전, {from}은 {item}을 ${R.x(site)} 깊은 곳에 숨겼다. ${how}.`);
@@ -232,8 +269,38 @@ export function onHeroGone(h, far) {
       continue;
     }
     if (h.away === 'depart') { it.destroyed = S.year; it.holder = { t: 'gone' }; log('magic', 2, `${J(R.h(h), '은')} 세상을 떠나며 ${J(R.q(it), '도')} 가지고 갔다.`.replace('도도', '도')); continue; }
-    if (!far && n && n.fallen == null) moveItem(it, { t: 'n', id: n.id }, `{from}이 남긴 {item}은 {to}에 대대로 전해졌다.`);
-    else { const rid = G.P.regionOf[Math.floor(h.y) * G.P.W + (Math.floor(h.x) % G.P.W)]; moveItem(it, { t: 'lost', region: rid }, `{from}이 쓰러진 자리에 {item}이 떨어져 그대로 잊혔다.`); }
+    rest.push(it);
+  }
+  if (!rest.length) return;
+  // 몬스터에게 죽었다면 몬스터가 가진다
+  const to = h.diedTo;
+  if (to && ((to.t === 'b' && S.beasts[to.id]?.alive) || (to.t === 'w' && S.hordes?.[to.id] && S.hordes[to.id].gone == null) || (to.t === 'd' && S.dragons[to.id]?.alive))) {
+    for (const it of rest) moveItem(it, { t: to.t, id: to.id }, `{from}이 쓰러지자 {item}은 {to}의 손에 떨어졌다.`);
+    return;
+  }
+  // 원정 중에 죽었다
+  if (far) {
+    const mates = [...(h.party || []).map(id => S.heroes[id]), ...S.heroes.filter(x => x.companionOf === h.id)].filter((x, i, a) => x && x.alive && a.indexOf(x) === i);
+    if (mates.length) { divide(rest, mates, h, `{from}이 쓰러지자 곁을 지키던 {to}가 {item}을 나누어 거두었다.`.replace('{to}가', '{to}이')); return; }
+    for (const it of rest) moveItem(it, { t: 'lost', region: here() }, `{from}이 홀로 쓰러진 자리에 {item}이 떨어져 그대로 잊혔다.`);
+    return;
+  }
+  // 집에서 죽었다: 가문의 자손이 나누어 이어받는다
+  const kin = S.heroes.filter(x => x.alive && x !== h && x.family === h.family && S.year - x.born >= x.adult && x.born > h.born);
+  const heirs = kin.filter(x => x.nation === h.nation).length ? kin.filter(x => x.nation === h.nation) : kin;
+  if (heirs.length) { divide(rest, heirs, h, `{from}이 남긴 {item}은 가문의 {to}에게 전해졌다.`); return; }
+  for (const it of rest) {
+    if (n && n.fallen == null) moveItem(it, { t: 'n', id: n.id }, `{from}이 남긴 {item}은 {to}에 대대로 전해졌다.`);
+    else moveItem(it, { t: 'lost', region: here() }, `{from}이 쓰러진 자리에 {item}이 떨어져 그대로 잊혔다.`);
+  }
+}
+
+// 몬스터와 싸우는 동안 부서질 수 있는 보물은 이기든 지든 부서질 수 있다
+export function itemBattle(h, rng, foe) {
+  for (const it of heldBy('h', h.id)) {
+    if (!breakable(it)) continue;
+    const p = Math.max(0.03, 0.2 - (it.power ?? 3) * 0.035);
+    if (rng.chance(p)) breakItem(it, `${J(R.h(h), '이')} ${J(foe, '과')} 싸우는 동안 {item:은} 산산이 부서지고 말았다.`.replace('과과', '과'), (it.power ?? 3) >= 3 ? 3 : 2);
   }
 }
 
@@ -249,6 +316,7 @@ export function treasureYear(rng) {
       if (t != null && rng.chance(0.015)) { const n = S.nations[S.towns[t].nation]; moveItem(it, { t: 'n', id: n.id }, `{to}의 사람들이 {from}에 잠들어 있던 {item}을 꺼내 왔다.`); }
     }
   }
+  holdersYear(rng);
   // 대가가 작용한다
   for (const it of items()) {
     if (it.destroyed != null || !it.bane) continue;
@@ -270,16 +338,61 @@ export function treasureYear(rng) {
   for (const h of S.heroes) if (h.alive && h.stats.mag >= 9 && h.spells.length >= 3 && rng.chance(0.002) && heldBy('h', h.id).length < 2) makeItem({ t: 'h', id: h.id }, rng, { t: 'h', id: h.id }, '평생의 마법을 쏟아부어');
 }
 
+// 잃어버린 보물은 파괴된 것이 아니다: 사냥꾼·농부·나물 캐는 이가 우연히 다시 찾기도 한다.
+// 백성이나 나라가 가진 보물은 팔리거나 도둑맞거나 괴수의 침략 속에 잃어버려 홀연히 사라지기도 한다(그것도 파괴가 아니라 잃어버림).
+const FINDERS = ['사냥꾼이 짐승을 쫓다가', '농부가 밭을 갈다가', '나물을 캐던 아낙이', '나무꾼이 땔감을 구하다가', '물가에서 빨래하던 아이가', '고기를 잡던 어부가', '약초꾼이 산자락을 헤매다'];
+function holdersYear(rng) {
+  const S = G.S, P = G.P;
+  const townNear = rid => G.townAtRegion[rid] != null ? 2 : P.regions[rid].nb.some(r => G.townAtRegion[r] != null) ? 1 : 0;
+  for (const it of items()) {
+    if (it.destroyed != null) continue;
+    const h = it.holder;
+    if (h.t === 'lost') {
+      const near = townNear(h.region);
+      if (near && rng.chance(0.0008 + near * 0.001)) moveItem(it, { t: 'folk', region: h.region }, `${rng.pick(FINDERS)} {from}에서 낡은 {item}을 주워 갔다. 그것이 무엇인지 아는 이는 아직 없었다.`);
+    } else if (h.t === 'folk') {
+      if (rng.chance(0.012) && S.owner[h.region] >= 0 && S.nations[S.owner[h.region]]?.fallen == null) {
+        const n = S.nations[S.owner[h.region]];
+        moveItem(it, { t: 'n', id: n.id }, `{from}이 간직하던 {item}의 소문이 퍼져, ${R.n(n)}의 관리가 이를 거두어 보물고에 들였다.`);
+      } else if (rng.chance(0.012)) {
+        const rid = rng.chance(0.5) ? h.region : (P.regions[h.region].nb.filter(r => P.regions[r].land)[0] ?? h.region);
+        moveItem(it, { t: 'lost', region: rid }, rng.pick(['{from}이 장터의 떠돌이 상인에게 {item}을 헐값에 팔아 넘겼고, 그것은 어디론가 흘러가 자취를 감추었다.', '도둑이 {from}의 집에 들어 {item}을 훔쳐 달아났다. 그 뒤로 본 이가 없다.', '괴수가 마을을 덮치던 밤, {from}은 {item}을 잃어버렸다.']));
+      }
+    } else if (h.t === 'n') {
+      const n = S.nations[h.id]; if (!n || n.fallen != null) continue;
+      if (rng.chance(n.stability < 0.4 || (n.hunger || 0) > 0.15 ? 0.004 : 0.0012) && n.towns.length) {
+        const tw = S.towns[rng.pick(n.towns)], monsters = S.beasts.some(b => b.alive && !b.dormant) || (S.hordes || []).some(w => w.gone == null);
+        const why = (n.hunger || 0) > 0.15 ? 'sell' : n.stability < 0.4 ? 'steal' : monsters ? 'raid' : rng.pick(['sell', 'steal']);
+        moveItem(it, { t: 'lost', region: tw.region }, why === 'sell' ? `곳간이 비자 {from}이 보물고의 {item}을 상인에게 팔았다. 산 이가 누구인지는 기록에 남지 않았다.` : why === 'steal' ? `도둑이 {from}의 보물고에 들어 {item}을 훔쳐 달아났다. 끝내 잡히지 않았다.` : `괴수가 ${R.t(tw)}을 덮친 혼란 속에 {from}은 {item}을 잃어버렸다.`);
+      }
+    } else if (h.t === 'b') {
+      const b = S.beasts[h.id];
+      if (!b || !b.alive) {
+        const k = b && b.killer != null ? S.heroes[b.killer] : null;
+        if (k && k.alive) moveItem(it, { t: 'h', id: k.id }, `{from}이 쓰러지자 그 둥지에 쌓였던 {item}은 {to}의 손에 들어왔다.`);
+        else moveItem(it, { t: 'lost', region: b ? b.region : G.P.regions.find(r => r.land).id }, `{from}이 죽은 자리에 {item}이 남았다. 아무도 그것을 거두지 않았다.`);
+      }
+    } else if (h.t === 'w') {
+      const w = S.hordes?.[h.id];
+      if (!w || w.gone != null) {
+        const k = w && w.slainBy != null ? S.heroes[w.slainBy] : null;
+        if (k && k.alive) moveItem(it, { t: 'h', id: k.id }, `{from}이 쓸려 나가자 그들이 쥐고 있던 {item}은 {to}의 손에 들어왔다.`);
+        else moveItem(it, { t: 'lost', region: w ? w.region : G.P.regions.find(r => r.land).id }, `{from}이 흩어진 자리에 {item}이 남았다.`);
+      }
+    }
+  }
+}
+
 // 영웅의 보물 찾기
-export function treasureTargets() { return items().filter(it => it.destroyed == null && (it.holder.t === 'lost' || it.holder.t === 'site')); }
-export function itemRegion(it) { const h = it.holder; return h.t === 'lost' ? h.region : h.t === 'site' ? G.S.sites[h.id].region : null; }
+export function treasureTargets() { return items().filter(it => it.destroyed == null && (it.holder.t === 'lost' || it.holder.t === 'site' || it.holder.t === 'folk')); }
+export function itemRegion(it) { const h = it.holder; return h.t === 'lost' || h.t === 'folk' ? h.region : h.t === 'site' ? G.S.sites[h.id].region : null; }
 export function seekTreasure(h, it, rng) {
   const S = G.S;
-  if (it.destroyed != null || !(it.holder.t === 'lost' || it.holder.t === 'site')) return log('hero', 1, `${J(R.h(h), '이')} 찾아간 곳에 ${J(R.q(it), '은')} 이미 없었다.`);
+  if (it.destroyed != null || !(it.holder.t === 'lost' || it.holder.t === 'site' || it.holder.t === 'folk')) return log('hero', 1, `${J(R.h(h), '이')} 찾아간 곳에 ${J(R.q(it), '은')} 이미 없었다.`);
   const p = 0.25 + h.stats.wis * 0.03 + h.stats.str * 0.02 - (it.power - 1) * 0.08;
   if (rng.chance(p)) {
     h.fame += 3;
-    moveItem(it, { t: 'h', id: h.id }, `${J(R.h(h), '이')} 오랜 여정 끝에 {from}에서 {item}을 찾아냈다.`);
+    moveItem(it, { t: 'h', id: h.id }, it.holder.t === 'folk' ? `${J(R.h(h), '이')} 소문을 좇아 {from}에게서 {item}을 후한 값을 치르고 사들였다.` : `${J(R.h(h), '이')} 오랜 여정 끝에 {from}에서 {item}을 찾아냈다.`);
   } else if (rng.chance(0.3)) G.hooks.heroDies(h, `${J(R.q(it), '을')} 찾다가 돌아오지 못했다`);
   else log('hero', 1, `${J(R.h(h), '은')} ${J(R.q(it), '을')} 찾아 헤맸지만 빈손으로 돌아섰다.`);
 }
