@@ -14,7 +14,7 @@ import { applyEdit } from './planet.js';
 import { discoverHidden, hermits, meetHermit } from './withdraw.js';
 import { onHeroEnd } from './sagas.js';
 import { relicFromHero, relicFromBeast, heroLastStand } from './relics.js';
-import { heroItemDuel, heroSeaLuck, itemBattle, onHeroGone, treasureTargets, itemRegion, seekTreasure, nationItemMods } from './treasure.js';
+import { heroItemDuel, heroSeaLuck, itemBattle, onHeroGone, treasureTargets, itemRegion, seekTreasure, heroRelicSpeed } from './treasure.js';
 import { servantAid, onDarkLordDeath } from './servants.js';
 import { makeMonster, miscastMonster } from './monsters.js';
 import { legendsYear, legendAim, partyPower, fallInstead, legendSpared, onLegendGone, partyOf } from './legends.js';
@@ -356,7 +356,7 @@ function chooseQuest(h, rng, forced = null, target = null) {
       const res = bfs(start, heroSea(h) + 3, 40, c => tg.some(it => itemRegion(it) === c));
       if (!res.found.length) return;
       const it = tg.find(x => itemRegion(x) === res.found[0]);
-      const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path: pathTo(res, res.found[0]), speed: 3.5, quest: { kind: 'treasure', item: it.id } });
+      const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path: pathTo(res, res.found[0]), speed: 3.5 * heroRelicSpeed(h), quest: { kind: 'treasure', item: it.id } });
       h.unit = u.id;
       log('hero', 2, `${J(R.h(h), '은')} 전설 속의 ${J(R.q(it), '을')} 찾아 길을 떠났다.`, { x: h.x, y: h.y });
       return;
@@ -389,7 +389,7 @@ function sendHero(h, target, quest, extraSea = 0, maxD = 30) {
   const start = heroStartRegion(h);
   const res = bfs(start, heroSea(h) + extraSea, maxD, c => c === target);
   if (!res.dist.has(target)) return false;
-  const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path: pathTo(res, target), speed: 3.5, quest });
+  const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path: pathTo(res, target), speed: 3.5 * heroRelicSpeed(h), quest });
   h.unit = u.id; h.quest = quest;
   return true;
 }
@@ -401,7 +401,7 @@ function questLearn(h, rng) {
   if (!res.found.length) return;
   const target = res.found[0];
   const site = S.sites.find(s => s.region === target && !s.sanctum);
-  const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path: pathTo(res, target), speed: 3.5, quest: { kind: 'learn', site: site.id } });
+  const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path: pathTo(res, target), speed: 3.5 * heroRelicSpeed(h), quest: { kind: 'learn', site: site.id } });
   h.unit = u.id;
 }
 
@@ -414,7 +414,7 @@ function questHunt(h, rng, wantArg = null) {
   if (!res.found.length) return;
   const target = res.found[0];
   const b = S.beasts.find(b => b.alive && !b.dormant && b.region === target && (want == null || b.id === want)) || S.beasts.find(b => b.alive && !b.dormant && b.region === target);
-  const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path: pathTo(res, target), speed: 3.5, quest: { kind: 'hunt', beast: b.id } });
+  const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path: pathTo(res, target), speed: 3.5 * heroRelicSpeed(h), quest: { kind: 'hunt', beast: b.id } });
   h.unit = u.id;
   log('hero', 1, `${J(R.h(h), '이')} ${R.b(b)}${josa(b.name, '을')} 쓰러뜨리러 길을 떠났다.`, { x: h.x, y: h.y }, confrontOf(h, 'b', b.id) ? confrontCause(h) : undefined);
 }
@@ -424,7 +424,7 @@ function questExplore(h, rng) {
   const res = bfs(heroStartRegion(h), heroSea(h) + 1, 16, (c, d) => d >= 6 && P.regions[c].land && S.owner[c] !== h.nation);
   if (!res.found.length) return;
   const target = rng.pick(res.found);
-  const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path: pathTo(res, target), speed: 3.5, quest: { kind: 'explore' } });
+  const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path: pathTo(res, target), speed: 3.5 * heroRelicSpeed(h), quest: { kind: 'explore' } });
   h.unit = u.id;
 }
 
@@ -602,7 +602,7 @@ function goHome(h) {
   if (!res.dist.has(t.region)) { if (!delivering) { h.x = t.x; h.y = t.y; } return; }
   const path = pathTo(res, t.region);
   if (!path.length) { h.x = t.x; h.y = t.y; }   // 같은 지역 안이면 곧바로 마을에 닿는다(길이 비어 있어 제자리에서 맴돌던 문제)
-  const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path, tx: t.x, ty: t.y, speed: 4, quest: { kind: 'return' } });
+  const u = spawnUnit('hero', { hero: h.id, nation: h.nation, x: h.x, y: h.y, path, tx: t.x, ty: t.y, speed: 4 * heroRelicSpeed(h), quest: { kind: 'return' } });
   h.unit = u.id;
   if (delivering && g.returnEntry == null) {
     log('hero', 1, J(R.h(h), '은') + ' 병든 ' + g.rel + ' ' + J(g.who, '을') +
@@ -807,7 +807,7 @@ function raid(b, t, rng) {
   const S = G.S;
   if (!t || t.ruined != null) return;
   b.region = t.region; b.lastRaid = { n: t.nation, y: S.year };
-  const def = t.pop * 0.01 * (1 + 0.15 * spellPow(S.nations[t.nation], 'ward')) * (t.walls ? 1.5 : 1) * nationItemMods(S.nations[t.nation]).monster;
+  const def = t.pop * 0.01 * (1 + 0.15 * spellPow(S.nations[t.nation], 'ward')) * (t.walls ? 1.5 : 1);
   if (def > divineBeastPower(b, S.imms[b.fallenImm]) * 3 && rng.chance(b.fallenImm == null ? 0.15 : 0.035)) {
     b.alive = false; b.died = S.year;
     log('war', 2, `${R.t(t)}의 사람들이 힘을 모아 ${R.b(b)}${josa(b.name, '을')} 쓰러뜨렸다.`, { x: t.x, y: t.y });

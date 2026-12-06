@@ -124,8 +124,11 @@ function dragonGone(d, cause, killer, rng) {
   relicFromDragon(d, to, rng, dragonPower(d));   // 몸의 일부(비늘·이빨·심장·눈)가 남는다
   const hoard = heldBy('d', d.id);
   const many = hoard.length > 2 && to.t !== 'lost';
-  for (const it of hoard) moveItem(it, to, to.t === 'lost' || many ? null : `{item}은(는) {from}의 둥지에서 {to}의 손으로 넘어갔다.`.replace('은(는)', josa(it.name, '은')).replace('의 손으로', to.t === 'n' ? '의 보물고로' : '의 손으로'));
-  if (many) log('magic', 3, `${R.d(d)}의 둥지에 쌓여 있던 보물 ${hoard.length}가지가 ${to.t === 'n' ? `${R.n(S.nations[to.id])}의 보물고로` : `${R.h(S.heroes[to.id])}의 손으로`} 넘어갔다. ${hoard.slice(0, 3).map(it => R.q(it)).join(', ')}${hoard.length > 3 ? ' 그리고 그 밖의 것들' : ''}.`, locR(d.lair));
+  for (const it of (to.t === 'h' ? hoard.slice().sort((a,b) => a.power - b.power || b.id - a.id) : hoard)) moveItem(it, to, to.t === 'lost' || many ? null : `{item}은(는) {from}의 둥지에서 {to}의 손으로 넘어갔다.`.replace('은(는)', josa(it.name, '은')).replace('의 손으로', to.t === 'n' ? '의 보물고로' : '의 손으로'));
+  if (many && to.t === 'h' && hoard.some(it => it.holder.t !== 'h' || it.holder.id !== to.id)) {
+    const count = hoard.filter(it => it.holder.t === 'h' && it.holder.id === to.id).length;
+    log('magic', 3, R.h(S.heroes[to.id]) + '이 ' + R.d(d) + '의 둥지에서 보물 ' + hoard.length + '가지를 거두고, 그 가운데 ' + count + '가지를 몸에 지녔다. 다 짊어지지 못한 것은 따로 남겼다.', locR(d.lair));
+  } else if (many) log('magic', 3, `${R.d(d)}의 둥지에 쌓여 있던 보물 ${hoard.length}가지가 ${to.t === 'n' ? `${R.n(S.nations[to.id])}의 보물고로` : `${R.h(S.heroes[to.id])}의 손으로`} 넘어갔다. ${hoard.slice(0, 3).map(it => R.q(it)).join(', ')}${hoard.length > 3 ? ' 그리고 그 밖의 것들' : ''}.`, locR(d.lair));
   if (to.t === 'n') { const n = S.nations[to.id]; const t = S.towns[n.capital]; if (t) t.pop *= 1; n.stability = Math.min(1, n.stability + 0.1); }
   const slot = S.dragonSlots.find(s => s.from === d.from); if (slot) { slot.due = S.year + 500; slot.cur = null; }
   onDragonEnd(d, DRAGON_KINDS[d.from].name);   // 선한 드래곤의 곡절 많은 일생은 이야기책에 남긴다

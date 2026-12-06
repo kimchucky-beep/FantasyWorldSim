@@ -11,7 +11,7 @@ import { bfs, milPower, atWar, foundNation, foundTown, computeTerritory } from '
 import { makeSpecies } from './life.js';
 import { makeLanguage, nameFrom } from './lang.js';
 import { customsOf } from './races.js';
-import { nationItemMods, itemBattle } from './treasure.js';
+import { itemBattle } from './treasure.js';
 import { epochMod } from './epochs.js';
 
 // h: 사는 곳, al: 선악(-1 악 ~ +1 선), str: 전사 하나의 힘, br: 불어나는 빠르기, d: 어울리는 불멸자 영역
@@ -290,7 +290,7 @@ function raid(h, rng) {
   // 이 마을과 벗인 선한 무리가 가까이 있으면 함께 막는다
   const guard = ALIVE().find(o => o.friend === n.id && Math.hypot(o.x - t.x, o.y - t.y) < 30 * G.P.W / 1024);
   const A = power(h) * rng.range(0.6, 1.4);
-  const D = (Math.pow(t.pop, 0.85) * 0.12 * milPower(n) * nationItemMods(n).monster * (t.walls ? 1.6 : 1) + (guard ? power(guard) * 0.8 : 0)) * rng.range(0.6, 1.4);
+  const D = (Math.pow(t.pop, 0.85) * 0.12 * milPower(n) * (t.walls ? 1.6 : 1) + (guard ? power(guard) * 0.8 : 0)) * rng.range(0.6, 1.4);
   h.raids++;
   if (A > D) {
     const loss = Math.min(0.25, 0.05 + 0.2 * (A - D) / A);

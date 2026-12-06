@@ -10,7 +10,7 @@ import { makeHero, heroDies, rulerTitle } from './heroes.js';
 import { BOND } from './gods.js';
 import { warBegan, warBattle, warEnded, onNationFall } from './sagas.js';
 import { pickArch, archOf, archFeud, landAffinity, customsOf, archForm, likeOf, likePrefix } from './races.js';
-import { nationItemMods, onCapitalTaken, onNationGone, covet, covetWeight } from './treasure.js';
+import { heroBaseStat, returnRoyalTreasures, onCapitalTaken, onNationGone, covet, covetWeight } from './treasure.js';
 import { epochMod } from './epochs.js';
 import { conquestDrive } from './desires.js';
 import { tyrantAggr, tyrantOf } from './tyrants.js';
@@ -234,6 +234,8 @@ export function releaseWorkshopCity(t, parent, peers, years) {
 
 export function setRuler(n, h, founding = false) {
   const S = G.S;
+  const former = S.heroes[n.ruler];
+  if (former && former !== h) returnRoyalTreasures(former, n.id);
   n.ruler = h.id; n.rulers++; h.role = 'ruler'; h.nation = n.id;
   if (!founding && n.dynasty !== h.family) {
     n.dynasty = h.family;
@@ -329,7 +331,7 @@ export function overseasOK(a, b) {
   const rivals = G.S.nations.filter(x => x.fallen == null && x.capital != null && homeLand(x) === bl).length;
   return rivals >= 3 || b.towns.length * 2 < a.towns.length;
 }
-function seaRange(n) { let s = nationItemMods(n).sea || 0; for (const k of n.tech) if (TECH[k].sea) s = Math.max(s, TECH[k].sea); if (spellPow(n, 'travel')) s = Math.max(s, 3); const sp = G.S.species[n.sp]; if (sp.habitat === 'amph' || sp.fly) s = Math.max(s, 3); s = Math.max(s, archOf(sp).sea); return s; }
+function seaRange(n) { let s = 0; for (const k of n.tech) if (TECH[k].sea) s = Math.max(s, TECH[k].sea); if (spellPow(n, 'travel')) s = Math.max(s, 3); const sp = G.S.species[n.sp]; if (sp.habitat === 'amph' || sp.fly) s = Math.max(s, 3); s = Math.max(s, archOf(sp).sea); return s; }
 
 // 새 정착지는 다른 정착지와 한 지역 이상 떨어져야 한다
 export const roomFor = c => { const R2 = G.P.regions; if (!R2[c].land || G.townAtRegion[c] != null) return false; for (const x of R2[c].nb) { if (G.townAtRegion[x] != null) return false; for (const y of R2[x].nbLand) if (G.townAtRegion[y] != null) return false; } return true; };
@@ -349,7 +351,7 @@ export function foodOf(t, n, withHarvest = true) {
   for (const nb of r.nbLand) if (G.townAtRegion[nb] == null) add(P.regions[nb], 0.55);
   // 농경·목축 밖의 기술(토기·주화·풍차·증기…)과 마법·보물·시대가 거둔 것을 늘린다
   let tm = 1; for (const k of n.tech) { if (k === 'farming' || k === 'herding') continue; const x = TECH[k]; if (x.food) tm *= x.food; }
-  const mult = tm * (1 + 0.08 * (spellPow(n, 'bounty') + spellPow(n, 'weather'))) * nationItemMods(n).food * epochMod('fert', t.region);
+  const mult = tm * (1 + 0.08 * (spellPow(n, 'bounty') + spellPow(n, 'weather'))) * epochMod('fert', t.region);
   const hv = withHarvest ? harvest(landOf(t) ?? 0, S.year) : { mult: 1, kind: '보통' };
   const total = (sum.crop + sum.herd + sum.fish + sum.wild) * mult * hv.mult;
   const K = 60 + FOOD_SCALE * total / (0.5 + sp.size);
@@ -425,7 +427,7 @@ export function civYear(rng) {
       if ((S.year + t.id) % 6 === 0) foodChain(t, n);
       const lv = S.species[t.sp].leaving;
       if (lv && !t.remain) { if (t.founded > lv.start) t.remain = true; else { t.pop *= 0.97; pop += t.pop; continue; } }
-      const g = 0.05 * (S.species[t.sp].ageless ? 0.3 : 1) * mods.growth * techMult(n, 'growth') * nationItemMods(n).growth * pol(n, 'growth') * epochMod('growth', t.region) * nationSiteMods(n).growth * archOf(S.species[t.sp]).growth * (1 + 0.1 * Math.min(3, spellPow(n, 'heal'))) * (S.species[t.sp].feral ? 0.5 : 1);
+      const g = 0.05 * (S.species[t.sp].ageless ? 0.3 : 1) * mods.growth * techMult(n, 'growth') * pol(n, 'growth') * epochMod('growth', t.region) * nationSiteMods(n).growth * archOf(S.species[t.sp]).growth * (1 + 0.1 * Math.min(3, spellPow(n, 'heal'))) * (S.species[t.sp].feral ? 0.5 : 1);
       // 굶주림: 먹을거리보다 사람이 많으면(사람이 늘었거나, 흉년·재앙으로 거둔 것이 줄었거나) 모자란 몫만큼 배를 곯는다
       const short = t.pop > K ? (t.pop - K) / t.pop : 0;
       t.hunger = (t.hunger || 0) * 0.6 + short;
@@ -554,7 +556,7 @@ function relTarget(a, b) {
   // 한 나라를 괴롭힌 불멸자를 다른 나라가 섬기면 그 나라도 곱게 보이지 않는다
   if (b.faith != null) t += Math.min(0, memoryOf(a, 'i:' + G.S.faiths[b.faith].deity)) * 0.2;
   if (a.faith != null) t += Math.min(0, memoryOf(b, 'i:' + G.S.faiths[a.faith].deity)) * 0.2;
-  const ca = nationCurseMods(a), cb = nationCurseMods(b); t += ca.rel + cb.rel + nationItemMods(a).rel + nationItemMods(b).rel;
+  const ca = nationCurseMods(a), cb = nationCurseMods(b); t += ca.rel + cb.rel;
   if (a.allies.includes(b.id)) t += 25;
   // 선한 나라는 크고 악한 나라에 맞서 서로 손잡고, 기만적인 나라끼리는 서로 믿지 못한다
   const ma = moralScore(a.moral), mb = moralScore(b.moral);
@@ -649,7 +651,6 @@ function aggression(n) {
   let g = -n.moral.mercy * 0.04 - n.moral.honor * 0.015 + (r ? (r.stats.amb - 5) * 0.008 : 0) + archOf(G.S.species[n.sp]).aggr * 0.04 - (G.S.species[n.sp].ageless ? 0.06 : 0);
   if (nationCurseMods(n).war) g += 0.08;
   if (n.policy === 'peace') g -= 0.1; else if (n.policy === 'military') g += 0.03;
-  g += nationItemMods(n).aggr;
   if (n.darkLord != null && r && r.darkLord != null && r.alive) g += 0.3;
   if (r && r.traits.includes('광기 어린')) g += 0.05;
   g += conquestDrive(n) + tyrantAggr(n);
@@ -1032,7 +1033,7 @@ function sendArmy(a, b, rng) {
 
 const POLICY = { military: { mil: 1.2, research: 0.85 }, research: { research: 1.35, mil: 0.9 }, growth: { growth: 1.25, mil: 0.95 }, peace: { research: 1.05 }, faith: {} };
 const pol = (n, k) => (n.policy && POLICY[n.policy] && POLICY[n.policy][k]) || 1;
-export function milPower(n) { return (n.guardian != null && G.S.dragons?.[n.guardian]?.alive ? 1.35 : 1) * pol(n, 'mil') * techMult(n, 'mil') * (1 + 0.12 * spellPow(n, 'war')) * archOf(G.S.species[n.sp]).mil * nationCurseMods(n).mil * nationItemMods(n).mil * nationSiteMods(n).war; }
+export function milPower(n) { return (n.guardian != null && G.S.dragons?.[n.guardian]?.alive ? 1.35 : 1) * pol(n, 'mil') * techMult(n, 'mil') * (1 + 0.12 * spellPow(n, 'war')) * archOf(G.S.species[n.sp]).mil * nationCurseMods(n).mil * nationSiteMods(n).war; }
 
 function battle(u, rng) {
   const S = G.S, a = S.nations[u.nation], t = S.towns[u.target];
@@ -1041,8 +1042,8 @@ function battle(u, rng) {
   const home = S.towns[u.from];
   if (a.fallen != null || t.ruined != null || t.nation !== u.enemy || !atWar(a, S.nations[t.nation])) { if (home && home.ruined == null && home.nation === a.id) home.pop += u.size; return; }
   const b = S.nations[t.nation];
-  const A = u.size * milPower(a) * (hero && hero.alive ? 1 + hero.stats.str * 0.04 + hero.stats.wis * 0.03 : 1) * rng.range(0.7, 1.3);
-  const D = t.pop * 0.3 * milPower(b) * nationItemMods(b).def * archOf(S.species[t.sp]).def * techMult(b, 'def') * (t.walls ? 1.5 : 1) * (1 + 0.12 * spellPow(b, 'ward')) * rng.range(0.7, 1.3);
+  const A = u.size * milPower(a) * (hero && hero.alive ? 1 + heroBaseStat(hero, 'str') * 0.04 + heroBaseStat(hero, 'wis') * 0.03 : 1) * rng.range(0.7, 1.3);
+  const D = t.pop * 0.3 * milPower(b) * archOf(S.species[t.sp]).def * techMult(b, 'def') * (t.walls ? 1.5 : 1) * (1 + 0.12 * spellPow(b, 'ward')) * rng.range(0.7, 1.3);
   const bname = t.name + ' 전투';
   const before = { town: t.id, attacker: a.id, defender: b.id, commander: hero?.alive ? hero.id : null,
     army: u.size, capital: t.id === b.capital, fortified: !!t.walls, fallen: [] };
@@ -1159,7 +1160,7 @@ export function techYear(n, rng) {
   // 평화와 안정이 이어지면 궤도에 오른다
   if (!n.wars.length && n.stability > 0.5) n.techRun = (n.techRun || 0) + 1; else n.techRun = Math.max(0, (n.techRun || 0) - 3);
   const momentum = 1 + Math.min(1, (n.techRun || 0) / 150);
-  const base = Math.pow(Math.max(1, n.pop), 0.4) / 18 * (S.species[n.sp].ageless ? 1.7 : 1) * techMult(n, 'research') * nationItemMods(n).research * pol(n, 'research') * archOf(S.species[n.sp]).craft * (S.species[n.sp].feral ? 0.38 : 1) * nationSiteMods(n).wisdom * (0.5 + n.stability * 0.7);
+  const base = Math.pow(Math.max(1, n.pop), 0.4) / 18 * (S.species[n.sp].ageless ? 1.7 : 1) * techMult(n, 'research') * pol(n, 'research') * archOf(S.species[n.sp]).craft * (S.species[n.sp].feral ? 0.38 : 1) * nationSiteMods(n).wisdom * (0.5 + n.stability * 0.7);
   n.research += base * trade * momentum;
   // 모래성: 흔들리고, 고립되고, 싸우는 나라는 쌓은 것을 잃는다
   let risk = 0;
@@ -1260,7 +1261,7 @@ function magicYear(n, rng) {
       if (!near.has(s.region)) continue;
       for (const sid of s.spells) {
         if (n.spells.includes(sid)) continue;
-        if (rng.chance(0.03 * S.species[t.sp].magic * mm * archOf(S.species[t.sp]).magic * nationItemMods(n).magic * nationSiteMods(n).magic * epochMod('magic'))) learnSpell(n, sid, `${placeOf(s.region)}의 ${s.kind} ${R.x(s)}에서`);
+        if (rng.chance(0.03 * S.species[t.sp].magic * mm * archOf(S.species[t.sp]).magic * nationSiteMods(n).magic * epochMod('magic'))) learnSpell(n, sid, `${placeOf(s.region)}의 ${s.kind} ${R.x(s)}에서`);
       }
     }
   }
@@ -1301,7 +1302,7 @@ function govYear(n, rng) {
   // 안정
   const ruler = S.heroes[n.ruler];
   const reach = 5 + GOV[n.gov].rank * 3 + (hasT('writing') ? 2 : 0) + (hasT('law') ? 4 : 0) + (hasT('wheel') ? 2 : 0) + (hasT('coin') ? 2 : 0) + (hasT('printing') ? 4 : 0) + (hasT('steam') || hasT('runeengine') ? 6 : 0);
-  let st = 0.72 - 0.012 * Math.max(0, k - reach) + (ruler ? (ruler.stats.cha - 5) * 0.03 : -0.2) - n.weary * 0.15 + nationCurseMods(n).stab;
+  let st = 0.72 - 0.012 * Math.max(0, k - reach) + (ruler ? (heroBaseStat(ruler, 'cha') - 5) * 0.03 : -0.2) - n.weary * 0.15 + nationCurseMods(n).stab;
   for (const x of n.tech) if (TECH[x].stab) st += TECH[x].stab;
   if (n.wars.length) st -= 0.05 * n.wars.length;
   if (ruler && ruler.traits.includes('광기 어린')) st -= 0.15;
@@ -1309,7 +1310,7 @@ function govYear(n, rng) {
   if (n.hunger > 0.02) st -= Math.min(0.45, n.hunger * 1.2) * (n.moral.mercy > 0.3 ? 0.7 : 1);
   // 폭정은 반란을 부른다: 크고 악한 나라일수록 흔들린다
   { const ms = moralScore(n.moral); if (ms < -0.2) st -= (-ms) * (0.15 + Math.min(0.25, k * 0.012)); else if (ms > 0.2) st += ms * 0.08; }
-  st += nationItemMods(n).stab + nationSiteMods(n).peace - nationSiteMods(n).dread * 0.03;
+  st += nationSiteMods(n).peace - nationSiteMods(n).dread * 0.03;
   n.stability = clamp(n.stability + (st - n.stability) * 0.3, 0, 1);
   n.weary = Math.max(0, n.weary * 0.85 - 0.02);
   // 도시들의 충성
