@@ -255,7 +255,7 @@ export function unseal(im, by, rng) {
   const wasFallen = im.fell != null;
   ensureSanctum(im, rng); // 한 번도 은거한 적 없이 봉인되었다면 은거처가 없다
   im.state = 'withdrawn'; im.unsealed = S.year; im.unsealedBy = by ? (by.t === 'h' ? 'h:' + by.id : 'i:' + by.id) : null;
-  im.hidingSince = S.year; im.sealed = null;
+  im.hidingSince = S.year; im.sealedWas = im.sealed ?? im.sealedWas ?? null; im.sealed = null;
   const who = by ? (by.t === 'h' ? R.h(S.heroes[by.id]) : R.i(S.imms[by.id])) : null;
   const where = im.sanctum ? placeOf(im.sanctum.region) : placeOf(im.home);
   log('god', 3, by

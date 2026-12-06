@@ -37,7 +37,7 @@ function heroFeats(x) {
   const held = (S.items || []).filter(it => it.destroyed == null && it.holder.t === 'h' && it.holder.id === x.id);
   const nm = (arr, f) => arr.slice(0, 6).map(f).join(', ') + (arr.length > 6 ? ` 외 ${arr.length - 6}` : '');
   if (dSlain.length) out.push(`<b>드래곤을 베었다</b> — ${nm(dSlain, d => L('d', d.id, d.name) + ` <span class="muted">(${yr(d.died)})</span>`)}`);
-  if (sealed.length) out.push(`<b>불멸자를 봉인했다</b> — ${nm(sealed, i => L('i', i.id, i.name) + ` <span class="muted">(${yr(i.sealed)})</span>`)}`);
+  if (sealed.length) out.push(`<b>불멸자를 봉인했다</b> — ${nm(sealed, i => L('i', i.id, i.name) + ` <span class="muted">(${i.sealed != null ? yr(i.sealed) : i.sealedWas != null ? yr(i.sealedWas) + ' · 훗날 풀려남' : '훗날 풀려남'})</span>`)}`);
   if (iHurt.length) out.push(`<b>불멸자에게 상처를 입혔다</b> — ${nm(iHurt, i => L('i', i.id, i.name))}`);
   if (dHurt.length) out.push(`<b>드래곤에게 상처를 입혔다</b> — ${nm(dHurt, d => L('d', d.id, d.name))}`);
   if (beasts.length) out.push(`괴수를 쓰러뜨렸다 — ${nm(beasts, b => L('b', b.id, b.name))}`);
