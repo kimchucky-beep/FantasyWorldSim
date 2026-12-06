@@ -140,7 +140,13 @@ export function workshopsYear() {
     if (!boiler && !n.workshopRevenue) continue;
     if (n.workshopRevenue) n.workshopRevenue = { year: y, crown: 0, supply: 0 };
     const towns = n.towns.map(id => S.towns[id]).filter(t => t && t.ruined == null && t.nation === n.id && t.id !== n.capital);
-    const eligible = boiler && market ? towns.filter(t => t.pop >= MIN_POP && (t.hunger || 0) < 0.25) : [];
+    const candidates = boiler && market ? towns.filter(t => t.pop >= MIN_POP && (t.hunger || 0) < 0.25) : [];
+    // 기술을 알고 있다는 이유만으로 모든 도시를 산업 중심지로 세지 않는다.
+    // 큰 나라에서는 외부 시장 수만큼 거점이 분화한다. 도시별 수출액을 추정하지는 않는다.
+    // 이미 유지 중인 공방의 시설·인력을 반영해, 인구가 조금 출렁여도 다른 도시로 옮겨가지 않는다.
+    const slots = candidates.length <= 4 ? candidates.length : 1 + Math.ceil(Math.sqrt(market.peers.length));
+    const score = t => t.pop * (shops[t.id]?.last ? 1.10 : 1);
+    const eligible = candidates.sort((a, b) => score(b) - score(a) || a.id - b.id).slice(0, slots);
     const output = new Map(eligible.map(t => [t.id, Math.sqrt(t.pop) / 8 * (1 + Math.min(0.4, market.vol / 150))]));
     const total = [...output.values()].reduce((a, b) => a + b, 0);
     for (const t of towns) {
@@ -168,7 +174,8 @@ export function workshopsYear() {
       // 국가는 교역해도 각 도시는 추정 공방 생산량만큼만 공급에 기여한다.
       const other = total - gross, alternatives = eligible.length - 1;
       const leverage = gross / (gross + other);
-      const pressure = n.wars.length > 0 ? 'requisition' : (t.hunger || 0) >= 0.055 ? 'cost' : null;
+      const reinvest = market.peers.length >= 2 && market.vol >= 20 && s.reserve >= gross * 0.95;
+      const pressure = n.wars.length > 0 ? 'requisition' : (t.hunger || 0) >= 0.055 ? 'cost' : reinvest ? 'investment' : null;
       const basis = [pressure, alternatives, Math.round(leverage * 4), ...market.peers.slice().sort((a,b) => a-b)].join('|');
       if (s.proposal) {
         const p = s.proposal;
@@ -186,7 +193,7 @@ export function workshopsYear() {
       } else if (pressure && leverage >= 0.30 && s.reserve >= gross * 0.48 && s.basis !== basis) {
         const id = s.id + ':' + y + ':' + (++s.sequence);
         const quota = +(gross * 0.18).toFixed(3);
-        const reason = pressure === 'requisition' ? '전시 징발의 부담을 덜고자' : '공방을 유지할 양식과 비용을 마련하고자';
+        const reason = pressure === 'requisition' ? '전시 징발의 부담을 덜고자' : pressure === 'investment' ? '늘어나는 주문을 감당할 새 시설을 마련하고자' : '공방을 유지할 양식과 비용을 마련하고자';
         const root = record(s, t, n, 'proposed', J(R.t(t), '의') + ' 증기 공방 조합은 ' + reason + ' ' +
           J(R.n(n), '에') + ' 기관 부품을 ' + TERM + '년간 공급하는 대가로 공방 수입의 ' +
           pct(ASK) + '를 도시에 남겨 달라고 제안했다.', s.record ??
