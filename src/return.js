@@ -271,6 +271,7 @@ function unsealYear(rng) {
   for (const im of S.imms) {
     if (im.state !== 'sealed') continue;
     const yrs = S.year - (im.sealed ?? S.year);
+    if (im.sealTerm && yrs >= im.sealTerm) { im.sealTerm = null; unseal(im, null, rng); continue; }   // 정해진 봉인 기한이 찼다
     if (yrs < 50) continue;
     // 스스로 풀리는 일도 아주 드물게 있다
     // 세 달이 실제로 한 줄로 서는 해에는 오래된 봉인이 흔들린다(평소의 15배)
@@ -300,21 +301,20 @@ function providenceYear(rng) {
     const out = im.state === 'active' && im.errand, fallen = im.state === 'fallen';
     if (!out && !fallen) continue;
     const t = (im.trespass || 0) + (fallen ? 4 : 0);
-    if (t < 2 || !rng.chance(0.0004 * t)) continue;
+    // 지은 이의 손길은 규칙을 백 번 넘게 어긴 뒤에야 닿는다 (그조차 지우지 않고 백 년 봉인)
+    if (t < 100 || !rng.chance(0.0004 * (t - 99))) continue;
     slay(im, rng);
   }
 }
 
+// 지은 이도 불멸자를 지우지는 않는다. 규칙을 백 번 넘게 어긴 자를 백 년 동안 봉인할 뿐이다
 export function slay(im, rng) {
   const S = G.S;
   if (['slain', 'sealed'].includes(im.state)) return;
-  const dom = DOMAIN[im.domain];
-  im.state = 'slain'; im.slain = S.year; im.slainBy = 'creator'; im.errand = null;
+  im.state = 'sealed'; im.sealed = S.year; im.sealedBy = 'creator'; im.sealTerm = 100; im.errand = null;
   S.creator.acts++;
   const h = im.hero != null ? S.heroes[im.hero] : null, b = im.beast != null ? S.beasts[im.beast] : null;
-  if (h && h.alive) G.hooks.heroDies && G.hooks.heroDies(h, `${R.o()}의 손에 지워졌다`);
+  if (h && h.alive) G.hooks.heroDies && G.hooks.heroDies(h, `${R.o()}의 손에 봉인되었다`);
   if (b && b.alive) { b.alive = false; b.died = S.year; }
-  log('god', 3, `그날 하늘에는 아무 소리도 없었다. 오래도록 지켜보기만 하던 ${J(R.o(), '이')} 처음으로 손을 들었고, 규칙을 깨고 생명의 일에 손대던 ${J(R.i(im), '은')} 그 자리에서 지워졌다. 불멸자도 지은 이의 섭리 밖에 있지 않았다. 그 뒤로 ${dom.name}의 자리는 비어 있다.`, im.sanctum ? locR(im.sanctum.region) : locR(im.home));
-  // 섬기던 이들은 신을 잃는다
-  for (const f of S.faiths || []) if (f.deity === im.id) f.lost = S.year;
+  log('god', 3, `그날 하늘에는 아무 소리도 없었다. 오래도록 지켜보기만 하던 ${J(R.o(), '이')} 처음으로 손을 들었고, 규칙을 백 번이 넘도록 깨던 ${J(R.i(im), '은')} 그 자리에서 봉인되었다. 지우지는 않되, 백 년을 닫아 두리라. 그동안 ${DOMAIN[im.domain].name}의 자리는 비어 있다.`, im.sanctum ? locR(im.sanctum.region) : locR(im.home));
 }

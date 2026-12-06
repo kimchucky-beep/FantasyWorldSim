@@ -109,12 +109,12 @@ function judgeFallen(sv, rng) {
   if ((h && !h.alive) || (b && !b.alive)) { fallenDefeated(sv, rng, b && b.killer != null ? b.killer : null); return; }
   const yrs = S.year - sv.fell;
   if (yrs > 20 && rng.chance(Math.min(0.06, yrs * 0.0006))) {
-    // 되풀이해 규칙을 어긴 자는 봉인으로 끝나지 않는다
-    if ((sv.sealed != null || (sv.trespass || 0) >= 6) && rng.chance(0.35)) { G.hooks.slayImm(sv, rng); return; }
-    sv.state = 'sealed'; sv.sealed = S.year; sv.sealedBy = 'creator'; S.creator.acts++;
+    // 지은 이는 규칙을 백 번 넘게 어긴 자에게만 손을 든다. 그것도 백 년 봉인뿐이다
+    if ((sv.trespass || 0) < 100) return;
+    sv.state = 'sealed'; sv.sealed = S.year; sv.sealedBy = 'creator'; sv.sealTerm = 100; S.creator.acts++;
     if (h && h.alive) { G.hooks.heroDies(h, '세상을 지은 이의 손에 봉인되었다'); }
     if (b && b.alive) { b.alive = false; b.died = S.year; }
-    log('god', 3, `오래도록 지켜보던 ${J(R.o(), '이')} 마침내 손을 들었다. 「불멸자는 맡은 일을 마치면 물러나, 생명의 일에 손대지 않는다.」 규칙을 어긴 ${J(R.i(sv), '은')} ${yrs}년 만에 봉인되었다.`);
+    log('god', 3, `오래도록 지켜보던 ${J(R.o(), '이')} 마침내 손을 들었다. 「불멸자는 맡은 일을 마치면 물러나, 생명의 일에 손대지 않는다.」 규칙을 어긴 ${J(R.i(sv), '은')} ${yrs}년 만에 백 년 동안 봉인되었다.`);
   }
 }
 export function onDarkLordDeath(h) {
