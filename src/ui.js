@@ -16,6 +16,7 @@ import { DRAGON_KINDS, dragonPower, dragonAge, DRAGON_LIFE, DRAGON_ALIGN, dragon
 import { phaseName, moonAngle } from './sky.js';
 import { WAYS } from './withdraw.js';
 import { KINDS, sagaHTML, indexOathStories } from './sagas.js';
+import { warRecordLines } from './warrecords.js';
 import { describeArch, likeOf, likePrefix } from './races.js';
 import { bestiaryCount } from './monsters.js';
 import { KINDS as HKINDS, hordeKind, rankOf, alignText } from './hordes.js';
@@ -143,6 +144,7 @@ export function initUI(map) {
       window.dispatchEvent(new CustomEvent('nw-load-world', { detail: S }));
     } catch (e) { G.toast && G.toast('열지 못했습니다: ' + e.message); }
   };
+  document.getElementById('sagaSearch')?.addEventListener('input', renderSagas);
   document.getElementById('btnBook').onclick = () => { const l = G.S.sagas || []; if (!l.length) { G.toast && G.toast('아직 엮인 이야기가 없습니다. 큰 전쟁이나 영웅의 일생이 끝나면 책이 쓰입니다.'); return; } downloadSagas(l, `${G.S.worldName ? G.S.worldName.name : '세계'}의 이야기책.html`); G.toast && G.toast(`이야기 ${l.length}편을 내려받습니다.`); };
   document.getElementById('chronList').addEventListener('click', e => {
     const c = e.target.closest('[data-chain]'); if (c) return openChain(+c.dataset.chain);
@@ -178,9 +180,11 @@ export function renderAdventure() {
   }).join('') || '<p class="muted">아직 찾아갈 만한 것이 없습니다. 세월이 흐르면 생겨납니다.</p>';
 }
 export function renderSagas() {
-  const list = (G.S.sagas || []).slice().reverse();
+  const q = (document.getElementById('sagaSearch')?.value || '').trim().toLocaleLowerCase();
+  const list = (G.S.sagas || []).filter(s => !q || (s.title + ' ' + s.subtitle).toLocaleLowerCase().includes(q))
+    .sort((a,b) => b.year - a.year || b.id - a.id);
   const seen = ui.seenSagas || (ui.seenSagas = new Set());
-  document.getElementById('sagaList').innerHTML = list.map(s => `<div class="saga-item ${seen.has(s.id) ? '' : 'new'}" data-saga="${s.id}"><div class="t">『${esc(s.title)}』</div><div class="s">${esc(s.subtitle)}</div></div>`).join('') || '<p class="muted">아직 쓰인 이야기가 없습니다. 세월이 흐르면 큰 이야기들이 생겨납니다.</p>';
+  document.getElementById('sagaList').innerHTML = list.map(s => `<div class="saga-item ${seen.has(s.id) ? '' : 'new'}" data-saga="${s.id}"><div class="t">『${esc(s.title)}』</div><div class="s">${esc(s.subtitle)}</div></div>`).join('') || (q ? '<p class="muted">일치하는 이야기가 없습니다.</p>' : '<p class="muted">아직 쓰인 이야기가 없습니다. 세월이 흐르면 큰 이야기들이 생겨납니다.</p>');
 }
 // ── AI가 각색한 이야기 (MCP 서버가 stories/에 남긴 것) ──
 const storyDir = () => 'stories/' + encodeURIComponent(String(G.S.seed).replace(/[^\w가-힣-]/g, '_')) + '/';
@@ -291,6 +295,14 @@ export function openSaga(id) {
     const appendix = stories.map(lines => `<details><summary>맹세의 발자취 (${lines.length}걸음)</summary>` +
       lines.map(line => '<p>' + linkify(line) + '</p>').join('') + '</details>').join('');
     document.getElementById('readerBody').insertAdjacentHTML('beforeend', appendix);
+  }
+  if (s.kind === 'war') {
+    const w = G.S.warlog?.[+s.key.slice(4)];
+    if (w) {
+      const lines = warRecordLines(w);
+      document.getElementById('readerBody').insertAdjacentHTML('beforeend', '<details><summary>전투 기록 (' + lines.length +
+        '건)</summary>' + lines.map(line => '<p>' + linkify(line) + '</p>').join('') + '</details>');
+    }
   }
   document.getElementById('reader').hidden = false;
   document.querySelector('#reader .book').scrollTop = 0;

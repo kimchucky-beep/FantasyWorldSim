@@ -34,7 +34,7 @@ import { goAway } from './withdraw.js';
 import { fall } from './servants.js';
 import { heroDies } from './heroes.js';
 import { partyPower, fallInstead } from './legends.js';
-import { onItemSaga } from './sagas.js';
+import { onItemSaga, fillMissingWarBooks } from './sagas.js';
 
 G.hooks = { tactic, heroItemDuel, heroAssault, remember, ruinTown, withdrawImm: withdraw, endWar, milPower, goAway, fallAgain: fall, siteInfo, mysteryFert, makeItem, heroDies, itemSaga: onItemSaga, awaken, startMortal, chosenOne, riseLowly, heroDeed, founderArrives, forceRace, partyPower, fallInstead, afterReturnedGoal, slayImm, unseal };
 
@@ -73,6 +73,7 @@ export function loadWorld(S) {
   G.P = generatePlanet(S.seed, S.edits);
   rebuildCivIndex();
   rebuildIndex();
+  fillMissingWarBooks();
   G.flags.terrain = G.flags.politics = true;
 }
 

@@ -749,7 +749,8 @@ export function declareWar(a, b, rng, why) {
 
 export function endWar(a, b, how) {
   const S = G.S;
-  warEnded(a, b);
+  const ending = { kind: how === 'peace' ? 'peace' : how || 'unrecorded', transfers: [] };
+  if (how === 'surrender') { ending.winner = a.id; ending.loser = b.id; ending.transfers = b.towns.slice(); }
   a.wars = a.wars.filter(x => x !== b.id); b.wars = b.wars.filter(x => x !== a.id);
   delete a.warStart[b.id]; delete b.warStart[a.id];
   const sa = (a.warScore || {})[b.id] || 0, sb = (b.warScore || {})[a.id] || 0;
@@ -759,13 +760,16 @@ export function endWar(a, b, how) {
     if (homeLand(W) === homeLand(L) && L.towns.length <= 3 && W.pop > L.pop * 2.5 && G.rng.chance(0.5)) {
       for (const u of S.units) if (u.type === 'army' && ((u.nation === a.id && u.enemy === b.id) || (u.nation === b.id && u.enemy === a.id))) u.done = true;
       log('war', 2, `${J(R.n(L), '은')} 전쟁에 져 ${R.n(W)}의 속국이 되었고, 얼마 뒤 그 땅에 녹아들었다.`, locR(S.towns[L.capital].region));
-      absorb(W, L, true); return;
+      ending.kind = 'absorbed'; ending.winner = W.id; ending.loser = L.id; ending.transfers = L.towns.slice();
+      absorb(W, L, true);
+      warEnded(a, b, ending);
+      return;
     }
     const cap = S.towns[W.capital];
     const give = L.towns.map(id => S.towns[id]).filter(t => t.id !== L.capital && landOf(t) === homeLand(W))
       .sort((x, y) => Math.hypot(wrapDx(x.x - cap.x), x.y - cap.y) - Math.hypot(wrapDx(y.x - cap.x), y.y - cap.y)).slice(0, Math.min(3, Math.floor(diff / 2)));
     for (const t of give) { L.towns = L.towns.filter(x => x !== t.id); W.towns.push(t.id); t.nation = W.id; t.loyalty = 0.35; }
-    if (give.length) { log('war', 2, `${J(R.n(L), '은')} 평화의 값으로 ${give.map(t => R.t(t)).join(', ')}${josa(give[give.length - 1].name, '을')} ${R.n(W)}에 내주었다.`); computeTerritory(); }
+    if (give.length) { ending.winner = W.id; ending.loser = L.id; ending.transfers = give.map(t => t.id); log('war', 2, `${J(R.n(L), '은')} 평화의 값으로 ${give.map(t => R.t(t)).join(', ')}${josa(give[give.length - 1].name, '을')} ${R.n(W)}에 내주었다.`); computeTerritory(); }
   }
   if (how === 'peace' && a.fallen == null && b.fallen == null) {
     a.truce[b.id] = b.truce[a.id] = S.year + 15 + G.rng.int(0, 25);
@@ -774,6 +778,7 @@ export function endWar(a, b, how) {
     log('war', a.towns.length + b.towns.length >= 8 ? 2 : 1, `${J(R.n(a), '과')} ${J(R.n(b), '이')} 칼을 거두고 평화를 맺었다.`);
   }
   for (const u of S.units) if (u.type === 'army' && ((u.nation === a.id && u.enemy === b.id) || (u.nation === b.id && u.enemy === a.id))) u.done = true;
+  warEnded(a, b, ending);
 }
 
 function maybeAlly(a, b, rng) {
@@ -887,7 +892,7 @@ export function fallNation(n, msg) {
   for (let i = WL.length - 1; i >= 0 && declared == null; i--) { const w = WL[i]; if (w.end == null && w.open != null && (w.a === n.id || w.b === n.id)) declared = w.open; }
   const fallCause = [lastFight, declared].filter(x => x != null);
   n.fallen = S.year;
-  for (const oid of n.wars) warEnded(n, S.nations[oid]);
+  for (const oid of n.wars) warEnded(n, S.nations[oid], { kind: 'fallen', loser: n.id });
   for (const o of S.nations) { o.wars = o.wars.filter(x => x !== n.id); o.allies = o.allies.filter(x => x !== n.id); }
   n.wars = []; n.allies = [];
   const r = S.heroes[n.ruler]; if (r && r.alive) { r.role = 'adventurer'; r.exiled = true; }
@@ -949,12 +954,20 @@ function battle(u, rng) {
   const b = S.nations[t.nation];
   const A = u.size * milPower(a) * (hero && hero.alive ? 1 + hero.stats.str * 0.04 + hero.stats.wis * 0.03 : 1) * rng.range(0.7, 1.3);
   const D = t.pop * 0.3 * milPower(b) * nationItemMods(b).def * archOf(S.species[t.sp]).def * techMult(b, 'def') * (t.walls ? 1.5 : 1) * (1 + 0.12 * spellPow(b, 'ward')) * rng.range(0.7, 1.3);
-  const bname = `${t.name} 전투`;
+  const bname = t.name + ' 전투';
+  const before = { town: t.id, attacker: a.id, defender: b.id, commander: hero?.alive ? hero.id : null,
+    army: u.size, capital: t.id === b.capital, fortified: !!t.walls, fallen: [] };
+  const report = (outcome, importance, line) => {
+    const refs = outcome === 'defended' ? ' 목표는 ' + R.t(t) + '였다.' : ' 수비국은 ' + R.n(b) + '이었다.';
+    const leader = before.commander == null ? '' : ' 공격군을 이끈 이는 ' + R.h(hero) + '.';
+    const k = S.chron.length;
+    return warBattle(a, b, { ...before, outcome }, k, importance, bname + ': ' + line + refs + leader, t);
+  };
+  let entry;
   addSpRel(a.sp, t.sp, -2);
   const tsp = S.species[t.sp];
   if (A > D) {
     tsp.losses = (tsp.losses || 0) + 1;
-    warBattle(a, b, b.capital === t.id);
     (a.warScore = a.warScore || {})[b.id] = (a.warScore[b.id] || 0) + (b.capital === t.id ? 2 : 1);
     const loss = 0.3 * D / A;
     const survivors = Math.round(u.size * (1 - loss));
@@ -964,8 +977,10 @@ function battle(u, rng) {
       t.pop *= 0.3; shiftMoral(a.moral, 'mercy', -0.05);
       if (hero) shiftMoral(hero.moral, 'mercy', -0.08);
       remember(b, 'n:' + a.id, -15);
-      if (t.pop < 60 || rng.chance(0.3)) { ruinTown(t, `${J(R.n(a), '이')} ${J(R.t(t), '을')} 불태웠다. 살아남은 이는 거의 없었다.`); log('war', 3, `${bname}: ${J(R.n(a), '이')} 이겼고, ${J(R.t(t), '은')} 잿더미가 되었다.`, { x: t.x, y: t.y }); }
-      else log('war', t.pop > 3000 ? 2 : 1, `${bname}: ${J(R.n(a), '이')} ${J(R.t(t), '을')} 짓밟고 약탈했다.`, { x: t.x, y: t.y });
+      if (t.pop < 60 || rng.chance(0.3)) {
+        entry = report('razed', 3, J(R.n(a), '이') + ' 이겼고 ' + J(R.t(t), '은') + ' 잿더미가 되었다.');
+        ruinTown(t, J(R.n(a), '이') + ' ' + J(R.t(t), '을') + ' 불태웠다. 살아남은 이는 거의 없었다.');
+      } else entry = report('looted', t.pop > 3000 ? 2 : 1, J(R.n(a), '이') + ' ' + J(R.t(t), '을') + ' 짓밟고 약탈했다.');
       if (home && home.ruined == null) home.pop += survivors;
     } else {
       t.pop *= 0.75; t.pop += survivors * 0.5; if (home && home.ruined == null) home.pop += survivors * 0.5;
@@ -974,25 +989,30 @@ function battle(u, rng) {
       if (wasCap) { onCapitalTaken(a, b); if (rng.chance(0.4)) loseTech(b, `수도 ${R.t(t)}${josa(t.name, '이')} 함락되며 도서관과 공방이 불타,`, rng); }
       b.towns = b.towns.filter(x => x !== t.id); a.towns.push(t.id); t.nation = a.id; t.loyalty = 0.3;
       if (a.moral.mercy > 0.3) shiftMoral(a.moral, 'mercy', 0.01);
-      log('war', wasCap ? 3 : t.pop > 4000 ? 2 : 1, `${bname}: ${J(R.n(a), '이')} ${J(R.t(t), '을')} 손에 넣었다.${hero ? ` 군대를 이끈 이는 ${R.h(hero)}.` : ''}`, { x: t.x, y: t.y });
+      entry = report('captured', wasCap ? 3 : t.pop > 4000 ? 2 : 1, J(R.n(a), '이') + ' ' + J(R.t(t), '을') + ' 손에 넣었다.');
       if (hero) G.hooks.heroDeed(hero, 'conquer', t);
       if (!b.towns.length) fallNation(b, `${J(R.n(b), '은')} 마지막 도시 ${J(R.t(t), '을')} 잃고 사라졌다.`);
       else if (b.towns.length <= 2 && a.pop > b.pop * 3 && rng.chance(0.35 + a.moral.mercy * 0.15)) {
         log('war', 2, `더는 버틸 수 없게 된 ${J(R.n(b), '이')} ${R.n(a)}에 항복했다. 남은 도시들은 ${R.n(a)}의 것이 되었다.`, { x: t.x, y: t.y });
-        endWar(a, b, null); absorb(a, b, true);
+        endWar(a, b, 'surrender'); absorb(a, b, true);
       }
       else if (wasCap) { b.capital = b.towns.slice().sort((x, y) => S.towns[y].pop - S.towns[x].pop)[0]; b.stability -= 0.2; }
     }
     if (b.fallen == null && !b.towns.length) fallNation(b);
-    if (rng.chance(0.15)) killDefender(b, rng, bname);
+    if (rng.chance(0.15)) {
+      const fallen = killDefender(b, rng, bname);
+      if (fallen != null) entry.battle.fallen.push(fallen);
+    }
   } else {
     b.weary += 0.1; a.weary += 0.25;
-    warBattle(a, b, false);
     (b.warScore = b.warScore || {})[a.id] = (b.warScore[a.id] || 0) + 1;
     t.pop *= 0.92;
     if (home && home.ruined == null) home.pop += u.size * 0.4;
-    log('war', 1, `${bname}: ${J(R.n(b), '이')} ${R.n(a)}의 군대를 물리쳤다.`, { x: t.x, y: t.y });
-    if (hero && hero.alive && rng.chance(0.25)) heroDies(hero, `${bname}에서 쓰러졌다`);
+    entry = report('defended', 1, J(R.n(b), '이') + ' ' + R.n(a) + '의 군대를 물리쳤다.');
+    if (hero && hero.alive && rng.chance(0.25)) {
+      heroDies(hero, bname + '에서 쓰러졌다');
+      if (!hero.alive) entry.battle.fallen.push(hero.id);
+    }
   }
   computeTerritory();
 }
@@ -1001,7 +1021,11 @@ function killDefender(b, rng, bname) {
   const S = G.S;
   const hs = S.heroes.filter(h => h.alive && h.nation === b.id && (h.role === 'general' || h.role === 'ruler') && grown(h));
   const v = hs.length ? rng.pick(hs) : null;
-  if (v && (v.darkLord == null || rng.chance(0.15))) heroDies(v, `${bname}에서 목숨을 잃었다`);
+  if (v && (v.darkLord == null || rng.chance(0.15))) {
+    heroDies(v, bname + '에서 목숨을 잃었다');
+    if (!v.alive) return v.id;
+  }
+  return null;
 }
 
 export function ruinTown(t, msg) {

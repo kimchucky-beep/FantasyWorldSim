@@ -5,6 +5,7 @@ import { GOV } from './data.js';
 import { josa } from './lang.js';
 import { portrait, sayAny, immSay, remembered } from './quotes.js';
 import { RNG, hashStr } from './rng.js';
+import { warBattleEntries, warRecordLines } from './warrecords.js';
 
 export const KINDS = { workshop: '공방과 조정의 협약', treasure: '보물의 내력', war: '전쟁사', hero: '영웅 서사시', empire: '흥망사', race: '떠난 이들의 노래', tragedy: '비가(悲歌)', dragon: '용의 전설' };
 const S_ = () => G.S;
@@ -76,7 +77,7 @@ const CODA = {
   empire: w => `${w}의 바람은 지금도 무너진 성벽 사이를 지나며 그 나라의 이름을 부른다.`,
 };
 
-function publish(kind, title, subtitle, paras, refs, key) {
+function publish(kind, title, subtitle, paras, refs, key, opts = {}) {
   const S = S_();
   S.sagas = S.sagas || [];
   key = key || refs[0] + ':' + kind;
@@ -87,8 +88,9 @@ function publish(kind, title, subtitle, paras, refs, key) {
   const w = S.worldName ? S.worldName.name : '이 세계';
   if (EPIGRAPH[kind]) paras = [EPIGRAPH[kind](w), ...paras];
   if (CODA[kind]) paras = [...paras, CODA[kind](w)];
-  const sg = { id: S.sagas.length, key, kind, title, subtitle, year: S.year, paras, refs, epigraph: !!EPIGRAPH[kind] };
+  const sg = { id: S.sagas.length, key, kind, title, subtitle, year: opts.year ?? S.year, paras, refs, epigraph: !!EPIGRAPH[kind] };
   S.sagas.push(sg);
+  if (opts.historical) return;
   log('name', 2, `이야기 한 편이 쓰였다: 『${title}』`);
   if (G.ui && G.ui.onSaga) G.ui.onSaga(sg);
   // 공방 기록은 여러 해에 걸칠 수 있다. 원문은 자동으로 쓰되 AI 각색은 읽는 이가 직접 신청할 때만.
@@ -173,50 +175,90 @@ export function warBegan(a, b, why) {
   const S = S_(); S.warlog = S.warlog || [];
   S.warlog.push({ id: S.warlog.length, a: a.id, b: b.id, start: S.year, end: null, battles: 0, why: why || '', capFell: false, peakA: a.towns.length, peakB: b.towns.length, rulerA: a.ruler, rulerB: b.ruler });
 }
-export function warBattle(a, b, capital) {
-  const w = openWar(a.id, b.id); if (!w) return;
-  w.battles++; if (capital) w.capFell = true;
+export function warBattle(a, b, battle, k, importance, message, town) {
+  const w = openWar(a.id, b.id);
+  const e = log('war', importance, message, town, w?.open ?? null);
+  e.battle = { ...battle, war: w?.id ?? null };
+  if (w) {
+    w.battles++;
+    if (battle.capital && (battle.outcome === 'captured' || battle.outcome === 'razed')) w.capFell = true;
+    (w.entries ?? (w.entries = [])).push(k);
+  }
+  return e;
 }
 function openWar(x, y) { const L = S_().warlog || []; for (let i = L.length - 1; i >= 0; i--) { const w = L[i]; if (w.end == null && ((w.a === x && w.b === y) || (w.a === y && w.b === x))) return w; } return null; }
-export function warEnded(a, b) {
-  styleFor('w:' + a.id + ':' + b.id + ':' + S_().year);
-  const S = S_(); const w = openWar(a.id, b.id); if (!w) return;
+
+export function warEnded(a, b, result = { kind: 'unrecorded' }) {
+  const S = S_(), w = openWar(a.id, b.id); if (!w) return;
   w.end = S.year;
-  const A = S.nations[w.a], B = S.nations[w.b];
-  const fell = A.fallen != null || B.fallen != null;
-  const fellBig = fell && Math.min(w.peakA, w.peakB) >= 6 && w.battles >= 8;
+  w.close = S.chron.length - 1;
+  w.result = result;
+  const fellBig = (S.nations[w.a].fallen != null || S.nations[w.b].fallen != null) && Math.min(w.peakA, w.peakB) >= 6 && w.battles >= 8;
   const epic = Math.min(w.peakA, w.peakB) >= 8 && w.battles >= 14;
   if (!(fellBig || epic || w.battles >= 25)) return;
-  if (!fellBig && S.lastWarSaga != null && S.year - S.lastWarSaga < 40) return;
+  // 작은 전쟁의 출판 간격은 유지하되 가장 큰 전쟁을 숨기지 않는다.
+  if (!fellBig && w.battles < 25 && S.lastWarSaga != null && S.year - S.lastWarSaga < 40) return;
   S.lastWarSaga = S.year;
-  const yrs = w.end - w.start + 1;
-  const name = `${A.name}-${B.name} 전쟁`;
-  const rA = S.heroes[w.rulerA], rB = S.heroes[w.rulerB];
-  const paras = [];
-  paras.push(`${yearText(w.start)}. ${J(R.n(A), '은')} ${w.peakA}개의 도시를, ${J(R.n(B), '은')} ${w.peakB}개의 도시를 거느리고 있었다. 이것은 두 나라가 ${yrs}년 동안 피를 흘린 ${name}, 그리고 그 전쟁을 살아 낸 사람들의 이야기다.`);
-  if (rA) paras.push(`${R.n(A)}의 ${GOV[A.gov].ruler}는 ${R.h(rA)}였다. ${portrait(rA)} ${w.why ? `그는 ${w.why} ` : ''}칼을 뽑기로 했다. 전쟁을 알리던 날, 그는 신하들 앞에서 이렇게 말했다. ${sayAny(rA, 'war', 'decl')}`);
-  if (rB) paras.push(`그 소식을 들은 ${R.n(B)}의 ${GOV[B.gov].ruler} ${J(R.h(rB), '은')} ${rB.traits.join(', ')} 사람이었다. 그는 한동안 말이 없다가, 이렇게 답했다. ${sayAny(rB, 'reply', 'reply')}`);
-  const ents = entriesFor(['n:' + A.id, 'n:' + B.id], w.start, w.end, 1, ['war', 'hero', 'myth', 'magic']).filter(e => !(e.y === w.start && /전쟁을 선포|성전/.test(e.text)));
-  paras.push(...weave(withVoices(ents, null, 9)));
-  if (B.fallen != null && B.fallen >= w.start) paras.push(`전쟁은 ${R.n(B)}의 멸망으로 끝났다. ${w.battles}번의 싸움이 있었고, 그 땅은 ${R.n(A)}의 것이 되었다.`);
-  else if (A.fallen != null && A.fallen >= w.start) paras.push(`칼을 먼저 뽑은 ${J(R.n(A), '이')} 도리어 무너졌다. ${w.battles}번의 싸움 끝에 남은 것은 ${R.n(B)}뿐이었다.`);
-  else paras.push(`${w.battles}번의 싸움 끝에 두 나라는 칼을 거두었다. ${A.towns.length > w.peakA ? `${J(R.n(A), '은')} 더 많은 땅을 얻었고` : `${J(R.n(A), '은')} 얻은 것이 많지 않았고`}, ${B.towns.length < w.peakB ? `${J(R.n(B), '은')} ${w.peakB - B.towns.length}개의 도시를 잃었다.` : `${J(R.n(B), '은')} 끝내 버텨 냈다.`}`);
-  // 이 전쟁의 사람들
-  const figs = new Map();
-  for (const h of [rA, rB]) if (h) figs.set(h.id, h);
-  for (const e of ents) for (const h of heroesIn(e)) if (figs.size < 8) figs.set(h.id, h);
-  if (figs.size) {
-    const lines = [...figs.values()].map(h => {
-      let fate;
-      if (h.died != null && h.died >= w.start && h.died <= w.end) fate = `전쟁 중에 ${plain(h.cause || '죽었다')}`;
-      else if (h.died != null && h.died > w.end) fate = `전쟁에서 살아남았고, ${h.died - w.end}년 뒤 ${plain(h.cause || '숨을 거두었다')}`;
-      else if (h.away) fate = `전쟁에서 살아남았고, 훗날 ${{ depart: '세상 끝으로 떠났다', under: '땅속으로 내려갔다', hermit: '모든 것을 버리고 숨어 살았다' }[h.away]}`;
-      else fate = '전쟁에서 살아남아, 이 이야기가 쓰인 지금도 살아 있다';
-      return `${R.h(h)} — ${fate}.`;
-    });
-    paras.push('이 전쟁의 사람들. ' + lines.join(' '));
+  writeWarBook(w, false);
+}
+
+function writeWarBook(w, historical) {
+  const S = S_(), A = S.nations[w.a], B = S.nations[w.b];
+  if (!A || !B || w.end == null) return;
+  const key = 'war:' + w.id;
+  styleFor(key);
+  const name = A.name + '–' + B.name + ' 전쟁';
+  const paras = [yearText(w.start) + '. ' + J(R.n(A), '은') + ' 도시 ' + w.peakA +
+    '곳을, ' + J(R.n(B), '은') + ' 도시 ' + w.peakB + '곳을 거느리고 있었다.'];
+  const began = S.chron[w.open];
+  if (began?.cat === 'war' && began.refs?.includes('n:' + w.a) && began.refs.includes('n:' + w.b)) paras.push(began.text);
+  else paras.push(w.why ? '전쟁 기록에 적힌 발단은 「' + w.why + '」였다.' : '정확한 발단의 기록은 남지 않았다.');
+  const rulers = [w.rulerA, w.rulerB].map(id => S.heroes[id]);
+  if (rulers.some(Boolean)) paras.push('개전 당시 왕좌: ' + rulers.map((h, i) => (i ? R.n(B) : R.n(A)) + ' — ' + (h ? R.h(h) : '기록 없음')).join(' · ') + '.');
+  const entries = warBattleEntries(w, S);
+  const important = entries.filter(e => e.battle?.outcome === 'captured' || e.battle?.outcome === 'razed');
+  const picks = new Set([entries[0], entries.at(-1), ...important.slice(0, 6), ...entries.filter(e => e.battle?.fallen?.length).slice(0, 3)]);
+  if (entries.length <= 10) for (const e of entries) picks.add(e);
+  else if (picks.size <= 3) for (const i of [0.2, 0.4, 0.6, 0.8]) picks.add(entries[Math.floor(entries.length * i)]);
+  paras.push(...weave(entries.filter(e => picks.has(e))));
+  const generals = new Map();
+  for (const { battle } of entries) if (battle?.commander != null) {
+    const v = generals.get(battle.commander) || { led: 0, captured: 0, repelled: 0 };
+    v.led++; v.captured += +(battle.outcome === 'captured'); v.repelled += +(battle.outcome === 'defended');
+    generals.set(battle.commander, v);
   }
-  publish('war', name, `${KINDS.war} · ${yearText(w.start)} – ${yearText(w.end)} · ${w.battles}번의 싸움`, paras, ['n:' + A.id, 'n:' + B.id], 'war:' + w.id);
+  const credited = [...generals.entries()].sort((a,b) => b[1].led - a[1].led || a[0]-b[0]).slice(0, 8)
+    .filter(([id]) => S.heroes[id]).map(([id,v]) => R.h(S.heroes[id]) + ' — 공격 지휘 ' + v.led + '회, 도시 확보 ' +
+      v.captured + '회, 격퇴당함 ' + v.repelled + '회');
+  if (credited.length) paras.push('이름이 남은 지휘관들. ' + credited.join(' · ') + '.');
+  const r = w.result;
+  if (r?.kind === 'peace') paras.push(J(R.n(A), '과') + ' ' + J(R.n(B), '이') + ' 평화를 맺었다.');
+  else if (r?.kind === 'surrender' || r?.kind === 'absorbed') {
+    const winner = S.nations[r.winner], loser = S.nations[r.loser];
+    if (winner && loser) paras.push(J(R.n(loser), '은') + ' ' + J(R.n(winner), '에') +
+      (r.kind === 'surrender' ? ' 항복했다.' : ' 흡수되었다.'));
+  } else if (r?.kind === 'fallen' && S.nations[r.loser]) paras.push(J(R.n(S.nations[r.loser]), '이') + ' 무너지면서 전쟁이 끝났다.');
+  else {
+    const aKey = 'n:' + w.a, bKey = 'n:' + w.b;
+    const peace = (G.idx?.[aKey] || []).map(k => S.chron[k]).filter(e => e.y === w.end && e.refs.includes(bKey) &&
+      /평화를 맺었다|평화의 값으로|항복했다|속국이 되었고/.test(e.text));
+    paras.push(...(peace.length ? peace.map(e => e.text) : ['종전 연도는 남았으나, 양측이 무엇을 얻거나 내주었는지는 확인되지 않는다.']));
+  }
+  if (r?.transfers?.length && S.nations[r.winner]) {
+    const towns = r.transfers.map(id => S.towns[id]).filter(Boolean).map(R.t);
+    if (towns.length) paras.push('종전 조건에 따라 ' + towns.join(', ') + '의 소속이 ' + R.n(S.nations[r.winner]) + '으로 넘어갔다.');
+  }
+  paras.push('전쟁 장부에는 싸움 ' + w.battles + '건이 남아 있다. 아래 부록에는 그중 이 전쟁에 연결할 수 있는 전투 ' +
+    entries.length + '건을 실었다. 지휘관이 남아 있지 않은 싸움에 이름을 보태지 않았다.');
+  publish('war', name, KINDS.war + ' · ' + yearText(w.start) + ' – ' + yearText(w.end) + ' · ' + w.battles + '번의 싸움',
+    paras, ['n:' + A.id, 'n:' + B.id], key, { historical, year: w.end });
+}
+
+// 옛 세계를 읽기만 해도 누락된 큰 전쟁의 원문을 복원한다. 옛 연대기·난수·각색을 건드리지 않는다.
+export function fillMissingWarBooks() {
+  const S = S_(), known = new Set((S.sagas || []).map(s => s.key));
+  const missing = (S.warlog || []).filter(w => w.end != null && w.battles >= 25 && !known.has('war:' + w.id));
+  for (const w of missing.sort((a,b) => b.battles - a.battles || a.id - b.id)) writeWarBook(w, true);
 }
 
 // ── 선한 드래곤의 전설: 종족들에게 도움을 주고, 곡절을 겪은 드래곤만 ──
@@ -297,7 +339,12 @@ export function sagaHTML(list) {
   const S = S_();
   const stories = indexOathStories(S.chron);
   const appendix = s => stories(s).map(lines => `<details${lines.length > 20 ? '' : ' open'}><summary>맹세의 발자취 (${lines.length}걸음)</summary>` + lines.map(line => '<p>' + esc(plain(line)) + '</p>').join('') + '</details>').join('');   // 길면 접어 둔다
-  const body = list.map(s => `<article><h2>${esc(s.title)}</h2><p class="sub">${esc(s.subtitle)}</p>${s.paras.map((p, i) => `<p${i === 0 && s.epigraph ? ' class="epigraph"' : ''}>${esc(plain(p))}</p>`).join('')}${appendix(s)}</article>`).join('<hr>');
+  const battles = s => {
+    const w = s.kind === 'war' && S.warlog?.[+s.key.slice(4)]; if (!w) return '';
+    const lines = warRecordLines(w, S);
+    return '<details><summary>전투 기록 (' + lines.length + '건)</summary>' + lines.map(line => '<p>' + esc(plain(line)) + '</p>').join('') + '</details>';
+  };
+  const body = list.map(s => `<article><h2>${esc(s.title)}</h2><p class="sub">${esc(s.subtitle)}</p>${s.paras.map((p, i) => `<p${i === 0 && s.epigraph ? ' class="epigraph"' : ''}>${esc(plain(p))}</p>`).join('')}${appendix(s)}${battles(s)}</article>`).join('<hr>');
   const world = S.worldName ? S.worldName.name : '이름 없는 행성';
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(world)}의 이야기책</title>
 <style>body{margin:0;background:#f4efe3;color:#2b2418;font-family:'Noto Serif KR',serif;line-height:1.9}main{max-width:720px;margin:0 auto;padding:40px 20px}h1{text-align:center;font-size:28px}h2{font-size:23px;margin:40px 0 4px}.sub{color:#8a7a60;margin-top:0}p{font-size:17px;text-indent:1em}p.epigraph{font-style:italic;text-align:center;text-indent:0;color:#7a6a50}hr{border:0;border-top:1px solid #d6c8a8;margin:48px 0}summary{cursor:pointer;font-weight:bold;margin:24px 0 8px}@media(prefers-color-scheme:dark){body{background:#1b1914;color:#e9e1cf}.sub{color:#a89a80}hr{border-color:#4a4232}}</style></head>
