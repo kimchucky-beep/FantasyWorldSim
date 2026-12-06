@@ -15,7 +15,7 @@ import { DOMAIN, EFFECTS } from './data.js';
 import { BI } from './planet.js';
 import { wrapDx, milPower, remember } from './civ.js';
 import { heroLearn } from './heroes.js';
-import { makeItem, moveItem, heldBy, itemBattle } from './treasure.js';
+import { makeItem, moveItem, heldBy, itemBattle, covetWeight } from './treasure.js';
 import { relicFromDragon } from './relics.js';
 import { onDragonEnd } from './sagas.js';
 import { castBless } from './mystic.js';
@@ -141,11 +141,137 @@ export function dragonsYear(rng) {
   for (const s of S.dragonSlots) if (s.cur == null && S.year >= s.due) { const d = arrive(s, rng); if (d) s.cur = d.id; else s.due = S.year + 50; }
   for (const d of aliveDragons()) {
     if (dragonAge(d) >= d.lifespan) { log('god', 3, `${dragonAge(d).toLocaleString('ko-KR')}년을 산 ${J(R.d(d), '은')} 마지막으로 하늘을 한 바퀴 돌고, 다시는 날아오르지 않았다.`, locR(d.lair)); dragonGone(d, '오랜 삶을 마쳤다', null, rng); continue; }
+    dragonTreasureYear(d, rng);
     if (isEvil(d)) evilYear(d, rng); else kindYear(d, rng);
-    grudgeYear(d, rng);
+    if (d.treasureRaidYear !== S.year) grudgeYear(d, rng);
     if (rng.chance(0.015)) disguise(d, rng);
     immortalClash(d, rng);
     nationHunt(d, rng);
+  }
+}
+
+// 보물 하나의 소문을 뒤쫓는다. 도시/개인 표적은 보물의 실제 소재에서만 나온다.
+function treasureTarget(it) {
+  const S = G.S, h = it?.holder;
+  if (!h || it.destroyed != null) return null;
+  if (h.t === 'h') {
+    const hero = S.heroes[h.id];
+    return hero?.alive ? { kind: 'hero', hero, at: { x: hero.x, y: hero.y }, label: R.h(hero) } : null;
+  }
+  if (h.t === 'n') {
+    const n = S.nations[h.id], town = n && S.towns[n.capital];
+    return n && n.fallen == null && town && town.ruined == null && town.nation === n.id
+      ? { kind: 'vault', n, town, at: town, label: R.n(n) + '의 보물고' } : null;
+  }
+  if (h.t !== 'folk' || !G.P.regions[h.region]?.land) return null;
+  const t = S.towns[G.townAtRegion?.[h.region]];
+  const town = t?.ruined == null ? t : null;
+  const n = S.nations[town?.nation ?? S.owner?.[h.region]];
+  return town ? { kind: 'town', n, town, at: town, label: R.t(town) + '의 백성' }
+    : { kind: 'folk', n, at: locR(h.region), label: placeOf(h.region) + '에 사는 이' };
+}
+
+const sameHolder = (a, b) => a?.t === b.t && a?.id === b.id && a?.region === b.region;
+const protectsHolder = (d, t) => {
+  const nid = t.hero?.nation ?? t.n?.id;
+  return (nid != null && d.guardOf === nid) || (t.hero && d.friends?.includes(t.hero.id));
+};
+const townGuard = (n, t) => {
+  const guardian = G.S.dragons?.[n?.guardian];
+  return 5 + 3.5 * Math.log2(1 + t.pop / 200) * (t.walls ? 1.3 : 1) + (guardian?.alive ? Math.max(0, dragonPower(guardian)) * 0.55 : 0)
+    + 7 * Math.log2(Math.max(0.75, n ? milPower(n) : 1));
+};
+const heroGuard = h => 2 + (h.stats.str ?? 0) * 1.2 + (h.stats.mag ?? 0) * 0.8
+  + 2.8 * (h.spells || []).filter(id => ['war', 'ward'].includes(G.S.spells[id]?.effect)).length
+  + (G.hooks.heroItemDuel?.(h) ?? 0) + (G.hooks.partyPower?.(h, 'duel') ?? 0) * 0.5;
+const treasureGuard = t => t.hero ? heroGuard(t.hero) : t.town ? townGuard(t.n, t.town) : 4;
+
+export function dragonTreasureYear(d, rng) {
+  if (!d.alive) return false;
+  const S = G.S, pending = d.treasureHunt;
+  if (pending) {
+    if (S.year < pending.due) return false;
+    delete d.treasureHunt;
+    d.treasureRaidYear = S.year;
+    const it = S.items?.[pending.item], target = treasureTarget(it);
+    const D = R.d(d);
+    if (!isEvil(d) || !target || !sameHolder(it.holder, pending.holder) || protectsHolder(d, target) ||
+        target.town?.id !== pending.town || dist(d, target.at) > 165 * K()) {
+      if (it) log('god', 2, `${J(D, '은')} ${J(R.q(it), '을')} 뒤쫓았으나 보물이 떠났거나 더는 습격할 수 없어 돌아섰다.`, locR(d.lair), pending.cause);
+      return false;
+    }
+    resolveTreasureRaid(d, it, target, pending.cause, rng);
+    return true;
+  }
+  if (!isEvil(d) || dragonPower(d) <= 4 || S.year - Math.max(d.treasureRaidYear ?? -Infinity, d.lastRaid?.y ?? -Infinity) < 30 ||
+      !rng.chance(0.05 + Math.max(0, -d.moral - 0.3) * 0.06)) return false;
+  const options = [];
+  for (const it of S.items || []) {
+    if (it.destroyed != null || (it.power ?? 3) < 2) continue;
+    const target = treasureTarget(it);
+    if (!target || protectsHolder(d, target)) continue;
+    const range = dist(target.at, d) / K();
+    if (!(range <= 150)) continue;
+    const events = G.idx?.['q:' + it.id] || [];
+    const tip = events.at(-1);
+    const e = S.chron[tip];
+    const rumor = e && S.year - e.y <= 55 && e.x != null && e.yy != null && dist(target.at, { x: e.x, y: e.yy }) <= 38 * K();
+    if (!rumor && range > 55) continue;
+    const allure = covetWeight(it);
+    if (allure < 3) continue;
+    const risk = treasureGuard(target) / dragonPower(d);
+    const w = (allure - 2) * (1 - range / 185) / (1 + risk * risk);
+    if (w >= 0.16) options.push({ it, target, range, tip: rumor ? tip : null, w });
+  }
+  if (!options.length) return false;
+  const { it, target, range, tip } = rng.wpick(options, c => c.w);
+  const cause = S.chron.length;
+  log('god', 2, `${J(R.d(d), '이')} ${target.label}에게 있는 ${J(R.q(it), '을')} ${tip != null ? '소문으로 듣고' : '둥지 가까이에서 알아차리고'} 탐을 냈다.`.replace('의 보물고에게 있는', '의 보물고에 있는'), target.at, tip);
+  d.treasureHunt = { item: it.id, holder: { ...it.holder }, town: target.town?.id, due: S.year + (range > 75 ? 2 : 1), cause };
+  return false;
+}
+
+function resolveTreasureRaid(d, it, target, cause, rng) {
+  const S = G.S, D = R.d(d), Q = R.q(it), h = target.hero, t = target.town;
+  const n = target.n ?? (h && S.nations[h.nation]);
+  const at = target.at, def = treasureGuard(target), power = Math.max(1, dragonPower(d));
+  const p = clamp(0.52 + (power - def) / Math.max(28, power + def), 0.12, 0.87);
+  const won = rng.chance(p);
+  const assault = S.chron.length;
+  d.raids = (d.raids || 0) + 1;
+  if (n && n.fallen == null) {
+    d.lastRaid = { n: n.id, y: S.year };
+    remember(n, 'd:' + d.id, t ? (won ? -42 : -28) : (won ? -20 : -12));
+  }
+  const action = target.kind === 'vault' ? `${R.t(t)}에 있는 ${target.label}를 덮쳤다`
+    : target.kind === 'town' ? `${J(R.t(t), '을')} 덮쳤다. 보물은 그곳 주민의 손에 있었다`
+    : `${J(target.label, '을')} 덮쳤다`;
+  log(h ? 'hero' : 'war', 3, `${J(D, '이')} ${J(Q, '을')} 빼앗으려 ${action}.`, at, cause);
+  let damage = '';
+  if (t) {
+    const loss = Math.max(0, Math.min(Math.floor(t.pop) - 8, Math.floor(t.pop * rng.range(won ? 0.035 : 0.005, won ? 0.14 : 0.045))));
+    if (loss) {
+      t.pop -= loss;
+      if (n && n.fallen == null) n.pop = Math.max(0, n.pop - loss);
+      damage = ` 그 싸움으로 ${loss.toLocaleString('ko-KR')}명이 목숨을 잃었다.`;
+    }
+  }
+  if (won) {
+    log('magic', 3, `${J(D, '이')} ${J(Q, '을')} 빼앗아 둥지로 돌아갔다.${damage}`, at, assault);
+    moveItem(it, { t: 'd', id: d.id }, null);
+    if (h) {
+      h.scars = (h.scars || 0) + 1;
+      log('hero', 2, `${J(R.h(h), '은')} 목숨은 건졌으나 그날의 상처가 남았다.`, at, assault);
+    }
+  } else {
+    if (h) h.fame += 2;
+    const outcome = target.kind === 'vault' || target.kind === 'town' ? `${R.t(t)}의 수비가 ${J(D, '을')} 물리쳤다.`
+      : `${J(target.label, '은')} ${D}에게서 벗어났다.`;
+    log(h ? 'hero' : 'war', 3, `${outcome} ${J(Q, '은')} 빼앗기지 않았다.${damage}`, at, assault);
+    if ((h || t) && def >= power * 0.65 && rng.chance(0.18)) {
+      wound(d, h ? { t: 'h', id: h.id } : { t: 'n', id: n.id }, h ? `${R.h(h)}의 반격이 드래곤에게 상처를 남겼다` : `${R.t(t)}의 수비대가 드래곤에게 상처를 남겼다`, assault);
+      if (h) honor(h, 4);
+    }
   }
 }
 
@@ -160,7 +286,7 @@ function evilYear(d, rng) {
     }
   }
   // 금은보화를 찾아 도시를 덮친다
-  if (rng.chance(0.02 + Math.max(0, -d.moral - 0.3) * 0.025)) {
+  if (!d.treasureHunt && d.treasureRaidYear !== S.year && rng.chance(0.02 + Math.max(0, -d.moral - 0.3) * 0.025)) {
     const ts = townsNear(d, 150).filter(t => t.pop >= 150);
     if (ts.length) raidTown(d, rng.wpick(ts, t => t.pop * (t.id === S.nations[t.nation].capital ? 2 : 1)), rng, 'greed');
   }
@@ -206,19 +332,19 @@ function raidTown(d, t, rng, why) {
   const lead = { greed: `금은보화를 찾아`, territory: `영역을 지키려`, grudge: `옛 원한을 갚으려` }[why];
   // 보물고의 보물을 빼앗기도 한다
   let took = '';
-  if (why !== 'territory') { const its = heldBy('n', n.id); if (its.length && rng.chance(0.35)) { const it = rng.pick(its); moveItem(it, { t: 'd', id: d.id }, null); took = ` 왕의 보물고에서 ${J(R.q(it), '도')} 사라졌다.`; } }
+  if (why === 'grudge' && t.id === n.capital) { const its = heldBy('n', n.id); if (its.length && rng.chance(0.35)) { const it = rng.pick(its); moveItem(it, { t: 'd', id: d.id }, null); took = ` 왕의 보물고에서 ${J(R.q(it), '도')} 사라졌다.`; } }
   if (t.pop < 60 && t.id !== n.capital && rng.chance(0.5)) { t.ruinWhy = `${R.d(d)}의 불길에 무너졌다`; G.hooks.ruinTown(t, `${lead} 날아온 ${J(R.d(d), '이')} ${J(R.t(t), '을')} 잿더미로 만들었다.${took}`); }
   else log('war', 2, `${lead} 날아온 ${J(R.d(d), '이')} ${R.t(t)}의 하늘을 덮었다. 사람들의 ${Math.round(loss * 100)}분의 1이 목숨을 잃었다.${took}`.replace(/(\d+)분의 1/, (m, p) => `${Math.max(2, Math.round(100 / p))}분의 1`), { x: t.x, y: t.y });
   // 성벽과 군대가 드물게 회복할 수 없는 상처를 낸다
   if (rng.chance(clamp(D / (P * 2500), 0, 0.035))) wound(d, { t: 'n', id: n.id }, `${R.t(t)}의 쇠뇌가 날개를 꿰뚫었다`);
 }
 
-export function wound(d, by, what) {
+export function wound(d, by, what, cause) {
   const S = G.S;
   d.wounds.push({ y: S.year, by, what });
   if (!d.grudges.some(g => g.t === by.t && g.id === by.id)) d.grudges.push({ t: by.t, id: by.id, y: S.year, why: '회복할 수 없는 상처' });
   if (by.t === 'h') { const h = S.heroes[by.id]; if (h && !d.grudges.some(g => g.t === 'n' && g.id === h.nation)) d.grudges.push({ t: 'n', id: h.nation, y: S.year, why: `${h.name}의 나라` }); }
-  log('god', 3, `${what}. ${J(R.d(d), '은')} 처음으로 피를 흘렸고, 그 상처는 끝내 아물지 않았다. 드래곤은 그 일을 결코 잊지 않았다.`, locR(d.lair));
+  log('god', 3, `${what}. ${J(R.d(d), '은')} 처음으로 피를 흘렸고, 그 상처는 끝내 아물지 않았다. 드래곤은 그 일을 결코 잊지 않았다.`, locR(d.lair), cause);
 }
 
 // 드래곤은 때때로 지성체의 모습으로 마을을 찾는다. 아무도 알아보지 못한다
