@@ -121,7 +121,7 @@ export async function directGenerate(body) {
   const c = load(), p = body.provider || c.provider;
   if (!p || p === 'off') return { error: 'off', message: '이야기꾼이 꺼져 있습니다' };
   if (PROVIDERS[p]?.kind === 'cli') return { error: 'fail', message: PROVIDERS[p].why };
-  if (!body.test && calls().length >= (c.perHour || 20)) return { error: 'budget', message: `한 시간 한도(${c.perHour}번)에 이르렀습니다` };
+  if (!body.test && !body.manual && calls().length >= (c.perHour || 20)) return { error: 'budget', message: `한 시간 한도(${c.perHour}번)에 이르렀습니다` };
   const model = (c.models[p] || '').trim() || PROVIDERS[p]?.model || (p === 'ollama' ? ((await ollamaTags(c.ollamaUrl)) || [])[0] : '');
   const system = body.system || '', prompt = body.prompt || '', mt = body.maxTokens || 3000;
   try {

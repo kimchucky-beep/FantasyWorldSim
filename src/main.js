@@ -3,7 +3,7 @@ import { G, dateText, VERSION, yearText } from './state.js';
 import { newWorld, loadWorld, step } from './sim.js';
 import { checkWorld } from './worldcheck.js';
 import { MapView, LAYERS, drawSky, speciesHue } from './render.js';
-import { initUI, renderChron, renderCodex, inspect, skyText, linkify, ui, sagaArrived, renderSagas, openGuide, showTab, renderAdventure, openSaga } from './ui.js';
+import { initUI, renderChron, renderCodex, inspect, skyText, linkify, ui, sagaArrived, renderSagas, openGuide, showTab, renderAdventure, openSaga, loadAIStories } from './ui.js';
 import { toggleMusic, setMood, moodFor, musicOn, moodName, setVolume } from './music.js';
 import { startStoryteller, storySaga, storyEpoch, storyReset } from './storyteller.js';
 import { openStorySettings, storyButtonText } from './storyui.js';
@@ -310,7 +310,7 @@ $('btnGuide').onclick = () => openGuide();
 G.hooks.storySaga = storySaga; G.hooks.storyEpoch = storyEpoch; G.hooks.rumorsNear = rumorsNear; G.hooks.itemSay = itemSay; G.hooks.openGuide = openGuide;
 G.hooks.storyStatus = () => { $('btnStory').textContent = storyButtonText(); };
 G.hooks.storyFailed = (job, why) => toast(`✒ ${job.label}을 마치지 못했습니다 — ${String(why).slice(0, 140)}`);
-G.hooks.storyWritten = job => { ui.dirtyChron = true; if (job.key.startsWith('saga:') && ui.readingSaga === +job.key.slice(5) && !document.getElementById('reader').hidden) { (ui.sagaRaw || (ui.sagaRaw = {}))[ui.readingSaga] = false; openSaga(ui.readingSaga); } if (job.key.startsWith('saga:')) toast(`✒ 이야기꾼이 ${job.label}을 마쳤습니다 — 「이야기책」에서 읽을 수 있습니다.`); if (ui.current && document.getElementById('tab-inspect').classList.contains('on')) inspect(ui.current, false); };
+G.hooks.storyWritten = job => { ui.dirtyChron = true; if (job.key.startsWith('saga:')) loadAIStories(); if (job.key.startsWith('saga:') && ui.readingSaga === +job.key.slice(5) && !document.getElementById('reader').hidden) { (ui.sagaRaw || (ui.sagaRaw = {}))[ui.readingSaga] = false; openSaga(ui.readingSaga); } if (job.key.startsWith('saga:')) toast(`✒ 이야기꾼이 ${job.label}을 마쳤습니다 — 「이야기책」에서 읽을 수 있습니다.`); if (ui.current && document.getElementById('tab-inspect').classList.contains('on')) inspect(ui.current, false); };
 $('btnStory').onclick = openStorySettings;
 startStoryteller();
 // 배경음악: 누르면 켜고 끈다(브라우저는 누르기 전에는 소리를 낼 수 없다). 소리 크기는 기억한다

@@ -112,7 +112,7 @@ def generate(body):
     c = load()
     p = body.get('provider') or c['provider']
     if p == 'off' or p not in PROVIDERS: return {'error': 'off'}
-    if not body.get('test') and used_last_hour() >= int(c.get('perHour') or 30): return {'error': 'budget', 'message': f"한 시간 한도({c.get('perHour')}번)에 이르렀습니다"}
+    if not body.get('test') and not body.get('manual') and used_last_hour() >= int(c.get('perHour') or 30): return {'error': 'budget', 'message': f"한 시간 한도({c.get('perHour')}번)에 이르렀습니다"}
     system, prompt = body.get('system', ''), body.get('prompt', '')
     max_tokens = int(body.get('maxTokens') or 4000)
     model = (c['models'].get(p) or body.get('model') or '').strip()

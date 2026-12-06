@@ -36,8 +36,8 @@ export async function saveConfig(cfg) {
 export async function testConnection() {
   return st.direct ? directTest() : server('test', {});
 }
-async function ask(system, prompt, maxTokens = 3000) {
-  return st.direct ? directGenerate({ system, prompt, maxTokens }) : server('generate', { system, prompt, maxTokens });
+async function ask(system, prompt, maxTokens = 3000, manual = false) {
+  return st.direct ? directGenerate({ system, prompt, maxTokens, manual }) : server('generate', { system, prompt, maxTokens, manual });
 }
 
 // ── 이야기꾼의 목소리 (모든 부탁에 공통) ──
@@ -51,14 +51,14 @@ const SYSTEM = () => `너는 판타지 세계 「${world()}」의 이야기꾼�
 function enqueue(job) {
   if (st.queue.some(j => j.key === job.key) || box().done?.[job.key]) return;
   if (st.queue.length >= 25) { const i = st.queue.findIndex(j => j.low); if (i >= 0) st.queue.splice(i, 1); else return; }
-  job.world = G.S; st.queue.push(job); pump();
+  job.world = G.S; if (job.manual) st.queue.unshift(job); else st.queue.push(job); pump();   // 사용자가 직접 부탁한 일은 한 시간 한도에 걸리지 않고 맨 앞에 선다
 }
 async function pump() {
   if (st.busy || !st.queue.length) return;
   st.busy = true; G.hooks.storyStatus && G.hooks.storyStatus();
   const job = st.queue.shift(); st.running = job.key;
   try {
-    const r = await ask(SYSTEM(), job.prompt, job.max || 3000);
+    const r = await ask(SYSTEM(), job.prompt, job.max || 3000, !!job.manual);
     st.running = null;   // 쓴 글이 나타날 때(읽던 책을 다시 그릴 때) 「각색 중」으로 남지 않게
     // 기다리는 사이 다른 세계로 바뀌었으면(새 세계·불러오기) 옛 세계의 글은 버린다. 새 세계의 llm에 섞이지 않게.
     if (job.world !== G.S) { /* 버림 */ }

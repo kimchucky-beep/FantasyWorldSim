@@ -191,9 +191,13 @@ export async function loadAIStories() {
     const r = await fetch(storyDir() + 'index.json', { cache: 'no-store' });
     aiIndex = r.ok ? await r.json() : [];
   } catch { aiIndex = []; }
-  el.innerHTML = aiIndex.length ? `<div class="ai-head">AI가 각색한 이야기</div>` + aiIndex.slice().reverse().map(s => `<div class="saga-item ai" data-ai="${s.id}"><div class="t">『${esc(s.title)}』</div><div class="s">${esc(s.subtitle || '')} · ${esc({ myth: '신화', epic: '서사시', tragedy: '비극', chronicle: '연대기', song: '노래', legend: '전설' }[s.kind] || s.kind)}</div></div>`).join('') + `<div class="ai-head">시뮬레이터가 엮은 이야기</div>` : '';
+  // 게임 안의 이야기꾼이 각색한 책도 같은 목록에 올린다(번호는 llm:책번호)
+  const mine = Object.entries(G.S.llm?.sagas || {}).filter(([id]) => G.S.sagas?.[+id]).map(([id, md]) => { const sg = G.S.sagas[+id]; const t = /^#\s*(.+)/m.exec(md); return { id: 'llm:' + id, title: (t ? t[1].trim() : sg.title), subtitle: sg.subtitle, kind: 'retold' }; });
+  aiIndex = [...aiIndex, ...mine];
+  el.innerHTML = aiIndex.length ? `<div class="ai-head">AI가 각색한 이야기</div>` + aiIndex.slice().reverse().map(s => `<div class="saga-item ai" data-ai="${s.id}"><div class="t">『${esc(s.title)}』</div><div class="s">${esc(s.subtitle || '')} · ${esc({ myth: '신화', epic: '서사시', tragedy: '비극', chronicle: '연대기', song: '노래', legend: '전설', retold: '이야기꾼의 각색' }[s.kind] || s.kind)}</div></div>`).join('') + `<div class="ai-head">시뮬레이터가 엮은 이야기</div>` : '';
 }
 async function openAI(id) {
+  if (String(id).startsWith('llm:')) { const sid = +String(id).slice(4); (ui.sagaRaw || (ui.sagaRaw = {}))[sid] = false; openSaga(sid); return; }
   const s = aiIndex.find(x => String(x.id) === String(id)); if (!s) return;
   let md = '';
   try { md = await (await fetch(storyDir() + s.file, { cache: 'no-store' })).text(); } catch { md = '(이야기를 읽지 못했습니다)'; }
