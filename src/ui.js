@@ -141,7 +141,7 @@ export function initUI(map) {
       window.dispatchEvent(new CustomEvent('nw-load-world', { detail: S }));
     } catch (e) { G.toast && G.toast('열지 못했습니다: ' + e.message); }
   };
-  document.getElementById('btnBook').onclick = () => { const l = G.S.sagas || []; if (l.length) downloadSagas(l, `${G.S.worldName ? G.S.worldName.name : '세계'}의 이야기책.html`); };
+  document.getElementById('btnBook').onclick = () => { const l = G.S.sagas || []; if (!l.length) { G.toast && G.toast('아직 엮인 이야기가 없습니다. 큰 전쟁이나 영웅의 일생이 끝나면 책이 쓰입니다.'); return; } downloadSagas(l, `${G.S.worldName ? G.S.worldName.name : '세계'}의 이야기책.html`); G.toast && G.toast(`이야기 ${l.length}편을 내려받습니다.`); };
   document.getElementById('chronList').addEventListener('click', e => {
     const c = e.target.closest('[data-chain]'); if (c) return openChain(+c.dataset.chain);
     const g = e.target.closest('[data-goto]'); if (!g) return;
@@ -256,6 +256,10 @@ function worldMeta() {
 let noServer = false;
 setInterval(() => { const m = worldMeta(); if (m && !noServer) fetch('api/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) }).then(r => { if (r.status === 404 || r.status === 405 || r.status === 501) noServer = true; }).catch(() => { noServer = true; }); }, 15000);
 async function sendToAI() {
+  const btn = document.getElementById('btnAI'); if (btn.disabled) return;
+  btn.disabled = true; const label = btn.textContent; btn.textContent = '보내는 중…';
+  G.toast && G.toast('세계를 보내는 중입니다. 세계가 크면 잠시 걸립니다.');
+  await new Promise(r => setTimeout(r, 30));   // 안내가 먼저 그려지게 한다(큰 세계는 직렬화에 한참 걸린다)
   try {
     const S = G.S; S.rngState = G.rng.s;
     fetch('api/meta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(worldMeta()) }).catch(() => {});
@@ -263,6 +267,7 @@ async function sendToAI() {
     if (!r.ok) throw new Error(r.status);
     G.toast && G.toast('세계를 AI 쪽으로 보냈습니다. 연결된 AI에게 「판월드 세계를 불러와 이야기를 각색해 줘」라고 말해 보세요.');
   } catch (e) { G.toast && G.toast('보내지 못했습니다. tools/serve.py 서버로 열었는지 확인하세요. (' + e.message + ')'); }
+  finally { btn.disabled = false; btn.textContent = label; }
 }
 export function openSaga(id) {
   const s = G.S.sagas[id]; if (!s) return;
