@@ -582,6 +582,7 @@ const sameLand = (a, b) => landsOf(a).has(homeLand(b)) || landsOf(b).has(homeLan
 
 function diplomacy(rng) {
   const S = G.S;
+  autonomyYear();
   for (const [ia, ib] of contactsOf()) {
     const a = S.nations[ia], b = S.nations[ib];
     if (a.fallen != null || b.fallen != null) continue;
@@ -615,6 +616,7 @@ function diplomacy(rng) {
   // 배신
   for (const a of alive()) for (const bid of a.allies.slice()) {
     const b = S.nations[bid];
+    if (pactBetween(a, b)) continue;
     const stab = isEvil(a) && b.wars.length > 0 && b.weary > 0.3 && a.towns.length >= b.towns.length * 0.6;
     if ((a.moral.honesty < -0.35 && relOf(a, b) < 10 && rng.chance(0.03)) || (stab && rng.chance(0.05))) {
       remember(b, 'n:' + a.id, -50);
@@ -653,7 +655,7 @@ function aggression(n) {
 
 function maybeWar(a, b, rng) {
   const S = G.S;
-  if (a.ctrl && b.ctrl) return;
+  if (pactBetween(a, b) || (a.ctrl && b.ctrl)) return;
   if (a.truce[b.id] && S.year < a.truce[b.id]) return;
   const r = relOf(a, b);
   const [att, def] = a.pop * (1 + aggression(a) * 5) > b.pop * (1 + aggression(b) * 5) ? [a, b] : [b, a];
@@ -708,6 +710,8 @@ const markWar = () => { const L = G.S.warlog; if (L && L.length) L[L.length - 1]
 export function declareWar(a, b, rng, why) {
   const S = G.S;
   if (atWar(a, b)) return;
+  const broken = pactBetween(a, b);
+  if (broken) closePact(broken, broken === a ? b : a, '맹약을 어기고 상대에게 전쟁을 선포했다');
   a.wars.push(b.id); b.wars.push(a.id); a.warStart[b.id] = b.warStart[a.id] = S.year;
   warBegan(a, b, why);
   a.allies = a.allies.filter(x => x !== b.id); b.allies = b.allies.filter(x => x !== a.id);
@@ -718,10 +722,20 @@ export function declareWar(a, b, rng, why) {
   log('war', a.towns.length + b.towns.length >= 6 || holy ? 2 : 1, `${J(R.n(a), '이')} ${why ? why + ' ' : ''}${R.n(b)}에 ${holy ? '성전(聖戰)' : '전쟁'}을 선포했다.`, locR(S.towns[b.capital].region), grievance ?? null);
   markWar();
   remember(b, 'n:' + a.id, -30);
+  const join = (al, text, cause) => { al.wars.push(a.id); a.wars.push(al.id); al.warStart[a.id] = a.warStart[al.id] = S.year; warBegan(al, a, '침공에 맞서'); log('war', 2, text, locR(S.towns[b.capital].region), cause); markWar(); remember(b, 'n:' + al.id, 35); remember(al, 'n:' + a.id, -15); };
+  const attackRecord = S.chron.length - 1;
+  for (const { other: al, pact } of autonomyPartners(b)) {
+    if (al === a || atWar(al, a)) continue;
+    const causes = [pact.entry, attackRecord];
+    if (pactBetween(al, a) || al.truce[a.id] > S.year) {
+      log('war', 2, J(R.n(al), '은') + ' ' + R.n(a) + '와의 선약 때문에 ' + R.n(b) + '의 방어전에 합류하지 않았다.', locR(S.towns[b.capital].region), causes);
+      continue;
+    }
+    join(al, J(R.n(al), '은') + ' 자치·공동방위 협약에 따라 ' + R.n(b) + '의 방어에 합류해 ' + R.n(a) + '에 맞섰다.', causes);
+  }
   if (why === '반역자를 벌하겠다며') return;
-  const join = (al, text) => { al.wars.push(a.id); a.wars.push(al.id); al.warStart[a.id] = a.warStart[al.id] = S.year; warBegan(al, a, '침공에 맞서'); log('war', 2, text, locR(S.towns[b.capital].region)); markWar(); remember(b, 'n:' + al.id, 35); remember(al, 'n:' + a.id, -15); };
   for (const al of b.allies.map(i => S.nations[i])) {
-    if (al.fallen != null || atWar(al, a)) continue;
+    if (al.fallen != null || atWar(al, a) || pactBetween(al, b)) continue;
     // 악한 동맹은 맹약보다 제 이익을 먼저 센다
     const p = 0.35 + al.moral.honor * 0.4 + moralScore(al.moral) * 0.15 - (isEvil(al) ? 0.12 : 0);
     if (rng.chance(clamp(p, 0.03, 0.9))) { join(al, `${J(R.n(al), '은')} 동맹 ${J(R.n(b), '과')}의 맹약을 지켜 ${R.n(a)}에 맞섰다.`); shiftMoral(al.moral, 'honor', 0.04); }
@@ -731,7 +745,7 @@ export function declareWar(a, b, rng, why) {
   const threat = isEvil(a) || a.towns.length > Math.max(8, b.towns.length * 3);
   if (!threat) return;
   let joined = 0;
-  const near = Object.keys(b.contact).map(Number).map(i => S.nations[i]).filter(c => c && c.fallen == null && c !== a && c !== b && !atWar(c, a) && !c.allies.includes(a.id) && !b.allies.includes(c.id));
+  const near = Object.keys(b.contact).map(Number).map(i => S.nations[i]).filter(c => c && c.fallen == null && c !== a && c !== b && !atWar(c, a) && !c.allies.includes(a.id) && !b.allies.includes(c.id) && !pactBetween(c, a));
   for (const c of near) {
     if (joined >= 2) break;
     if (isGood(c)) {
@@ -791,15 +805,82 @@ function maybeAlly(a, b, rng) {
   log('civ', 2, `${J(R.n(a), '과')} ${J(R.n(b), '이')} 서로 돕기로 맹약을 맺었다.`);
 }
 
-function maybeUnite(a, b, rng) {
+// 자치·공동방위 협약: 나라와 땅은 그대로 두고, 공격받을 때만 서로 돕는다.
+const PACT_YEARS = 30, PACT_LIMIT = 4;
+const activePact = (n, p = n.autonomyPact) => p && p.ended == null && p.until > G.S.year && n.fallen == null && G.S.nations[p.patron]?.fallen == null && G.S.nations[p.patron]?.towns.length > 0;
+const pactBetween = (a, b) => activePact(a) && a.autonomyPact.patron === b.id ? a : activePact(b) && b.autonomyPact.patron === a.id ? b : null;
+
+export function autonomyPartners(n) {
+  const mine = activePact(n) ? [{ other: G.S.nations[n.autonomyPact.patron], pact: n.autonomyPact }] : [];
+  return mine.concat(G.S.nations.filter(m => m.autonomyPact?.patron === n.id && activePact(m)).map(m => ({ other: m, pact: m.autonomyPact })));
+}
+
+function pactRecord(small, big, stage, message, cause, reason) {
+  const entry = G.S.chron.length;
+  const e = log('civ', 2, message, G.S.towns[small.capital] ? locR(G.S.towns[small.capital].region) : null, cause);
+  e.autonomy = { stage, small: small.id, patron: big.id, ...(reason ? { reason } : {}) };
+  return entry;
+}
+
+function closePact(small, big, reason) {
+  const p = small.autonomyPact;
+  p.ended = G.S.year; p.reopen = G.S.year + 12;
+  pactRecord(small, big, 'ended', J(R.n(small), '과') + ' ' + J(R.n(big), '이') + ' 맺은 자치·공동방위 협약이 끝났다. ' + reason + '.', p.entry, reason);
+}
+
+export function autonomyYear(nations = alive()) {
+  for (const small of nations) {
+    const p = small.autonomyPact;
+    if (!p || p.ended != null) continue;
+    const big = G.S.nations[p.patron];
+    if (!big || big.fallen != null || !big.towns.length) {
+      if (big) closePact(small, big, '공동방위 상대가 무너졌다');
+      else { p.ended = G.S.year; p.reopen = G.S.year + 12; }
+    } else if (atWar(small, big)) closePact(small, big, '두 나라가 서로 무기를 들었다');
+    else if (G.S.year >= p.until) {
+      if (relOf(small, big) < 30 || !sameLand(small, big) || big.wars.length >= 4 || big.stability < 0.35) {
+        closePact(small, big, '양국이 약속을 갱신하지 않았다');
+      } else {
+        p.until = G.S.year + PACT_YEARS;
+        p.entry = pactRecord(small, big, 'renewed', J(R.n(small), '과') + ' ' + J(R.n(big), '이') + ' 자치와 공동방위 약속을 서른 해 더 이어 가기로 했다.', p.entry);
+      }
+    }
+  }
+}
+
+function tryAutonomy(big, small, rng) {
   const S = G.S;
-  if (atWar(a, b) || relOf(a, b) < 40) return;
+  if (S.autonomyPactsEnabled === false || big.towns.length < 12 || !small.towns.length || small.towns.length > 5 ||
+      big.pop <= small.pop * 3 || (S.year + big.id + small.id) % 4 !== 0 || big.wars.length >= 4 ||
+      small.autonomyPact?.reopen > S.year) return false;
+  const parent = small.parent != null && small.parent !== big.id ? S.nations[small.parent] : null;
+  const recovering = parent && parent.fallen == null && S.year - small.founded < 180;
+  const threatened = small.wars.some(i => (S.nations[i]?.towns.length || 0) > small.towns.length) ||
+    (recovering && relOf(small, parent) < 10);
+  if (relOf(big, small) < (threatened ? 28 : 40) || activePact(big) || autonomyPartners(small).length || autonomyPartners(big).length >= PACT_LIMIT) return false;
+  const why = threatened ? '외적을 막으면서도 나라의 이름을 지키고자' : recovering ? '되찾은 자치를 넘기지 않고자' : '왕좌와 세금을 스스로 맡으면서 국경을 지키고자';
+  const ruler = S.heroes[big.ruler];
+  const accept = 0.22 + (threatened ? 0.19 : 0) + (recovering ? 0.12 : 0) +
+    (big.stability < 0.65 ? 0.13 : 0) + (big.moral.mercy || 0) * 0.12 + (big.moral.honor || 0) * 0.1 -
+    Math.max(0, (ruler?.stats.amb ?? 5) - 5) * 0.04;
+  if (!rng.chance(clamp(accept, 0.15, 0.89))) return false;
+  const prior = recovering ? lastAbout(['n:' + parent.id, 'n:' + small.id], Math.min(180, S.year - small.founded + 2), e => /독립을 선언|되찾았다/.test(e.text)) : null;
+  const entry = pactRecord(small, big, 'signed', J(R.n(small), '은') + ' ' + why + ' ' + R.n(big) + '에 합병 대신 공동방위를 청했다. 양국은 작은 나라의 왕좌와 땅, 세금을 그대로 두고 외적의 침공에 서로 돕기로 했다.', prior, why);
+  small.autonomyPact = { patron: big.id, since: S.year, until: S.year + PACT_YEARS, entry };
+  return true;
+}
+
+export function maybeUnite(a, b, rng) {
+  const S = G.S;
+  if (atWar(a, b) || pactBetween(a, b)) return;
   const pacts = S.workshopTreaties;
   if (pacts && ((pacts[a.id]?.from === b.id && S.year <= pacts[a.id].end) ||
     (pacts[b.id]?.from === a.id && S.year <= pacts[b.id].end))) return;
   const [big, small] = a.pop >= b.pop ? [a, b] : [b, a];
   // 작은 나라가 큰 이웃에 스스로 복속한다
   if (!sameLand(a, b)) return;
+  // 합병의 확률에 묶이지 않고, 양국이 별도 외교 선택으로 협약을 검토한다.
+  if (tryAutonomy(big, small, rng) || relOf(a, b) < 40) return;
   // 힘에 눌린 복속: 붐비는 땅에서 작은 나라는 훨씬 큰 이웃에게 무릎을 꿇는다
   if (!atWar(a, b) && landPair(a, b)) {
     const [bg, sm] = a.towns.length >= b.towns.length ? [a, b] : [b, a];
@@ -891,6 +972,10 @@ export function fallNation(n, msg) {
   let declared = null; const WL = S.warlog || [];
   for (let i = WL.length - 1; i >= 0 && declared == null; i--) { const w = WL[i]; if (w.end == null && w.open != null && (w.a === n.id || w.b === n.id)) declared = w.open; }
   const fallCause = [lastFight, declared].filter(x => x != null);
+  for (const { other, pact } of autonomyPartners(n)) {
+    const small = n.autonomyPact === pact ? n : other, big = small === n ? other : n;
+    closePact(small, big, J(R.n(n), '이') + ' 무너졌다');
+  }
   n.fallen = S.year;
   for (const oid of n.wars) warEnded(n, S.nations[oid], { kind: 'fallen', loser: n.id });
   for (const o of S.nations) { o.wars = o.wars.filter(x => x !== n.id); o.allies = o.allies.filter(x => x !== n.id); }
