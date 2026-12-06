@@ -9,7 +9,7 @@ import { DOMAIN, GOV, TECH, TECHS, EFFECTS, ROLES, CURSE, techTier, eraName, NEE
 import { BIOMES } from './planet.js';
 import { SUFFIX, josa } from './lang.js';
 import { DIET, speciesHere } from './life.js';
-import { moralLabel, moralDetail, FACETS, moralScore, techContext, foodOf } from './civ.js';
+import { autonomyPartners, moralLabel, moralDetail, FACETS, moralScore, techContext, foodOf } from './civ.js';
 import { BOND } from './gods.js';
 import { heroAge } from './heroes.js';
 import { GOAL_NAMES, goalText } from './goals.js';
@@ -618,6 +618,7 @@ export function inspect(ref, center) {
       <span class="k">신앙</span><span>${n.faith != null ? L('r', n.faith, S.faiths[n.faith].name) + ` (${S.faiths[n.faith].deity != null ? L('i', S.faiths[n.faith].deity, S.imms[S.faiths[n.faith].deity].name) : esc(S.creator.name) + ' · 창조주'})` : '없음'}</span>
       <span class="k">전쟁 중</span><span>${n.wars.map(x => L('n', x, natName(S.nations[x]))).join(', ') || '없음'}</span>
       <span class="k">동맹</span><span>${n.allies.map(x => L('n', x, natName(S.nations[x]))).join(', ') || '없음'}</span>
+      ${autonomyPartners(n).map(({ other, pact }) => '<span class="k">자치·공동방위</span><span>' + L('n', other.id, natName(other)) + ' · ' + yr(pact.until) + ' 만료 예정 · 별도 통치</span>').join('')}
       <span class="k">교역 상대</span><span>${partners.slice(0, 6).map(p => `${L('n', p.nation.id, natName(p.nation))} <span class="muted">(${p.vol >= 8 ? '활발' : p.vol >= 4 ? '꾸준' : '드묾'})</span>`).join(', ') || '없음'}</span>
       <span class="k">기술 단계</span><span>${eraName(techTier(n))}</span>
       ${n.techCollapse ? `<span class="k">기술의 단절</span><span>${yr(n.techCollapse.year)} · ${eraName(n.techCollapse.from)}에서 ${eraName(n.techCollapse.to)}로 후퇴. ${n.techCollapse.recovered != null ? '전쟁 이전 단계 회복: ' + yr(n.techCollapse.recovered) : n.fallen != null ? '회복하기 전에 나라가 사라졌다.' : S.year < n.techCollapse.until ? '장인과 전승 기반을 다시 세우는 중.' : '남은 기술에서 연구를 다시 시작했다.'}</span>` : ''}
