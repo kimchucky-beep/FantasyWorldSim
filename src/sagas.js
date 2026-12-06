@@ -7,7 +7,7 @@ import { portrait, sayAny, immSay, remembered } from './quotes.js';
 import { RNG, hashStr } from './rng.js';
 import { warBattleEntries, warRecordLines } from './warrecords.js';
 
-export const KINDS = { workshop: '공방과 조정의 협약', treasure: '보물의 내력', war: '전쟁사', hero: '영웅 서사시', empire: '흥망사', race: '떠난 이들의 노래', tragedy: '비가(悲歌)', tyrant: '폭군의 연대기', dragon: '용의 전설' };
+export const KINDS = { catastrophe: '대재앙의 연대기', workshop: '공방과 조정의 협약', treasure: '보물의 내력', war: '전쟁사', hero: '영웅 서사시', empire: '흥망사', race: '떠난 이들의 노래', tragedy: '비가(悲歌)', tyrant: '폭군의 연대기', dragon: '용의 전설' };
 const S_ = () => G.S;
 
 // pin: 줄이더라도 반드시 남길 기록 번호들(그 책을 쓰게 만든 성취와 결말). 처음과 끝 기록도 늘 남긴다
@@ -96,9 +96,17 @@ function publish(kind, title, subtitle, paras, refs, key, opts = {}) {
   log('name', 2, `이야기 한 편이 쓰였다: 『${title}』`);
   if (G.ui && G.ui.onSaga) G.ui.onSaga(sg);
   // 공방 기록은 여러 해에 걸칠 수 있다. 원문은 자동으로 쓰되 AI 각색은 읽는 이가 직접 신청할 때만.
-  if (kind !== 'workshop') G.hooks.storySaga && G.hooks.storySaga(sg);
+  if (kind !== 'workshop' && kind !== 'catastrophe') G.hooks.storySaga && G.hooks.storySaga(sg);
 }
 
+export function catastropheSaga(title, crisis) {
+  const S = S_(), key = 'catastrophe:' + crisis.root;
+  styleFor(key);
+  const events = [...new Set(crisis.entries)].sort((a,b)=>a-b).map(k=>S.chron[k]).filter(Boolean);
+  const refs = [...new Set(events.flatMap(e=>e.refs))];
+  publish('catastrophe', title, KINDS.catastrophe + ' · ' + yearText(crisis.year) + ' – ' + yearText(S.year),
+    weave(events), refs, key);
+}
 export function workshopSaga(t, n, key, entries) {
   const S = S_(), id = 'workshop:' + key;
   styleFor(id);

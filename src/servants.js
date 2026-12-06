@@ -208,6 +208,7 @@ function judgeFallen(sv, rng) {
   const S = G.S;
   const h = sv.hero != null ? S.heroes[sv.hero] : null, b = sv.beast != null ? S.beasts[sv.beast] : null;
   if ((h && !h.alive) || (b && !b.alive)) { fallenDefeated(sv, rng, b && b.killer != null ? b.killer : null); return; }
+  if (S.creator.averted) return;
   const yrs = S.year - sv.fell;
   if (yrs > 20 && rng.chance(Math.min(0.06, yrs * 0.0006))) {
     // 지은 이는 규칙을 백 번 넘게 어긴 자에게만 손을 든다. 그것도 백 년 봉인뿐이다

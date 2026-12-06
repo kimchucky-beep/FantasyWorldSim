@@ -24,6 +24,7 @@ import { tradeYear } from './trade.js';
 import { workshopsYear } from './workshops.js';
 import { desiresYear } from './desires.js';
 import { epochsYear } from './epochs.js';
+import { catastropheYear } from './catastrophe.js';
 import { mysteryFert, siteInfo } from './mysteries.js';
 import { agesYear, startAges } from './ages.js';
 import { ensureCoreRaces } from './races.js';
@@ -139,6 +140,7 @@ function yearly(rng) {
   ecologyTick(1);
   speciationTick(1);
   hybridTick(1);
+  catastropheYear();
   civYear(rng);
   withdrawYear(rng);
   treasureYear(rng);

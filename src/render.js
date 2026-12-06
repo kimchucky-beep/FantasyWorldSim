@@ -409,6 +409,7 @@ export class MapView {
     // 지명
     if (this.labels) {
       for (const f of P.features) {
+        if (f.inactive) continue;
         const nm = featName(f.id); if (!nm) continue;
         const show = { continent: 0, ocean: 0, sea: 2.2, island: 3.2, mountains: 2.6, desert: 2.6, jungle: 2.8, forest: 3.4, river: 3.6, lake: 3.8 }[f.type];
         if (big < show) continue;
