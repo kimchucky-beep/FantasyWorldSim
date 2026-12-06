@@ -18,6 +18,7 @@ import { makeMonster, miscastMonster } from './monsters.js';
 import { legendsYear, legendAim, partyPower, fallInstead, legendSpared, onLegendGone, partyOf } from './legends.js';
 import { goalsYear, goalAim, chainOath, targetLive, onDeposed, onRestored, healingRemedy, treatPatient, onSlain, onGoalDeath } from './goals.js';
 import { alignmentDay } from './sky.js';
+import { tyrantsYear, darkAmbition } from './tyrants.js';
 import { confrontOf, confrontCause, confrontEnd, confrontFall, tactic } from './challenges.js';
 import { meetDragon, dragonFor, aliveDragons, isEvil as dragonEvil, bondAim, bindLegend } from './dragons.js';
 
@@ -168,10 +169,12 @@ export function heroesYear(rng) {
     if (!rng.chance(Math.min(0.035, 0.002 + Math.sqrt(n.pop) / 9000))) continue;
     const role = rng.wpick(['general', 'mage', 'sage', 'seer', 'priest', 'adventurer', 'hunter'], r => ({ general: n.wars.length ? 4 : 1.5, mage: n.spells.length ? 3 : 0.3, sage: n.tech.includes('writing') ? 2 : 0.5, seer: 0.6, priest: n.faith != null ? 1.5 : 0, adventurer: 2, hunter: S.beasts.some(b => b.alive && !b.dormant) ? 2 : 0.3 })[r]);
     const h = makeHero(n, { role });
+    if ((role === 'general' || role === 'adventurer') && rng.chance(0.08)) darkAmbition(h, rng);
     for (const sid of n.spells) if (rng.chance(h.stats.mag / 12)) heroLearn(h, sid);
     log('hero', 1, `${R.n(n)}에서 ${ROLES[role]} ${J(R.h(h), '이')} 이름을 알리기 시작했다.`, { x: h.x, y: h.y });
   }
   goalsYear(rng);
+  tyrantsYear(rng, usurp);
   for (const h of S.heroes) if (h.alive && !h.unit && !h.ctrl && h.goal?.decision?.phase !== 'decision' && h.role !== 'ruler' && h.companionOf == null && heroAge(h) >= h.adult && rng.chance(h.legend ? 0.45 : h.goal?.state === 'open' ? 0.3 : 0.15)) {
     if (h.legend && bondQuest(h, rng)) continue;
     if (h.goal?.state === 'open' && rng.chance(0.75) && goalQuest(h, rng)) continue;

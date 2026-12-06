@@ -12,6 +12,7 @@ import { pickArch, archOf, archFeud, landAffinity, customsOf, archForm, likeOf, 
 import { nationItemMods, onCapitalTaken, onNationGone, covet, covetWeight } from './treasure.js';
 import { epochMod } from './epochs.js';
 import { conquestDrive } from './desires.js';
+import { tyrantAggr, tyrantOf } from './tyrants.js';
 import { regionFood, harvest, climateZone, gameFill, fishFill } from './food.js';
 import { nationSiteMods } from './mysteries.js';
 
@@ -610,7 +611,7 @@ function aggression(n) {
   g += nationItemMods(n).aggr;
   if (n.darkLord != null && r && r.darkLord != null && r.alive) g += 0.3;
   if (r && r.traits.includes('광기 어린')) g += 0.05;
-  g += conquestDrive(n);
+  g += conquestDrive(n) + tyrantAggr(n);
   return g;
 }
 
@@ -919,7 +920,7 @@ function battle(u, rng) {
     const loss = 0.3 * D / A;
     const survivors = Math.round(u.size * (1 - loss));
     a.conquests++; b.weary += 0.3; a.weary += 0.1;
-    const cruel = a.moral.mercy < -0.35 || (hero && hero.moral.mercy < -0.5);
+    const cruel = a.moral.mercy < -0.35 || (hero && hero.moral.mercy < -0.5) || !!tyrantOf(a);
     if ((cruel && rng.chance(0.6)) || rng.chance(0.12 + (a.moral.mercy < 0 ? 0.1 : 0))) {
       t.pop *= 0.3; shiftMoral(a.moral, 'mercy', -0.05);
       if (hero) shiftMoral(hero.moral, 'mercy', -0.08);
