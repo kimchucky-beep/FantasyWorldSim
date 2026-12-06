@@ -56,24 +56,25 @@ function enqueue(job) {
 async function pump() {
   if (st.busy || !st.queue.length) return;
   st.busy = true; G.hooks.storyStatus && G.hooks.storyStatus();
-  const job = st.queue.shift();
+  const job = st.queue.shift(); st.running = job.key;
   try {
     const r = await ask(SYSTEM(), job.prompt, job.max || 3000);
+    st.running = null;   // 쓴 글이 나타날 때(읽던 책을 다시 그릴 때) 「각색 중」으로 남지 않게
     // 기다리는 사이 다른 세계로 바뀌었으면(새 세계·불러오기) 옛 세계의 글은 버린다. 새 세계의 llm에 섞이지 않게.
     if (job.world !== G.S) { /* 버림 */ }
     else if (r && r.text) { job.save(r.text); st.done++; st.error = ''; st.last = job.label; (box().done || (box().done = {}))[job.key] = 1; G.hooks.storyWritten && G.hooks.storyWritten(job); }
     else if (r && r.error === 'budget') { st.error = r.message; st.queue.unshift(job); st.busy = false; G.hooks.storyStatus && G.hooks.storyStatus(); setTimeout(pump, 60000); return; }
     else if (r && r.error !== 'off') st.error = r.message || r.error || '알 수 없는 오류';
-  } catch (e) { st.error = st.direct ? 'LLM에 닿지 못했습니다' : '게임 서버에 닿지 못했습니다 (tools/serve.py로 열었는지 확인)'; }
-  st.busy = false; G.hooks.storyStatus && G.hooks.storyStatus();
+    if (job.manual && job.world === G.S && !(r && r.text) && !(r && r.error === 'budget')) G.hooks.storyFailed && G.hooks.storyFailed(job, st.error || '이야기꾼이 꺼져 있습니다');
+  } catch (e) { st.error = st.direct ? 'LLM에 닿지 못했습니다' : '게임 서버에 닿지 못했습니다 (tools/serve.py로 열었는지 확인)'; if (job.manual) G.hooks.storyFailed && G.hooks.storyFailed(job, st.error); }
+  st.running = null; st.busy = false; G.hooks.storyStatus && G.hooks.storyStatus();
   setTimeout(pump, 400);
 }
 
 // ① 이야기책 각색: 시뮬레이터가 이야기를 엮을 때 부른다
-export function storySaga(sg) {
-  if (!on('saga')) return;
+const sagaJob = sg => {
   const body = sg.paras.map(plain).join('\n\n');
-  enqueue({ key: 'saga:' + sg.id, label: `『${sg.title}』 각색`, max: 8000,
+  return { key: 'saga:' + sg.id, label: `『${sg.title}』 각색`, max: 8000,
     prompt: `아래는 시뮬레이터가 기록을 이어 붙여 만든 이야기 『${sg.title}』(${sg.subtitle})의 초고다. 이것을 그리스 로마 신화나 실마릴리온처럼 읽히되, 손에 땀을 쥐게 하는 한 편의 이야기로 다시 써라. 읽는 이가 「이 위업이 얼마나 놀랍고, 얼마나 힘들게, 어떤 꾀로 이루어졌는가」를 느껴야 한다.
 - 연대기를 나열하지 말고, 결정적인 장면 너덧 개와 그 사이의 흐름으로 엮어라. 가장 큰 싸움(또는 고비) 하나를 이야기의 심장으로 삼아 가장 길게 써라.
 ${craftText()}
@@ -81,8 +82,23 @@ ${craftText()}
 
 [초고]
 ${body.slice(0, 12000)}`,
-    save: t => { box().sagas[sg.id] = t; } });
+    save: t => { box().sagas[sg.id] = t; } };
+};
+export function storySaga(sg) {
+  if (!on('saga')) return;
+  enqueue(sagaJob(sg));
 }
+// 읽고 있는 책 한 권을 지금 각색해 달라고 부탁한다(이미 각색된 책도 다시 쓸 수 있다). 'off'면 이야기꾼이 꺼져 있다
+export function retellSaga(sg) {
+  if (!st.status || st.status.config.provider === 'off') return 'off';
+  const job = sagaJob(sg);
+  if (st.running === job.key || st.queue.some(j => j.key === job.key)) return 'busy';
+  if (box().done) delete box().done[job.key];
+  job.manual = true;
+  enqueue(job);
+  return 'queued';
+}
+export const sagaPending = id => st.running === 'saga:' + id || st.queue.some(j => j.key === 'saga:' + id);
 
 // ③ 큰 사건의 선포문: 큰 사건이 시작될 때 부른다 (chron 번호에 붙여 둔다)
 export function storyEpoch(e, idx) {

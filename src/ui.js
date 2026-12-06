@@ -20,6 +20,7 @@ import { describeArch, likeOf, likePrefix } from './races.js';
 import { bestiaryCount } from './monsters.js';
 import { KINDS as HKINDS, hordeKind, rankOf, alignText } from './hordes.js';
 import { downloadAge } from './export.js';
+import { retellSaga, sagaPending } from './storyteller.js';
 import { heroPortrait, beastPortrait, itemPortrait, sitePortrait, immPortrait, creatorPortrait, skyPortrait, hordePortrait, dragonPortrait, dragonFigure } from './portraits.js';
 import { emblemSVG } from './emblem.js';
 
@@ -117,6 +118,7 @@ export function initUI(map) {
     const ex = e.target.closest('[data-export]'); if (ex) { const v = ex.dataset.export; downloadAge(ui.map, v === 'all' ? null : G.S.ages[+v]); return; }
     const sg = e.target.closest('[data-saga]'); if (sg) { openSaga(+sg.dataset.saga); return; }
     const ai = e.target.closest('[data-ai]'); if (ai) { openAI(ai.dataset.ai); return; }
+    const gen = e.target.closest('[data-sagagen]'); if (gen) { const id = +gen.dataset.sagagen, sgn = G.S.sagas[id]; const r = sgn && retellSaga(sgn); G.toast && G.toast(r === 'off' ? '이야기꾼이 꺼져 있습니다. 위쪽 「✒ 이야기꾼」에서 연결(Claude Code 등)을 켠 뒤 다시 눌러 주세요.' : r === 'busy' ? '이미 각색 중입니다.' : '✒ 각색을 부탁했습니다. 끝나면 이 자리에 나타납니다.'); if (r === 'queued') openSaga(id); return; }
     const sw = e.target.closest('[data-sagasw]'); if (sw) { const id = +sw.dataset.sagasw; (ui.sagaRaw || (ui.sagaRaw = {}))[id] = !ui.sagaRaw[id]; openSaga(id); return; }
     const a = e.target.closest('[data-ref]'); if (!a) return;
     e.preventDefault();
@@ -125,7 +127,7 @@ export function initUI(map) {
   });
   document.getElementById('readerClose').onclick = () => { document.getElementById('reader').hidden = true; };
   document.getElementById('reader').addEventListener('click', e => { if (e.target.id === 'reader') e.target.hidden = true; });
-  document.getElementById('readerSave').onclick = () => { if (ui.readingSaga == null && ui.readingAI) { const b = new Blob([ui.readingAI.md], { type: 'text/markdown' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = ui.readingAI.title + '.md'; a.click(); return; } const s = G.S.sagas[ui.readingSaga]; if (s) downloadSagas([s], `${s.title}.html`); };
+  document.getElementById('readerSave').onclick = () => { if (ui.readingSaga == null && ui.readingAI) { const b = new Blob([ui.readingAI.md], { type: 'text/markdown' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = ui.readingAI.title + '.md'; a.click(); return; } const s = G.S.sagas[ui.readingSaga]; const t = G.S.llm?.sagas?.[ui.readingSaga]; if (s && t && !(ui.sagaRaw && ui.sagaRaw[ui.readingSaga])) { const b = new Blob([t], { type: 'text/markdown' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${s.title} (각색).md`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); return; } if (s) downloadSagas([s], `${s.title}.html`); };
   document.getElementById('btnAI').onclick = sendToAI;
   { const sel = document.getElementById('advKind'); sel.innerHTML += Object.entries(SEED_KINDS).map(([k, v]) => `<option value="${k}">${v.icon} ${v.name}</option>`).join(''); sel.onchange = renderAdventure; }
   document.getElementById('advRefresh').onclick = renderAdventure;
@@ -274,7 +276,8 @@ export function openSaga(id) {
   (ui.seenSagas || (ui.seenSagas = new Set())).add(id);
   ui.readingSaga = id;
   const llm = G.S.llm?.sagas?.[id], showRaw = ui.sagaRaw && ui.sagaRaw[id];
-  const sw = llm ? `<div class="sub"><button class="sagasw" data-sagasw="${id}">${showRaw ? '✒ 이야기꾼의 각색본 보기' : '원문(기록) 보기'}</button></div>` : '';
+  const gen = sagaPending(id) ? `<button disabled>✒ 각색 중…</button>` : `<button class="sagagen" data-sagagen="${id}">✒ ${llm ? 'AI로 다시 각색하기' : 'AI로 각색하기'}</button>`;
+  const sw = `<div class="sub">${llm ? `<button class="sagasw" data-sagasw="${id}">${showRaw ? '✒ 이야기꾼의 각색본 보기' : '원문(기록) 보기'}</button> ` : ''}${gen}</div>`;
   document.getElementById('readerBody').innerHTML = llm && !showRaw
     ? mdBody(llm).replace(/<\/h2>/, () => `</h2><div class="sub">${esc(s.subtitle)} · ✒ 이야기꾼의 각색</div>${sw}`)
     : `<h2>『${esc(s.title)}』</h2><div class="sub">${esc(s.subtitle)}</div>${sw}` + s.paras.map((p, i) => `<p${i === 0 && s.epigraph ? ' class="epigraph"' : ''}>${linkify(p)}</p>`).join('');
