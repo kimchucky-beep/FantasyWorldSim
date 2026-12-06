@@ -242,14 +242,14 @@ export function onNationGone(n, by) {
   if (by) {
     const loc = cap ? { x: cap.x, y: cap.y } : null;
     for (const it of its) moveItem(it, { t: 'n', id: by.id }, null);
-    log('magic', imp(), `${J(R.n(n), '이')} 사라지자 ${list(its)} 모두 ${J(R.n(by), '의')} 보물고로 넘어갔다.`.replace('의의', '의'), loc);
+    log('magic', imp(), `${J(R.n(n), '이')} 사라지자 ${list(its)} ${J(R.n(by), '의')} 보물고로 넘어갔다.`.replace('의의', '의'), loc);
   } else if (n.departing === 'depart') {
     for (const it of its) { it.destroyed = S.year; it.holder = { t: 'gone' }; }
-    log('magic', imp(), `${list(its)} 모두 ${R.n(n)}의 사람들과 함께 세상을 떠났다.`);
+    log('magic', imp(), `${list(its)} ${R.n(n)}의 사람들과 함께 세상을 떠났다.`);
   } else {
     const rid = cap ? cap.region : G.P.regions.find(r => r.land).id;
     for (const it of its) moveItem(it, { t: 'lost', region: rid }, null);
-    log('magic', imp(), `${J(R.n(n), '이')} 사라지자 ${list(its)} 모두 잊히고 말았다. 그것들은 지금도 ${placeOf(rid)} 어딘가에 묻혀 있다.`, locR(rid));
+    log('magic', imp(), `${J(R.n(n), '이')} 사라지자 ${list(its)} 잊히고 말았다. 그것들은 지금도 ${placeOf(rid)} 어딘가에 묻혀 있다.`, locR(rid));
   }
 }
 // 여럿이 나누어 가진다: 값진 것부터 차례로 한 사람씩. 받는 이의 능력치도 함께 오른다
