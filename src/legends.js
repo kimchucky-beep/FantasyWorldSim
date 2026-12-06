@@ -1,5 +1,5 @@
 // 전설의 영웅: 몇백 년에 한 번 태어나, 동료 서넛을 모아 큰일을 이룬다
-// - 능력치 17~20, 수명은 종족과 상관없이 적어도 300년 (괴수·악당·전쟁에 죽거나 불멸자의 저주가 아니면 쓰러지지 않는다)
+// - 능력치 17~20, 수명은 종족과 상관없이 적어도 250년 (괴수·악당·전쟁에 죽거나 불멸자의 저주가 아니면 쓰러지지 않는다)
 // - 동료가 되면 그 영웅의 능력치가 3~5 오른다. 동료가 죽으면 새 동료를 찾는다
 import { G } from './state.js';
 import { log, R, J } from './chron.js';
@@ -40,7 +40,7 @@ export function fallInstead(h, cause, rng, die) {
 }
 
 // 전설의 영웅은 이런 죽음으로는 쓰러지지 않는다
-export const legendSpared = (h, cause) => h.legend && (/소식이 끊겼다|시련을 넘지 못|돌아오지 못했다|삼켜졌다/.test(cause) || (/늙어/.test(cause) && age(h) < LEGEND_LIFE)) && G.rng.chance(0.6);
+export const legendSpared = (h, cause) => h.legend && (/소식이 끊겼다|시련을 넘지 못|돌아오지 못했다|삼켜졌다/.test(cause) || (/늙어/.test(cause) && age(h) < LEGEND_LIFE) || (/전투에서 쓰러졌다|숨결에 쓰러졌다/.test(cause) && age(h) < 100)) && G.rng.chance(0.6);   // 젊은 전설은 싸움터에서도 쉽게 쓰러지지 않는다
 
 // 죽음·떠남 뒤 정리
 export function onLegendGone(h) {
@@ -93,7 +93,7 @@ function birth(rng) {
   const h = makeHero(n, { role, age: 0 });
   for (const k of STATS) h.stats[k] = rng.int(17, 20);
   const sp = S.species[h.sp];
-  if (h.lifespan !== Infinity) h.lifespan = Math.round(h.lifespan * rng.range(1.3, 1.6));   // 하한 대신 보너스: 오래 살 가능성은 주되, 요절도 남는다
+  if (h.lifespan !== Infinity) h.lifespan = Math.max(Math.round(h.lifespan * rng.range(1.5, 2.0)), rng.int(250, 400));   // 전설은 종족이 짧아도 적어도 250~400년을 산다 (예전에는 종족 수명의 1.3~1.6배라 50~160살에 늙어 죽곤 했다)
   h.legend = { born: S.year }; h.party = []; h.partyMax = rng.int(3, 4); h.fame = 6;
   const EP = ['하늘이 내린 자', '새벽의 아이', '세 달의 아이', '두 해의 검', '별을 지고 난 자', '어둠을 가르는 자', '마지막 등불', '바람의 맏이'];
   const used = new Set(S.heroes.filter(x => x.legend && x !== h).map(x => x.epithet));
