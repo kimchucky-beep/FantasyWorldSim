@@ -607,11 +607,16 @@ export function inspect(ref, center) {
     }
     case 't': {
       const tw = S.towns[id], n = S.nations[tw.nation];
+      const shopState = S.workshops?.[id], shop = shopState?.nation === n.id && tw.ruined == null ? shopState : null;
+      const pact = shop?.agreement;
+      const workshopLine = !shop ? '' : '<span class="k">증기 공방</span><span>' +
+        (shop.idle ? '가동 중단' : shop.formed != null ? '공방 조합' : '운영 정착 중') +
+        (pact ? ' · 도시 몫 ' + Math.round(pact.share * 100) + '% · 납품 ' + pact.deliveries + '해' : shop.proposal ? ' · 조정과 협상 중' : '') + '</span>';
       h = `<h2>${esc(tw.name)}</h2><div class="sub">${tw.meaning ? '뜻: ' + esc(tw.meaning) + ' · ' : ''}${tw.ruined != null ? (S.year - tw.ruined >= 250 ? '흔적만 남음' : '폐허') : townWord(tw.pop)}</div>${tw.ruined != null ? `<p>${yr(tw.ruined)}에 사라졌다. ${tw.ruinWhy ? linkify(tw.ruinWhy) : ''}${tw.rebuiltAs != null ? ` 훗날 그 자리에 ${L('t', tw.rebuiltAs, S.towns[tw.rebuiltAs].name)}${josaI(S.towns[tw.rebuiltAs].name) === '을' ? '이' : '가'} 세워졌다.` : S.year - tw.ruined >= 250 ? ' 이제는 무너진 돌 몇 개와 이름만 전해진다.' : ' 무너진 성벽과 그을린 돌이 그대로 남아 있다.'}</p>` : ''}${tw.onRuinsOf != null ? `<p class="muted">옛 ${L('t', tw.onRuinsOf, S.towns[tw.onRuinsOf].name)}의 터 위에 세워졌다.</p>` : ''}
       <div class="kv"><span class="k">나라</span><span>${L('n', n.id, natName(n))}${n.capital === tw.id ? ' (수도)' : ''}</span><span class="k">사는 이들</span><span>${L('s', tw.sp, spName(S.species[tw.sp]))}</span>
       <span class="k">인구</span><span>${n0(tw.pop)}</span><span class="k">세움</span><span>${yr(tw.founded)}${tw.origNation !== tw.nation ? ` (처음엔 ${L('n', tw.origNation, natName(S.nations[tw.origNation]))})` : ''}</span>
       <span class="k">충성</span><span>${statBar(Math.round(tw.loyalty * 10))}</span><span class="k">곳</span><span>${linkPlace(tw.region)}</span>
-      ${tw.ruined == null && n.fallen == null ? foodLine(tw, n) : ''}</div>${placeHistory(tw)}`;
+      ${tw.ruined == null && n.fallen == null ? foodLine(tw, n) : ''}${workshopLine}</div>${placeHistory(tw)}`;
       at = tw; break;
     }
     case 'h': {

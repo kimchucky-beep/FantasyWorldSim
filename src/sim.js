@@ -21,6 +21,7 @@ import { hordesYear, hordesAncient, heroAssault } from './hordes.js';
 import { dragonsYear } from './dragons.js';
 import { challengesMonth, tactic } from './challenges.js';
 import { tradeYear } from './trade.js';
+import { workshopsYear } from './workshops.js';
 import { desiresYear } from './desires.js';
 import { epochsYear } from './epochs.js';
 import { mysteryFert, siteInfo } from './mysteries.js';
@@ -150,6 +151,7 @@ function yearly(rng) {
   dragonsYear(rng);
   desiresYear(rng);
   tradeYear();
+  workshopsYear();
   ensureCoreRaces(rng);
   epochsYear(rng);
   mysticYear(rng);

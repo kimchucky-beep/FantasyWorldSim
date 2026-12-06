@@ -6,7 +6,7 @@ import { josa } from './lang.js';
 import { portrait, sayAny, immSay, remembered } from './quotes.js';
 import { RNG, hashStr } from './rng.js';
 
-export const KINDS = { treasure: '보물의 내력', war: '전쟁사', hero: '영웅 서사시', empire: '흥망사', race: '떠난 이들의 노래', tragedy: '비가(悲歌)', dragon: '용의 전설' };
+export const KINDS = { workshop: '공방과 조정의 협약', treasure: '보물의 내력', war: '전쟁사', hero: '영웅 서사시', empire: '흥망사', race: '떠난 이들의 노래', tragedy: '비가(悲歌)', dragon: '용의 전설' };
 const S_ = () => G.S;
 
 // pin: 줄이더라도 반드시 남길 기록 번호들(그 책을 쓰게 만든 성취와 결말). 처음과 끝 기록도 늘 남긴다
@@ -94,6 +94,16 @@ function publish(kind, title, subtitle, paras, refs, key) {
   G.hooks.storySaga && G.hooks.storySaga(sg);
 }
 
+export function workshopSaga(t, n, key, entries) {
+  const S = S_(), id = 'workshop:' + key;
+  styleFor(id);
+  const events = [...new Set(entries)].map(i => S.chron[i]).filter(Boolean);
+  const stage = events.at(-1)?.workshop?.stage;
+  const label = { accepted: '협약 성립', counter: '역제안 성립', rejected: '협상 결렬', delivered: '첫 납품',
+    resumed: '납품 재개', interrupted: '납품 중단', breached: '협약 파기', ended: '협약 종료', expired: '협약 만료' }[stage] || '협약';
+  publish('workshop', t.name + ' 공방 조합과 ' + natName(n), label + ' · ' + yearText(S.year), weave(events),
+    ['t:' + t.id, 'n:' + n.id], id);
+}
 const moralWord = m => { const s = (m.mercy + m.honesty + m.tolerance + m.honor) / 4; return s >= 0.3 ? '선한' : s <= -0.3 ? '악한' : null; };
 const heroesIn = e => e.refs.filter(r => r.startsWith('h:')).map(r => S_().heroes[+r.slice(2)]).filter(Boolean);
 
