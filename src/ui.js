@@ -433,7 +433,7 @@ export function renderCodex() {
     case 'imms':
       {
         const worshipN = im => S.nations.filter(n => n.fallen == null && n.faith != null && S.faiths[n.faith].deity === im.id).length;
-        const line = (i, sub) => row('i:' + i.id, `<span class="nm"><span>${sub ? '<span class="muted">└ 권속</span> ' : ''}<b>${esc(i.name)}</b></span>${i.title ? `<span class="muted ttl">${esc(i.title)}</span>` : ''}</span>`, `${DOMAIN[i.domain].name} · ${stateWord(i)}${worshipN(i) ? ` · 섬기는 나라 ${worshipN(i)}` : ''}`, i.state === 'sealed' || i.state === 'slain');
+        const line = (i, sub) => row('i:' + i.id, `<span class="nm"><span>${sub ? '<span class="muted">└ 권속</span> ' : ''}<b>${esc(i.name)}</b></span>${i.title ? `<span class="muted ttl">${esc(i.title)}</span>` : ''}</span>`, `영역: ${DOMAIN[i.domain].name} · 상태: ${stateWord(i)}${worshipN(i) ? ` · 섬기는 나라 ${worshipN(i)}` : ''}`, i.state === 'sealed' || i.state === 'slain');
         const elders = S.imms.filter(i => i.tier === 0 && i.state !== 'waiting');
         const orphans = S.imms.filter(i => i.tier === 1 && i.state !== 'waiting' && (i.lord == null || S.imms[i.lord].tier !== 0) && !elders.some(e => e.id === i.creator));
         h = row('o:0', `<span class="nm"><span><b>${esc(S.creator.name)}</b></span><span class="muted ttl">${esc(S.creator.title)}</span></span>`, '태초의 신 · 관조')
