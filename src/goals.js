@@ -1,7 +1,7 @@
 // 영웅의 목적: 모든 영웅은 어른이 되면 무언가를 위해 산다.
 // 나라를 구하기 · 사랑하는 이를 되찾기 · 병든 이를 살리기 · 왕좌에 오르기 · 원한을 갚기 · 세계를 구하기 · 불멸자를 봉인하기
 // 목적은 영웅이 고르는 길(heroes.js chooseQuest)을 끌어당기고, 이루거나 잃거나 꺾이면 연대기에 남는다.
-import { G } from './state.js';
+import { G, yearText } from './state.js';
 import { log, R, J, lastAbout } from './chron.js';
 import { personName, josa } from './lang.js';
 import { GOV } from './data.js';
@@ -216,11 +216,25 @@ export function onSlain(v) {
 }
 
 // 죽으면서 남긴 뜻
-export function onGoalDeath(h) {
-  const g = h.goal; if (!isOpen(g)) return;
-  g.state = 'failed'; g.end = G.S.year;
+export function onGoalDeath(h, deathEntry) {
+  const g = h.goal, S = G.S; if (!isOpen(g)) return;
+  if (g.kind === 'heal') pinHealingRemedy(h, S.chron.length, true);
+  g.state = 'failed'; g.end = S.year;
   const honored = g.decision?.phase === 'fell' || g.fell === true;   // 맞서다 쓰러진 영웅의 맹세는 기록되고 이어진다
-  if (h.fame >= 4 || h.legend || honored) recordOutcome(g, log('hero', 1, `${J(R.h(h), '은')} ${goalLine(g)} 맹세를 이루지 못한 채 눈을 감았다.`, { x: h.x, y: h.y }, g.decision?.last ?? g.entry ?? null));
+  const journey = g.kind === 'heal' && healingOathEntry(h, g.returnEntry);
+  const remedy = g.kind === 'heal' && recordedHealingRemedy(h);
+  if (journey || remedy) {
+    if (journey) journey.oath.returnedRoad = true;
+    const who = '병든 ' + g.rel + ' ' + J(g.who, '을');
+    const stage = journey ? 'return' : 'remedy';
+    const step = journey ? '환자에게 돌아갈 길에 올랐으나, ' : '치료 수단은 구했지만, 귀환길에 오르지 못해 ';
+    const causes = [...new Set([journey ? g.returnEntry : null, remedy ? g.remedyEntry : null, deathEntry].filter(k => Number.isInteger(k) && S.chron[k]))];
+    g.deathEntry = S.chron.length;
+    const outcome = log('hero', 1, J(R.h(h), '은') + ' ' + step +
+      who + ' 치료하기 전에 숨을 거두었다. 이 맹세는 이루어지지 않았다.', { x: h.x, y: h.y }, causes);
+    recordOutcome(g, outcome);
+    if (outcome.oath) outcome.oath.healingDeath = stage;
+  } else if (h.fame >= 4 || h.legend || honored) recordOutcome(g, log('hero', 1, `${J(R.h(h), '은')} ${goalLine(g)} 맹세를 이루지 못한 채 눈을 감았다.`, { x: h.x, y: h.y }, g.decision?.last ?? g.entry ?? null));
   inheritOath(h, g, honored);
 }
 
@@ -244,16 +258,8 @@ export function chainOath(h, from) {
     if (e.c == null) { const p = Math.max(g.tail ?? -1, g.decision?.last ?? -1, g.entry); if (p >= 0 && p < k) { e.c = p; (G.kids ||= {})[p] = [...(G.kids[p] || []), k]; } }
     g.tail = k;
   }
-  // 치료 수단을 처음 얻은 걸음은 결말처럼 이야기책 본문에 남긴다(중요도가 낮아도 줄이지 않는다)
-  if (g.kind === 'heal' && g.remedyEntry == null) {
-    const r = remedyOf(h);
-    if (r) {
-      let at = null;
-      for (let k = from; k < S.chron.length; k++) if (S.chron[k].oath?.hero === h.id && S.chron[k].refs.includes(r.ref)) { at = k; break; }
-      at ??= g.tail;
-      if (at != null && S.chron[at]?.oath) { g.remedyEntry = at; S.chron[at].oath.remedy = true; }
-    }
-  }
+  // 치료 수단을 얻은 원래 기록이 있으면 그 줄을 그대로 고정한다.
+  if (g.kind === 'heal') pinHealingRemedy(h, from, true);
 }
 
 // 영웅이 죽어도 이야기는 이어진다: 이름난 영웅의 못 다 한 맹세(맞설 대상이 있는 것)를 곁에 있던 이나 핏줄이 잇는다
@@ -325,6 +331,59 @@ function remedyOf(h) {
   return iid == null ? null : { text: R.q(G.S.items[iid]), ref: 'q:' + iid };
 }
 export const healingRemedy = h => remedyOf(h)?.text ?? null;
+
+// 보물을 잃거나 주문을 바꾸어도 이미 해낸 일은 사라지지 않는다.
+// 실제 획득 시점에 메모만 하고, 해당 사건의 연대기를 먼저 활용한다.
+export function rememberHealingRemedy(h, ref) {
+  const g = h?.goal, S = G.S;
+  if (!h?.alive || !isOpen(g) || g.kind !== 'heal' || g.remedyFound) return;
+  const [t, raw] = ref.split(':'), id = +raw;
+  if (t === 'm' ? !cureSpells(h).includes(id) || (g.known0 || []).includes(id)
+    : t !== 'q' || !cureItems(h).includes(id) || (g.cure0 || []).includes(id)) return;
+  g.remedyFound = { ref, year: S.year, x: h.x, y: h.y };
+}
+function healingOathEntry(h, index) {
+  const S = G.S, g = h.goal;
+  if (!Number.isInteger(index) || index < g.entry) return null;
+  const e = S.chron[index], oath = S.chron[g.entry]?.oath;
+  return e?.oath?.hero === h.id && e.oath.root === (oath?.root ?? g.entry) ? e : null;
+}
+function recordedHealingRemedy(h) {
+  const S = G.S, g = h.goal, e = healingOathEntry(h, g.remedyEntry);
+  if (!e?.oath.remedy) return null;
+  return e.refs.some(ref => {
+    const [t, raw] = ref.split(':'), id = +raw;
+    if (t === 'm') return ['heal', 'life'].includes(S.spells[id]?.effect) && !(g.known0 || []).includes(id);
+    const it = t === 'q' ? S.items?.[id] : null;
+    return !!it && boonOf(it)?.eff === 'life' && !(g.cure0 || []).includes(id);
+  }) ? e : null;
+}
+export function pinHealingRemedy(h, from = G.S.chron.length, addMissing = false) {
+  const S = G.S, g = h.goal;
+  if (!isOpen(g) || g.kind !== 'heal' || !Number.isInteger(g.entry) || !S.chron[g.entry]?.oath) return;
+  if (recordedHealingRemedy(h)) return g.remedyEntry;
+  if (!g.remedyFound) {
+    const current = remedyOf(h);
+    if (current) g.remedyFound = { ref: current.ref, year: S.year, x: h.x, y: h.y };
+  }
+  if (!g.remedyFound) return;
+  const { ref, year, x, y } = g.remedyFound;
+  for (let k = Math.max(from, g.entry + 1); k < S.chron.length; k++) {
+    const e = healingOathEntry(h, k);
+    if (e?.refs.includes(ref)) { e.oath.remedy = true; return g.remedyEntry = k; }
+  }
+  if (!addMissing) return;
+  const [t, id] = ref.split(':');
+  const source = t === 'm' ? S.spells[+id] : S.items?.[+id];
+  if (!source) return;
+  const at = S.chron.length, token = t === 'm' ? R.m(source) : R.q(source);
+  const when = year < S.year ? yearText(year) + '에 ' : '';
+  const event = log('hero', 1, J(R.h(h), '은') + ' ' + when + '맹세에 쓸 ' + J(token, '을') +
+    (t === 'm' ? ' 익혔다.' : ' 손에 넣었다.'), { x, y }, g.decision?.last ?? g.entry);
+  event.oath = { ...S.chron[g.entry].oath, remedy: true };
+  g.remedyEntry = at; g.tail = at;
+  return at;
+}
 
 export function treatPatient(h) {
   const g = h.goal;

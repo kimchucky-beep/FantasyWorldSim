@@ -6,6 +6,7 @@ import { DOMAIN } from './data.js';
 import { castCurse, casterPower } from './mystic.js';
 import { bfs, pathTo, spawnUnit } from './civ.js';
 import { makeMonster } from './monsters.js';
+import { rememberHealingRemedy } from './goals.js';
 
 // 보물마다 고유한 힘(boon) 하나와, 때로는 대가(bane) 하나를 지닌다.
 // 나라의 보물고에 있으면 나라에, 영웅의 손에 있으면 영웅에게 작용한다.
@@ -186,6 +187,7 @@ function worthABook(it) {
 function lifeFactor(it) { const b = boonOf(it), c = baneOf(it); return (b.life || 1) * (c && c.life ? c.life : 1); }
 function onGain(it, h) {
   if (!h) return;
+  if (boonOf(it).eff === 'life') rememberHealingRemedy(h, 'q:' + it.id);
   const st = boonOf(it).stat;
   if (st && h.stats) {
     const got = (h.itemStat || (h.itemStat = {}));
