@@ -2,6 +2,7 @@
 // 불멸을 얻은 영웅(권속처럼 살다 물러난다), 늙지 않는 종족(느리게 늘고, 오래 조정자로 산다)
 import { activeImmWounds, beginImmRetreat, rememberImmWound } from './immwounds.js';
 import { G } from './state.js';
+import { divineCombat, divineHeroPower, divineCounterWoundChance } from './immortalCombat.js';
 import { log, R, J, placeOf, locR, natName, honor } from './chron.js';
 import { josa, personName } from './lang.js';
 import { DOMAIN } from './data.js';
@@ -13,24 +14,28 @@ const WOUNDS = ['한쪽 눈을 잃었다', '날개 한쪽이 꺾여 다시는 �
 const immTok = i => R.i(i);
 
 // 불멸자는 죽지 않는다. 다만 오래 가는 상처를 입는다
-export function woundImm(im, by, rng, cause) {
+export function woundImm(im, by, rng, cause, source) {
   const S = G.S;
   const w = rng.pick(WOUNDS.filter(x => !activeImmWounds(im).some(o => o.what === x))) || rng.pick(WOUNDS);
   const before = im.power;
   im.power = Math.max(1, im.power - rng.range(0.8, 2));
   rememberImmWound(im, { what: w, by, cause, loss: before - im.power, entry: S.chron.length });
-  log('god', 3, `${J(immTok(im), '은')} ${cause ? cause + ' ' : ''}${w}. 불멸자는 죽지 않았지만, 상처의 무게는 오래 남았다.`);
+  log('god', 3, `${J(immTok(im), '은')} ${cause ? cause + ' ' : ''}${w}. 불멸자는 죽지 않았지만, 상처의 무게는 오래 남았다.`, null, source);
   return w;
 }
 
 // 타락한 불멸자가 쓰러질 때: 죽지 않고, 상처 입은 채 숨는다
-export function fallenDefeated(sv, rng, by) {
+export function fallenDefeated(sv, rng, by, outcome = {}) {
   const S = G.S;
   if (sv.state !== 'fallen') return;
-  woundImm(sv, by, rng, by ? `${R.h(S.heroes[by])}의 손에 쓰러지며` : '쓰러지며');
+  const hurt = outcome.wound ?? rng.chance(by != null && S.heroes[by]?.legend ? 0.55 : 0.18);
+  if (hurt) woundImm(sv, by, rng, outcome.cause ?? (by != null && S.heroes[by] ? `${R.h(S.heroes[by])}의 손에 쓰러지며` : '쓰러지며'), outcome.entry);
   beginImmRetreat(sv); sv.hidingSince = S.year; sv.defeated = (sv.defeated || 0) + 1;
+  const avatar = S.heroes[sv.hero], beast = S.beasts[sv.beast];
   sv.hero = null; sv.beast = null;
-  log('god', 3, `그러나 ${J(immTok(sv), '은')} 죽지 않았다. 깊은 상처를 안고 누구도 모르는 곳으로 숨어들었다. 사람들은 언젠가 그가 다시 일어날까 두려워했다.`);
+  if (avatar?.alive) G.hooks.heroDies?.(avatar, '타락한 불멸자가 세상에 드러낸 모습을 거두자 사라졌다');
+  if (beast?.alive) { beast.alive = false; beast.died = S.year; }
+  log('god', 3, `그러나 ${J(immTok(sv), '은')} 죽지 않았다. ${hurt ? "상처를 안고" : "세상에 드러낸 모습을 거두고"} 누구도 모르는 곳으로 숨어들었다. 사람들은 언젠가 그가 다시 일어날까 두려워했다.`, null, outcome.entry);
 }
 
 // ── 해마다 ──
@@ -53,40 +58,54 @@ export function bondsYear(rng) {
 function confrontMaybe(im, rng) {
   const S = G.S;
   if (!rng.chance(im.state === 'fallen' ? 0.03 : 0.004 * (im.temper === 'cruel' || im.temper === 'fickle' ? 2 : 1))) return;
-  const heroes = S.heroes.filter(h => h.alive && h.fame >= 10 && !h.darkLord);
-  const nations = S.nations.filter(n => n.fallen == null && n.towns.length >= 12 && (im.state === 'fallen' || moralScore(n.moral) < -0.25 || (n.faith != null && (im.rel[S.faiths[n.faith].deity] ?? 0) < -40)));
+  const heroes = S.heroes.filter(h => h.alive && h.fame >= 10 && h.darkLord == null);
+  const nations = S.nations.filter(n => n.fallen == null && n.towns.length >= 12 && n.darkLord !== im.id &&
+    (im.state === 'fallen' || moralScore(n.moral) < -0.25 || (n.faith != null && (im.rel[S.faiths[n.faith]?.deity] ?? 0) < -40)));
   if (!heroes.length && !nations.length) return;
   const vsHero = heroes.length && (!nations.length || rng.chance(0.6));
-  const ip = im.power * 1.7 + rng.range(0, 8);
+  const ip = divineCombat(im) + rng.range(0, 8);
+  const clash = S.chron.length;
   if (vsHero) {
-    const h = rng.pick(heroes);
-    const hp = h.stats.str + h.stats.mag + h.fame * 0.5 + (h.lifespan === Infinity ? 4 : 0) + rng.range(0, 10);
-    log('god', 3, `${im.state === 'fallen' ? '타락한 ' : ''}불멸자 ${J(immTok(im), '과')} ${J(R.h(h), '이')} ${placeOf(G.P.regionOf[Math.floor(h.y) * G.P.W + Math.floor(h.x) % G.P.W])}에서 맞섰다. 「물러서라, 필멸자여.」 「물러설 곳은 없다.」`, { x: h.x, y: h.y });
+    const h = rng.pick(heroes), at = { x: h.x, y: h.y };
+    const means = (G.hooks.heroItemDuel?.(h) ?? 0) + (G.hooks.partyPower?.(h, 'duel') ?? 0) * 0.8
+      + (h.spells || []).filter(id => ['war', 'ward'].includes(S.spells[id]?.effect)).length * 2.5;
+    const hp = divineHeroPower(h, means) + rng.range(0, 8);
+    log('god', 3, `불멸자 ${J(R.i(im), '과')} ${J(R.h(h), '이')} 맞섰다. 「물러서라, 필멸자여.」 「물러설 곳은 없다.」`, at);
     if (hp > ip) {
       h.fame += 6;
-      woundImm(im, h.id, rng, `${R.h(h)}와의 싸움에서`);
+      const cause = `${R.h(h)}와의 싸움에서`;
+      if (im.state === 'fallen') fallenDefeated(im, rng, h.id, { wound: true, cause, entry: clash });
+      else {
+        woundImm(im, h.id, rng, cause, clash);
+        if (im.state === 'active' && rng.chance(0.5)) G.hooks.withdrawImm?.(im, rng);
+      }
       honor(h, 3);
-      if (im.state === 'fallen') fallenDefeated(im, rng, h.id);
-      else if (im.state === 'active' && rng.chance(0.5)) G.hooks.withdrawImm && G.hooks.withdrawImm(im, rng);
     } else {
-      if (rng.chance(0.3)) { woundImm(im, h.id, rng, `이겼지만 ${R.h(h)}의 마지막 일격에`); honor(h, 3); }
-      if (rng.chance(0.6)) G.hooks.heroDies(h, `불멸자 ${R.i(im)}에게 맞서다 쓰러졌다`);
-      else { h.stats.str = Math.max(1, h.stats.str - 3); log('hero', 2, `${J(R.h(h), '은')} 살아남았지만 다시는 예전처럼 칼을 쥐지 못했다.`); }
+      if (rng.chance(divineCounterWoundChance(hp, ip))) { woundImm(im, h.id, rng, `이겼지만 ${R.h(h)}의 마지막 일격에`, clash); honor(h, 3); }
+      if (rng.chance(0.38)) G.hooks.heroDies(h, `불멸자 ${R.i(im)}에게 맞서다 쓰러졌다`);
+      else {
+        h.scars = (h.scars || 0) + 1;
+        log('hero', 2, `${J(R.h(h), '은')} 불멸자 ${J(R.i(im), '에게')} 패해 상처를 안고 물러났다.`, at, clash);
+      }
     }
   } else {
     const n = rng.pick(nations), cap = S.towns[n.capital];
-    const np = Math.sqrt(n.pop) / 60 * (G.hooks.milPower ? G.hooks.milPower(n) : 1) + rng.range(0, 8);
-    log('god', 3, `불멸자 ${J(immTok(im), '이')} ${R.n(n)}의 앞에 섰다. ${moralScore(n.moral) < -0.25 ? '그 나라의 잔혹함을 더는 두고 볼 수 없었다.' : '오래된 원한 때문이었다.'}`, cap ? { x: cap.x, y: cap.y } : null);
+    const readiness = Math.max(0.65, Math.min(2.4, G.hooks.milPower?.(n) ?? 1));
+    const np = Math.sqrt(Math.max(0, n.pop || 0)) / 105 * readiness + rng.range(0, 8);
+    const at = cap ? { x: cap.x, y: cap.y } : null;
+    log('god', 3, `불멸자 ${J(R.i(im), '이')} ${R.n(n)}의 앞에 섰다. ${moralScore(n.moral) < -0.25 ? '그 나라의 잔혹함을 더는 두고 볼 수 없었다.' : '두 세력은 충돌을 피하지 않았다.'}`, at);
     if (np > ip) {
-      woundImm(im, null, rng, `${R.n(n)}의 군대와 맞서다`);
-      if (im.state === 'fallen') fallenDefeated(im, rng, null);
-      log('war', 3, `${J(R.n(n), '은')} 불멸자를 물리쳤다. 그 승리는 노래가 되었지만, 그 나라의 오만도 함께 자랐다.`);
+      const cause = `${R.n(n)}의 군대와 맞서다`;
+      if (im.state === 'fallen') fallenDefeated(im, rng, null, { wound: true, cause, entry: clash });
+      else woundImm(im, null, rng, cause, clash);
+      log('war', 3, `${J(R.n(n), '은')} 불멸자 ${J(R.i(im), '을')} 물리쳤다. 그 승리는 오래 노래로 남았다.`, at, clash);
       n.stability = Math.min(1, n.stability + 0.1);
     } else {
-      if (cap) cap.pop *= 0.7;
-      n.stability = Math.max(0, n.stability - 0.25);
-      log('war', 3, `${R.n(n)}의 군대는 흩어졌고, 수도 ${J(R.t(cap), '은')} 큰 피해를 입었다.`);
-      if (rng.chance(0.25)) woundImm(im, null, rng, '이겼지만 수많은 창에 찔려');
+      const loss = cap ? Math.min(cap.pop, Math.floor(cap.pop * 0.12)) : 0;
+      if (cap) { cap.pop -= loss; n.pop = Math.max(0, n.pop - loss); }
+      n.stability = Math.max(0, n.stability - 0.12);
+      log('war', 3, `${R.n(n)}의 군대는 ${R.i(im)}에게 밀려 흩어졌다.${cap ? ' 수도 ' + J(R.t(cap), '은') + ' 큰 피해를 입었다.' : ''}`, at, clash);
+      if (rng.chance(divineCounterWoundChance(np, ip, 0.045))) woundImm(im, null, rng, '이겼지만 수많은 창에 찔려', clash);
     }
   }
 }
@@ -140,7 +159,7 @@ function holyDeedMaybe(im, rng) {
   const k = rng.wpick(opts, x => x[1]); if (!k) return;
   if (k[0] === 'curse') { const c = rng.pick(curses); liftCurse(c, 'i:' + im.id, `${josa(c.name, '은')} 불멸자 ${R.i(im)}의 손길로 풀렸다. 그것은 오래 기억될 성스러운 일이었다.`); }
   else if (k[0] === 'war') { const [a, b] = rng.pick(wars); G.hooks.endWar(a, b, 'peace'); log('god', 3, `불멸자 ${J(immTok(im), '이')} ${R.n(a)}과 ${R.n(b)} 사이의 싸움터 한가운데로 걸어 들어갔다. 양쪽 군대는 칼을 내려놓았다.`); }
-  else { const b = rng.pick(beasts); b.alive = false; b.died = S.year; log('god', 3, `불멸자 ${J(immTok(im), '이')} 마을을 짓밟던 ${R.b(b)}${josa(b.name, '을')} 쓰러뜨렸다. 사람들은 그 자리에 제단을 세웠다.`, { x: b.x, y: b.y }); if (rng.chance(0.2)) woundImm(im, null, rng, '괴수의 마지막 발톱에'); }
+  else { const b = rng.pick(beasts); b.alive = false; b.died = S.year; log('god', 3, `불멸자 ${J(immTok(im), '이')} 마을을 짓밟던 ${R.b(b)}${josa(b.name, '을')} 쓰러뜨렸다. 사람들은 그 자리에 제단을 세웠다.`, { x: b.x, y: b.y }); if (rng.chance(divineCounterWoundChance(b.power, divineCombat(im), 0.035))) woundImm(im, null, rng, '괴수의 마지막 발톱에'); }
 }
 
 // 업적이나 마법으로 불멸을 얻은 영웅: 권속처럼 오래 세상을 거닐다 물러난다

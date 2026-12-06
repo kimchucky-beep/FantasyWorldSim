@@ -1,5 +1,6 @@
 // 영웅과 괴수
 import { activeImmWounds } from './immwounds.js';
+import { divineSealChance, divineBeastPower } from './immortalCombat.js';
 import { G } from './state.js';
 import { log, R, J, placeOf, locR, nameFeature, featLabel, honor, causeFromText } from './chron.js';
 import { desireMult, desireMeet } from './desires.js';
@@ -239,9 +240,12 @@ function sealResolve(h, q, rng) {
   if (!im || ['sealed', 'slain'].includes(im.state)) { log('hero', 1, `${J(R.h(h), '이')} 이르렀을 때 ${J(R.i(im), '은')} 이미 그곳에 없었다.`, { x: h.x, y: h.y }); return; }
   const dl = q.dl != null ? S.heroes[q.dl] : null;
   const ward = h.spells.filter(id => S.spells[id].effect === 'ward').length;
-  let p = (tactic(h, 'i') || tactic(h, 'h') ? 0.06 : 0) + 0.04 + (h.stats.mag + h.stats.wis) * 0.012 + ward * 0.1 + (h.legend ? 0.22 : 0) + partyPower(h, 'lift') + heroItemDuel(h) * 0.01 + (im.state === 'fallen' ? 0.12 : 0) + (im.tier === 1 ? 0.06 : 0) - (activeImmWounds(im).length ? 0 : 0.03);
-  if (servantAid(h, rng, 'lift')) p += 0.2;
-  if (rng.chance(clamp(p, 0.02, 0.6))) {
+  const divineAid = servantAid(h, rng, 'lift');
+  const help = Math.min(0.30, partyPower(h, 'lift') + heroItemDuel(h) * 0.01);
+  const effort = (tactic(h, 'i') || tactic(h, 'h') ? 0.08 : 0) + (h.stats.mag + h.stats.wis) * 0.012
+    + Math.min(3, ward) * 0.12 + (h.legend ? 0.15 : 0) + help + (divineAid ? 0.18 : 0);
+  const p = divineSealChance(im, effort, activeImmWounds(im).length, ward > 0 || divineAid || help >= 0.15);
+  if (rng.chance(p)) {
     const first = !S.firsts.mortalSeal; S.firsts.mortalSeal = S.firsts.mortalSeal || S.year;
     im.state = 'sealed'; im.sealed = S.year; im.sealedBy = 'h:' + h.id; im.aid = null;
     h.fame += 8; honor(h, 2);
@@ -679,7 +683,7 @@ function duel(h, b, rng) {
   itemBattle(h, rng, R.b(b));
   const conf = confrontOf(h, 'b', b.id);
   const hp = (servantAid(h, rng, 'duel') ? 9 : 0) + heroBlessDuel(h) + heroItemDuel(h) + h.stats.str * 1.3 + h.stats.mag * 0.8 + h.spells.filter(id => S.spells[id].effect === 'war').length * 2 + (h.destiny?.beast === b.id ? 6 : 0) + partyPower(h, 'duel') + (conf?.option === 'means' ? 3 : 0) + rng.range(0, 9);
-  const bp = b.power + rng.range(0, 9);
+  const bp = divineBeastPower(b, S.imms[b.fallenImm]) + rng.range(0, 9);
   if (hp > bp) {
     b.alive = false; b.died = S.year; b.killer = h.id;
     h.fame += 4; h.epithet = h.epithet || `${b.title}${josa(b.title, '을')} 벤 자`;
@@ -798,7 +802,7 @@ function raid(b, t, rng) {
   if (!t || t.ruined != null) return;
   b.region = t.region; b.lastRaid = { n: t.nation, y: S.year };
   const def = t.pop * 0.01 * (1 + 0.15 * spellPow(S.nations[t.nation], 'ward')) * (t.walls ? 1.5 : 1) * nationItemMods(S.nations[t.nation]).monster;
-  if (def > b.power * 3 && rng.chance(0.15)) {
+  if (def > divineBeastPower(b, S.imms[b.fallenImm]) * 3 && rng.chance(b.fallenImm == null ? 0.15 : 0.035)) {
     b.alive = false; b.died = S.year;
     log('war', 2, `${R.t(t)}의 사람들이 힘을 모아 ${R.b(b)}${josa(b.name, '을')} 쓰러뜨렸다.`, { x: t.x, y: t.y });
     return;

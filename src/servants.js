@@ -6,11 +6,11 @@ import { G } from './state.js';
 import { log, R, J, placeOf, locR } from './chron.js';
 import { josa } from './lang.js';
 import { DOMAIN, GOV } from './data.js';
-import { castBless, liftCurse } from './mystic.js';
+import { castBless, castCurse, liftCurse } from './mystic.js';
 import { makeHero } from './heroes.js';
 import { setRuler, declareWar, atWar, relOf, shiftMoral } from './civ.js';
 import { BOND } from './gods.js';
-import { fallenDefeated } from './bonds.js';
+import { fallenDefeated, woundImm } from './bonds.js';
 
 const servants = () => G.S.imms.filter(i => i.tier === 1);
 const lordOf = sv => sv.lord != null ? G.S.imms[sv.lord] : null;
@@ -32,6 +32,7 @@ export function servantAid(h, rng, kind) {
 
 export function servantsYear(rng) {
   const S = G.S;
+  for (const im of S.imms) if (im.state === 'fallen' || im.schism?.state === 'pending') fallenSchismYear(im, rng);
   for (const sv of servants()) {
     if (sv.state === 'aiding') { endAidMaybe(sv, rng); continue; }
     if (sv.state === 'fallen') { judgeFallen(sv, rng); continue; }
@@ -69,7 +70,7 @@ export function fall(sv, rng) {
   const S = G.S, P = G.P, lord = lordOf(sv);
   if (sv.state === 'fallen') return;
   sv.state = 'fallen'; sv.fell = S.year;
-  if (lord) { sv.rel[lord.id] = -100; lord.rel[sv.id] = -100; sv.bonds[lord.id] = 'enemy'; lord.bonds[sv.id] = 'enemy'; sv.lord = null; }
+  if (lord) { sv.formerLord = lord.id; sv.rel[lord.id] = -100; lord.rel[sv.id] = -100; sv.bonds[lord.id] = 'enemy'; lord.bonds[sv.id] = 'enemy'; sv.lord = null; }
   const dom = DOMAIN[sv.domain];
   if (rng.chance(0.55)) {
     // 괴물이 된다
@@ -101,6 +102,105 @@ export function fall(sv, rng) {
     const o = S.nations[oid]; if (o.fallen != null || atWar(n, o) || k >= 4) continue;
     declareWar(n, o, rng, `${R.i(sv)}의 명으로`); k++;
   }
+}
+
+// 타락과 반역은 다르다. 반역은 갈라설 상대와 까닭, 그리고 실제 행동이 있는 일이다.
+const formerLordOf = im => G.S.imms[im.formerLord ?? im.lord ?? (im.tier === 1 ? im.creator : null)];
+const homeOf = im => im.sanctum?.region ?? im.home;
+const divineAt = im => {
+  const S = G.S, hero = S.heroes[im.hero], beast = S.beasts[im.beast];
+  return hero?.alive ? { x: hero.x, y: hero.y } : beast?.alive ? { x: beast.x, y: beast.y } : locR(homeOf(im));
+};
+const presentLord = i => i && (i.state === 'active' || i.state === 'aiding' || i.state === 'fallen');
+const toward = (a, b, max) => Math.max(0, Math.min(max, a - b));
+
+export function fallenSchismYear(im, rng) {
+  const S = G.S;
+  const old = im.schism;
+  const defeated = (im.hero != null && S.heroes[im.hero]?.alive === false) || (im.beast != null && S.beasts[im.beast]?.alive === false);
+  if (im.state !== 'fallen' || defeated) {
+    if (old?.state === 'pending') {
+      old.state = 'abandoned'; old.end = S.year; old.result = S.chron.length;
+      log('god', 2, `${J(R.i(im), '은')} 뜻을 실행하기 전에 더는 세상에 손을 뻗을 수 없게 되었다. 공개적으로 일으킨 반역도 거기서 끊겼다.`, divineAt(im), old.entry);
+    }
+    return false;
+  }
+  if (old?.state === 'pending') {
+    if (S.year < old.due) return false;
+    resolveSchism(im, old, rng);
+    return true;
+  }
+  if (S.year - (im.fell ?? S.year) < 4 || (old && S.year - (old.end ?? old.at) < 120)) return false;
+  const lord = formerLordOf(im);
+  const feud = lord && lord.state !== 'slain' && lord.id !== im.id;
+  const hatred = feud ? toward(0, im.rel?.[lord.id] ?? 0, 100) / 100 : 0;
+  const ambitious = ['ambition', 'envy', 'battle'].includes(im.motive);
+  const severe = ['cruel', 'fickle'].includes(im.temper);
+  const againstLord = feud ? 0.010 + hatred * 0.020 + (ambitious ? 0.018 : 0) : 0;
+  const againstCreator = 0.006 + (ambitious ? 0.015 : 0) + (severe ? 0.008 : 0) + toward(im.trespass || 0, 25, 75) * 0.00016;
+  if (!rng.chance(againstLord + againstCreator)) return false;
+  const target = feud && rng.chance(againstLord / (againstLord + againstCreator)) ? { t: 'i', id: lord.id } : { t: 'o', id: 0 };
+  const prior = (G.idx?.['i:' + im.id] || []).filter(k => S.chron[k]?.y === im.fell && /타락했다|마음이 비틀렸다|은거처를 버리고 세상으로 내려왔다/.test(S.chron[k].text)).at(-1);
+  const entry = S.chron.length;
+  const who = target.t === 'i' ? R.i(lord) : R.o();
+  const why = target.t === 'i'
+    ? hatred >= 0.5 ? '오래된 결별과 원한을 끝내 삼키지 못하고' : '더는 옛 주인의 뜻에 따르지 않겠다고 다짐하며'
+    : (im.trespass || 0) >= 25 ? '섭리가 제 발걸음을 가로막을 때마다 분을 쌓아 온 끝에' : '필멸자의 세상에서 물러나라는 규칙을 제 뜻으로 부정하며';
+  im.schism = { target, at: S.year, due: S.year + rng.int(4, 14), entry, state: 'pending' };
+  log('god', 3, `${J(R.i(im), '이')} ${why} ${J(who, '에게')} 공개적으로 등을 돌렸다. 이제 그 적대는 숨길 일이 아니었다.`, divineAt(im), prior ?? null);
+  if (target.t === 'i') {
+    (im.rel ||= {})[lord.id] = -100; (lord.rel ||= {})[im.id] = -100;
+    (im.bonds ||= {})[lord.id] = 'enemy'; (lord.bonds ||= {})[im.id] = 'enemy';
+  }
+  return true;
+}
+
+function resolveSchism(im, s, rng) {
+  const S = G.S, lord = s.target.t === 'i' ? S.imms[s.target.id] : null;
+  const self = R.i(im), who = lord ? R.i(lord) : R.o(), ref = { t: 'i', id: im.id };
+  const at = divineAt(im);
+  const finish = (state, line, loc = at) => {
+    s.state = state; s.end = S.year; s.result = S.chron.length;
+    log('god', 3, line, loc, s.entry);
+  };
+  if (s.target.t === 'i' && (!lord || lord.state === 'slain')) {
+    finish('abandoned', `${J(self, '이')} 옛 주군에게 맞서려 했으나, 싸움을 받아 줄 이가 세상에 남아 있지 않았다.`);
+    return;
+  }
+  if (lord && presentLord(lord)) {
+    const win = (im.power ?? 0) + rng.range(0, 4) > (lord.power ?? 0) + 2 + rng.range(0, 4);
+    const winner = win ? im : lord, loser = win ? lord : im;
+    finish(win ? 'prevailed' : 'repelled', `${J(self, '이')} 옛 주군 ${J(who, '에게')} 맞섰다. ${J(R.i(loser), '은')} ${R.i(winner)}의 힘에 밀려 물러났다. 어느 쪽도 다시 예전의 이름으로 상대를 부르지 않았다.`, divineAt(lord));
+    const margin = Math.abs((im.power ?? 0) - (lord.power ?? 0));
+    if (margin <= 3 && rng.chance(0.12)) woundImm(loser, null, rng, `${R.i(winner)}와의 반역 전투에서`, s.result);
+    return;
+  }
+  if (!lord) im.trespass = (im.trespass || 0) + 14;
+  // 서로 맞서는 대상이 이 땅에 남긴 실제 축복이나 신앙을 누른다. 창조주 본체와 싸우거나 그 규칙을 삭제하지 않는다.
+  const blessings = (S.curses || []).filter(c => c.active && c.kind === 'bless' && c.caster.t === s.target.t && c.caster.id === s.target.id);
+  const bless = blessings.length ? rng.pick(blessings) : null;
+  if (bless && (bless.power ?? 1) < 3 && rng.chance(lord ? 0.65 : 0.22)) {
+    finish('broke-blessing', `${J(self, '이')} ${who}의 이름으로 베풀어진 ${J(R.c(bless), '을')} 거두었다. 적대는 이제 세상에 흔적을 남겼다.`);
+    liftCurse(bless, ref, `${josa(bless.name, '은')} ${R.i(im)}의 반역으로 힘을 잃었다.`);
+    return;
+  }
+  const peoples = S.nations.filter(n => {
+    if (n.fallen != null || n.faith == null || n.darkLord === im.id || S.heroes[im.hero]?.nation === n.id) return false;
+    const faith = S.faiths[n.faith];
+    return faith && faith.deity === (lord ? lord.id : null);
+  });
+  if (peoples.length) {
+    const n = rng.pick(peoples);
+    const why = `${who}의 권위를 인정하지 않으며`;
+    const actual = castCurse('discord', ref, { t: 'nation', id: n.id }, rng, why);
+    if (actual) {
+      finish('cursed-followers', `${J(self, '이')} ${J(who, '을')} 따르는 ${J(R.n(n), '에')} ${J(R.c(actual), '을')} 걸어 이웃이 그 나라의 말을 믿지 못하게 했다.`, locR(S.towns[n.capital]?.region));
+      return;
+    }
+  }
+  finish('defied', lord
+    ? `${J(self, '이')} 옛 주군 ${who}의 권위를 거부했으나, 은거한 주군은 이에 응하지 않았다.`
+    : `${J(self, '이')} ${who}의 첫 규칙을 듣지 않겠다고 맹세했다. 하늘은 아무 말도 하지 않았다. 다만 어긴 값은 그에게 돌아갈 몫으로 남았다.`);
 }
 
 // 규칙을 지키는 이가 타락한 불멸자를 보고 있다

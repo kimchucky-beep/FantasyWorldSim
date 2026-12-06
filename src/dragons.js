@@ -8,6 +8,7 @@
 // - 드래곤끼리는 싸우지 않는다. 불멸자와는 거의 싸우지 않지만, 싸우면 대개 진다.
 // - 죽으면 500년 뒤 같은 속성의 드래곤이 다른 세계에서 온다.
 import { rememberImmWound } from './immwounds.js';
+import { divineCombat, divineCounterWoundChance } from './immortalCombat.js';
 import { G } from './state.js';
 import { log, R, J, placeOf, locR, honor } from './chron.js';
 import { makeLanguage, makeWord, josa } from './lang.js';
@@ -368,11 +369,11 @@ function immortalClash(d, rng) {
   for (const im of foes) {
     const grudge = d.grudges.some(g => g.t === 'i' && g.id === im.id);
     if (!rng.chance((grudge ? 0.004 : 0.0004) * (isEvil(d) || im.state === 'fallen' ? 2 : 1))) continue;
-    const immWins = rng.chance(im.tier ? 0.7 : 0.88);
+    const dp = Math.max(1, dragonPower(d)); const ip = divineCombat(im); const immWins = rng.chance(clamp(0.79 + (ip - dp) * 0.005, 0.54, 0.97));
     const clash = S.chron.length;
     log('god', 3, `하늘이 두 쪽으로 갈라졌다. 불멸자 ${J(R.i(im), '과')} 드래곤 ${J(R.d(d), '이')} 맞붙은 것이다.`, locR(d.lair));
     if (immWins) {
-      if (rng.chance(0.3)) { rememberImmWound(im, { what: `드래곤 ${d.name}의 숨결에 덴 자국`, cause: R.d(d), entry: clash }); }
+      if (rng.chance(divineCounterWoundChance(dp, ip, 0.075))) { rememberImmWound(im, { what: `드래곤 ${d.name}의 숨결에 덴 자국`, cause: R.d(d), entry: clash }); }
       if (rng.chance(0.3)) { log('god', 3, `싸움 끝에 ${J(R.d(d), '은')} ${R.i(im)}의 손에 쓰러졌다. 다른 세계에서 온 이가 이 세계의 흙으로 돌아갔다.`, locR(d.lair)); dragonGone(d, `${R.i(im)}의 손에 쓰러졌다`, { t: 'i', id: im.id }, rng); return; }
       else if (rng.chance(0.5)) wound(d, { t: 'i', id: im.id }, `${J(R.i(im), '이')} 드래곤의 비늘을 찢었다`);
       else log('god', 2, `${J(R.d(d), '은')} ${R.i(im)}에게 밀려 둥지로 돌아갔다. 비늘 몇 장을 잃었을 뿐, 상처는 깊지 않았다.`, locR(d.lair));

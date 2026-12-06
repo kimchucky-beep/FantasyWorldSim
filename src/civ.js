@@ -3,6 +3,7 @@ import { G } from './state.js';
 import { log, R, J, placeOf, locR, nameFeature, featLabel, natName, spName, lastAbout, causeFromText } from './chron.js';
 import { makeLanguage, deriveLanguage, nameFrom, conceptsFor, lex, josa, makeWord, styleForDomain } from './lang.js';
 import { TECHS, TECH, GOV, townKind, EFFECTS, DOMAIN, techTier, eraName, TECH_ERAS } from './data.js';
+import { applyTechCollapse, recordTechShock, recordTechRecovery } from './techCollapse.js';
 import { suit, deriveLifespan, hybridize } from './life.js';
 import { regionFertMult, nationCurseMods, castCurse, pickCurseFor } from './mystic.js';
 import { makeHero, heroDies, rulerTitle } from './heroes.js';
@@ -450,7 +451,7 @@ export function civYear(rng) {
     n.hunger = pop > 0 ? hungry / pop : 0; // 나라 사람 가운데 배곯는 이의 몫(누적)
   }
   diplomacy(rng);
-  for (const n of alive()) { techYear(n, rng); magicYear(n, rng); govYear(n, rng); moralYear(n, rng); }
+  for (const n of alive()) { applyTechCollapse(n, checkLost); techYear(n, rng); magicYear(n, rng); govYear(n, rng); moralYear(n, rng); }
   faithYear(rng);
   hybridYear(rng);
   computeTerritory();
@@ -877,13 +878,13 @@ function absorb(big, small, conquered = false) {
   onNationGone(small, big);
   for (const tid of small.towns) { const t = S.towns[tid]; t.nation = big.id; t.loyalty = conquered ? 0.4 : 0.8; big.towns.push(tid); }
   small.towns = [];
-  fallNation(small, conquered ? null : `${J(R.n(small), '은')} 이름만 남기고 ${R.n(big)} 속으로 녹아들었다.`);
+  fallNation(small, conquered ? null : `${J(R.n(small), '은')} 이름만 남기고 ${R.n(big)} 속으로 녹아들었다.`, true);
   { const bt = techTier(big); for (const k of small.tech) if (!big.tech.includes(k) && (!conquered || TECH[k].tier <= bt || G.rng.chance(0.3))) big.tech.push(k); }
   for (const k of small.tech) checkLost(k);
   for (const k of small.spells) if (!big.spells.includes(k)) big.spells.push(k);
 }
 
-export function fallNation(n, msg) {
+export function fallNation(n, msg, techInherited = false) {
   const S = G.S;
   if (n.fallen != null) return;
   // 무엇 때문에 무너졌는가: 가장 가까운 싸움의 기록과, 치르던 전쟁을 선포한 기록
@@ -897,7 +898,7 @@ export function fallNation(n, msg) {
   n.wars = []; n.allies = [];
   const r = S.heroes[n.ruler]; if (r && r.alive) { r.role = 'adventurer'; r.exiled = true; }
   onNationGone(n, null);
-  for (const k of n.tech) checkLost(k);
+  if (!techInherited) for (const k of n.tech) checkLost(k);
   log('civ', 3, msg || `${J(R.n(n), '이')} 무너졌다. ${n.founded != null ? (S.year - n.founded) + '년 만의 일이었다.' : ''}`, null, fallCause.length ? fallCause : null);
   onNationFall(n);
 }
@@ -957,11 +958,14 @@ function battle(u, rng) {
   const bname = t.name + ' 전투';
   const before = { town: t.id, attacker: a.id, defender: b.id, commander: hero?.alive ? hero.id : null,
     army: u.size, capital: t.id === b.capital, fortified: !!t.walls, fallen: [] };
+  const priorPop = t.pop;
   const report = (outcome, importance, line) => {
     const refs = outcome === 'defended' ? ' 목표는 ' + R.t(t) + '였다.' : ' 수비국은 ' + R.n(b) + '이었다.';
     const leader = before.commander == null ? '' : ' 공격군을 이끈 이는 ' + R.h(hero) + '.';
     const k = S.chron.length;
-    return warBattle(a, b, { ...before, outcome }, k, importance, bname + ': ' + line + refs + leader, t);
+    const e = warBattle(a, b, { ...before, outcome }, k, importance, bname + ': ' + line + refs + leader, t);
+    recordTechShock(b, t, outcome, k, priorPop);
+    return e;
   };
   let entry;
   addSpRel(a.sp, t.sp, -2);
@@ -987,9 +991,9 @@ function battle(u, rng) {
       const wasCap = b.capital === t.id;
       remember(b, 'n:' + a.id, wasCap ? -30 : -8);
       if (wasCap) { onCapitalTaken(a, b); if (rng.chance(0.4)) loseTech(b, `수도 ${R.t(t)}${josa(t.name, '이')} 함락되며 도서관과 공방이 불타,`, rng); }
+      entry = report('captured', wasCap ? 3 : t.pop > 4000 ? 2 : 1, J(R.n(a), '이') + ' ' + J(R.t(t), '을') + ' 손에 넣었다.');
       b.towns = b.towns.filter(x => x !== t.id); a.towns.push(t.id); t.nation = a.id; t.loyalty = 0.3;
       if (a.moral.mercy > 0.3) shiftMoral(a.moral, 'mercy', 0.01);
-      entry = report('captured', wasCap ? 3 : t.pop > 4000 ? 2 : 1, J(R.n(a), '이') + ' ' + J(R.t(t), '을') + ' 손에 넣었다.');
       if (hero) G.hooks.heroDeed(hero, 'conquer', t);
       if (!b.towns.length) fallNation(b, `${J(R.n(b), '은')} 마지막 도시 ${J(R.t(t), '을')} 잃고 사라졌다.`);
       else if (b.towns.length <= 2 && a.pop > b.pop * 3 && rng.chance(0.35 + a.moral.mercy * 0.15)) {
@@ -1056,8 +1060,9 @@ function foodChain(t, n) {
   }
 }
 
-function techYear(n, rng) {
+export function techYear(n, rng) {
   const S = G.S;
+  if (n.techCollapse?.until > S.year) return;
   // 교역 상대: 싸우지 않고, 사이가 아주 나쁘지 않은 이웃
   const partners = Object.keys(n.contact).map(Number).filter(id => { const m = S.nations[id]; return m.fallen == null && !n.wars.includes(id) && (n.rel[id] ?? 0) > -15; }).length;
   n.partners = partners;
@@ -1100,6 +1105,7 @@ function techYear(n, rng) {
   if (t.tier >= 5 && partners < 2) cost *= 3;
   if (n.research < cost) return;
   n.research -= cost; n.tech.push(t.key);
+  recordTechRecovery(n, t.key);
   if (!S.firsts['tech-' + t.key]) {
     S.firsts['tech-' + t.key] = S.year;
     const newEra = !S.firsts['era-' + t.tier];
@@ -1143,14 +1149,14 @@ export function loseTech(n, why, rng, quiet) {
   if (!quiet) log('civ', 1, `${why} ${J(R.n(n), '은')} 「${TECH[k].name}」${josa(TECH[k].name, '을')} 잊었다.`);
   checkLost(k);
 }
-export function checkLost(k) {
+export function checkLost(k, cause) {
   const S = G.S;
   if (!S.firsts['tech-' + k]) return;
   if (S.nations.some(m => m.fallen == null && m.tech.includes(k))) return;
   S.lostTech = S.lostTech || {};
   if (S.lostTech[k]) return;
   S.lostTech[k] = S.year;
-  log('civ', 3, `세상에서 「${TECH[k].name}」${josa(TECH[k].name, '을')} 아는 이가 모두 사라졌다. 그것은 잊힌 기술이 되었다.`);
+  log('civ', 3, `세상에서 「${TECH[k].name}」${josa(TECH[k].name, '을')} 아는 이가 모두 사라졌다. 그것은 잊힌 기술이 되었다.`, null, cause);
 }
 
 // ── 마법 익히기 ─────────────────────────

@@ -571,6 +571,12 @@ export function inspect(ref, center) {
       ${i.linger ? `<span class="k">머무는 성향</span><span>${{ early: '일찍 물러나는 이', normal: '할 일을 마치면 물러나는 이', long: '오래 머무는 이', ages: '여러 시대를 거니는 이' }[i.linger]}</span>` : ''}
       <span class="k">강림</span><span>${i.descended != null ? yr(i.descended) : '아직'}</span>
       ${i.withdrew != null ? `<span class="k">은거</span><span>${yr(i.withdrew)}</span>` : ''}
+      ${(() => {
+        const schism = i.schism, target = schism?.target;
+        if (target?.t !== 'i' && target?.t !== 'o') return '';
+        const enemy = target.t === 'o' ? L('o', 0, S.creator.name) : S.imms[target.id] ? L('i', target.id, S.imms[target.id].name) : '';
+        return enemy ? '<span class="k">반역의 대상</span><span>' + enemy + (schism.state === 'pending' ? ' · 도전 중' : '') + '</span>' : '';
+      })()}
       ${i.lord != null ? `<span class="k">주군</span><span>${L('i', i.lord, S.imms[i.lord].name)}</span>` : ''}</div>
       <h3>인물</h3>${immCharacter(i).map(p => `<p>${esc(p)}</p>`).join('')}
       ${immDeeds(i)}
@@ -613,6 +619,7 @@ export function inspect(ref, center) {
       <span class="k">동맹</span><span>${n.allies.map(x => L('n', x, natName(S.nations[x]))).join(', ') || '없음'}</span>
       <span class="k">교역 상대</span><span>${partners.slice(0, 6).map(p => `${L('n', p.nation.id, natName(p.nation))} <span class="muted">(${p.vol >= 8 ? '활발' : p.vol >= 4 ? '꾸준' : '드묾'})</span>`).join(', ') || '없음'}</span>
       <span class="k">기술 단계</span><span>${eraName(techTier(n))}</span>
+      ${n.techCollapse ? `<span class="k">기술의 단절</span><span>${yr(n.techCollapse.year)} · ${eraName(n.techCollapse.from)}에서 ${eraName(n.techCollapse.to)}로 후퇴. ${n.techCollapse.recovered != null ? '전쟁 이전 단계 회복: ' + yr(n.techCollapse.recovered) : n.fallen != null ? '회복하기 전에 나라가 사라졌다.' : S.year < n.techCollapse.until ? '장인과 전승 기반을 다시 세우는 중.' : '남은 기술에서 연구를 다시 시작했다.'}</span>` : ''}
       <span class="k">기술</span><span>${n.tech.map(k => `<span class="tag">${TECH[k].name}</span>`).join('') || '없음'}</span>
       ${n.fallen == null ? `<span class="k">다음 기술</span><span>${nextTechHtml(n)}</span>` : ''}
       <span class="k">마법</span><span>${n.spells.map(x => L('m', x, S.spells[x].name)).join(', ') || '없음'}</span></div>

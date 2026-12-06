@@ -22,9 +22,7 @@ const far = (a, b) => Math.hypot(wrapDx(a.x - b.x), a.y - b.y);
 
 export function returnYear(rng) {
   heroReturns(rng);
-  healImmWoundsYear();
-  immReturns(rng);
-  errandYear(rng);
+  immPresenceYear(rng);
   unsealYear(rng);
   providenceYear(rng);
 }
@@ -120,24 +118,42 @@ function immCause(im) {
   return null;
 }
 
+const RETURN_CHANCE = [0.14, 0.052]; // 개인마다 굴리지 않고, 비어 있는 세상의 몫을 한 번만 굴린다.
+const REASON_WEIGHT = { free: 7, avenge: 6, save: 4, mourn: 2 };
+const errandDue = (year, rng) => year + rng.int(14, 34);
+
+export function immPresenceYear(rng) {
+  // 예전 버전에서 귀환 직후 사명 종료로 다시 은거한 이에게 남은 심부름을 지운다.
+  for (const im of G.S.imms) if (im.errand && im.state !== 'active') im.errand = null;
+  healImmWoundsYear();
+  errandYear(rng);
+  immReturns(rng);
+}
+
 function immReturns(rng) {
   const S = G.S;
-  for (const im of S.imms) {
-    if (im.state !== 'withdrawn' || im.errand) continue;
-    if (S.year - (im.withdrew ?? S.year) < 100) continue;
+  // 타락해 왕좌나 괴수의 몸을 택한 이의 운명은 일반적인 귀환 자리와 별개다.
+  const present = S.imms.filter(im => im.state === 'active' || im.state === 'aiding').length;
+  if (present >= RETURN_CHANCE.length) return;
+  const eligible = S.imms.filter(im => im.state === 'withdrawn' && !im.errand &&
+    S.year - (im.withdrew ?? S.year) >= (activeImmWounds(im).length ? 200 : 100));
+  if (!eligible.length || !rng.chance(RETURN_CHANCE[present])) return;
+  const cand = eligible.map(im => {
     const c = immCause(im);
-    const hurt = Math.pow(0.6, activeImmWounds(im).length);
-    const p = (c ? { free: 0.012, avenge: 0.01, save: 0.008, mourn: 0.004 }[c.kind] : 0.0003) * hurt;
-    if (!rng.chance(p)) continue;
-    emerge(im, c || { kind: 'mourn' }, rng);
-  }
+    const rested = S.year - im.withdrew;
+    const weight = (c ? REASON_WEIGHT[c.kind] : 1) * (im.tier === 0 ? 1.6 : 1) *
+      (1 + Math.min(1, rested / 800)) * Math.pow(0.68, Math.min(5, activeImmWounds(im).length));
+    return { im, c, weight };
+  });
+  const { im, c } = rng.wpick(cand, x => x.weight);
+  emerge(im, c || { kind: 'mourn' }, rng);
 }
 
 function emerge(im, c, rng) {
   const S = G.S;
   const slept = S.year - (im.withdrew ?? S.year);
   im.state = 'active'; im.emerged = S.year; im.hidingSince = null;
-  im.errand = { ...c, since: S.year };
+  im.errand = { ...c, since: S.year, due: errandDue(S.year, rng), followup: false };
   im.trespass = (im.trespass || 0) + 1;
   const who = lordOf(im), tier = im.tier === 1 ? `${who ? R.i(who) + '의 ' : ''}권속 ` : '불멸자 ';
   const what = c.kind === 'free' ? `봉인된 ${J(R.i(S.imms[c.id]), '을')} 풀겠다는 뜻이었다`
@@ -155,9 +171,9 @@ function errandYear(rng) {
   for (const im of S.imms) {
     const e = im.errand;
     if (!e || im.state !== 'active') continue;
-    e.tries = (e.tries || 0) + 1;
-    im.trespass = (im.trespass || 0) + 1;
-    if (e.tries < 25 && !rng.chance(0.3)) continue;
+    // 과거 저장의 진행 중인 심부름에도 새 기한을 부여하되 오래 묵었으면 바로 결말을 낸다.
+    e.due ??= errandDue(e.since ?? S.year, rng);
+    if (S.year < e.due) continue;
     const ok = doErrand(im, e, rng);
     im.errand = null;
     aftermath(im, e, ok, rng);
@@ -195,7 +211,7 @@ function strike(im, e, rng) {
     if (!b || !b.alive) return false;
     b.alive = false; b.died = S.year;
     log('god', 3, `${J(R.i(im), '이')} ${J(R.b(b), '을')} 찾아갔다. 싸움은 한나절도 가지 않았다. 사람들은 그 자리에 제단을 세우고, 누가 그것을 쓰러뜨렸는지는 끝내 알지 못했다.`, { x: b.x, y: b.y });
-    if (rng.chance(0.25)) woundImm(im, null, rng, '괴수의 마지막 발톱에');
+    if (rng.chance(0.03)) woundImm(im, null, rng, '괴수의 마지막 발톱에');
     return true;
   }
   if (e.t === 'h') {
@@ -216,7 +232,7 @@ function strike(im, e, rng) {
     const d = S.dragons?.[e.id];
     if (!d || !d.alive) return false;
     woundDragon(d, { t: 'i', id: im.id }, `${R.i(im)}의 손이 드래곤의 날개를 꺾었다`);
-    if (rng.chance(0.4)) woundImm(im, null, rng, '드래곤의 숨결에');
+    if (rng.chance(0.1)) woundImm(im, null, rng, '드래곤의 숨결에');
     return true;
   }
   const w = S.hordes?.[e.id];
@@ -229,7 +245,7 @@ function strike(im, e, rng) {
 // 일을 마친 뒤: 새 인연이 또 다른 맹세를 낳거나, 상처 입거나, 타락하거나, 다시 은거한다
 function aftermath(im, e, ok, rng) {
   const S = G.S;
-  if (ok && e.kind === 'avenge' && rng.chance(0.2)) woundImm(im, null, rng, '필멸자의 일에 손대다가');
+  if (ok && e.kind === 'avenge' && !['b', 'd'].includes(e.t) && rng.chance(0.02)) woundImm(im, null, rng, '필멸자의 일에 손대다가');
   // 타락: 한번 세상에 발을 들인 권속은 돌아가지 못하기도 한다
   const lord = lordOf(im);
   if (im.tier === 1 && rng.chance(im.moral < -0.2 || !lord || lord.state === 'sealed' ? 0.18 : 0.04)) {
@@ -238,9 +254,10 @@ function aftermath(im, e, ok, rng) {
     return;
   }
   // 새로 맺은 인연이 새 맹세를 부른다
-  const c = immCause(im);
-  if (c && rng.chance(0.45)) {
-    im.errand = { ...c, since: S.year };
+  const c = !e.followup && immCause(im);
+  const fresh = c && ['kind', 't', 'id', 'victim', 'n', 'sp'].some(k => (c[k] ?? null) !== (e[k] ?? null));
+  if (fresh && rng.chance(0.32)) {
+    im.errand = { ...c, since: S.year, due: errandDue(S.year, rng), followup: true };
     im.trespass = (im.trespass || 0) + 1;
     log('god', 2, `한 가지를 끝낸 ${J(R.i(im), '은')} 돌아가지 않았다. ${ERRAND[c.kind]} — 세상에 내려온 이에게는 늘 다음 일이 생긴다.`);
     return;

@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import { G } from '../src/state.js';
+import { newWorld, step, loadWorld } from '../src/sim.js';
+import { TECHS, techTier } from '../src/data.js';
+import { civMonth, foundNation, foundTown, checkLost, techYear } from '../src/civ.js';
+import { recordTechShock, applyTechCollapse } from '../src/techCollapse.js';
+import { log, R } from '../src/chron.js';
+import { warBegan } from '../src/sagas.js';
+
+newWorld('dark-age');
+while (G.S.era !== 'mortal' || !G.S.nations.length) step();
+let S=G.S; const seedNation=S.nations[0], sp=S.species[seedNation.sp];
+const lands=G.P.regions.filter(r=>r.land && G.townAtRegion[r.id]==null).slice(0,16);
+const setup=(slot, n=5)=>{
+  const a=foundNation(sp,lands[slot].id,{gov:'empire',pop:30000,silent:true});
+  const ts=[S.towns[a.capital]];
+  for(let i=1;i<n;i++)ts.push(foundTown(a,lands[slot+i].id,30000,sp.id));
+  a.pop=ts.length*30000;
+  a.tech=TECHS.map(t=>t.key);
+  a.research=300000;
+  for(const t of TECHS) S.firsts['tech-'+t.key]=S.year;
+  return {a, ts};
+};
+const {a,ts}=setup(0);
+const {a:neighbor}=setup(5,1);
+const hit=(n,t,how)=>{
+  const i=G.S.chron.length;
+  log('war',2,R.n(n)+'의 '+R.t(t)+'이 피해를 입었다.',t);
+  recordTechShock(n,t,how,i,t.pop);
+  return i;
+};
+assert.equal(applyTechCollapse(a,checkLost),null,'Time and an existing war are not sufficient');
+a.wars=[neighbor.id];
+assert.equal(applyTechCollapse(a,checkLost),null);
+hit(a,ts[0],'defended');
+assert.equal(a.techDamage,undefined);
+const first=hit(a,ts[0],'razed');
+for(let i=0;i<10;i++) hit(a,ts[0],'looted');
+assert.equal(Object.keys(a.techDamage.hits).length,1);
+assert.equal(applyTechCollapse(a,checkLost),null);
+const second=hit(a,ts[1],'razed'), third=hit(a,ts[2],'razed');
+for(const t of ts.slice(0,3)){t.ruined=S.year; t.pop=0;G.townAtRegion[t.region]=null;}
+a.towns=ts.slice(3).map(t=>t.id);a.capital=ts[3].id;a.pop=60000;a.wars=[];
+const snapshot=JSON.stringify(S);
+loadWorld(JSON.parse(snapshot)); S=G.S;
+const n=G.S.nations[a.id];assert.equal(Object.keys(n.techDamage.hits).length,3);
+const result=applyTechCollapse(n,checkLost);
+assert.equal(result.depth,'foundations');assert.equal(techTier(n),0);
+assert.deepEqual(n.tech,['fire','stone','story']);
+assert.equal(n.research,0);
+assert.deepEqual(G.S.chron[n.techCollapse.entry].c,[first,second,third]);
+assert.ok(G.S.nations[neighbor.id].tech.includes('steam'));
+assert.equal(G.S.lostTech?.steam,undefined);
+assert.equal(applyTechCollapse(n,checkLost),null);
+const rebuilt=JSON.stringify(G.S);
+loadWorld(JSON.parse(rebuilt)); S=G.S;
+const rebuiltNation=G.S.nations[n.id], r=rebuiltNation.techCollapse;
+rebuiltNation.research=100000;
+const rng={chance:()=>false,pick:xs=>xs.find(t=>t.key==='farming')||xs[0]};
+techYear(rebuiltNation,rng);
+assert.equal(techTier(rebuiltNation),0,'the immediate pause survives reload');
+G.S.year=r.until; techYear(rebuiltNation,rng);
+assert.equal(techTier(rebuiltNation),1,'normal research advances from surviving basics');
+assert.ok(rebuiltNation.tech.includes('farming'));
+assert.equal(G.S.chron.at(-1).c,r.entry,'recovery links to the collapse');
+
+// Less concentrated losses destroy only the upper layers.
+const {a:limited,ts:lt}=setup(6,5);
+const {a:att}=setup(11,1);
+hit(limited,lt[0],'captured');
+hit(limited,lt[1],'looted');
+hit(limited,lt[2],'looted');
+lt[0].nation=att.id; limited.towns.shift(); limited.capital=lt[1].id;
+lt[1].pop*=.3;lt[2].pop*=.3;
+const reduced=applyTechCollapse(limited,checkLost);
+assert.equal(reduced.depth,'severe');assert.ok(reduced.to>=1&&reduced.to<reduced.from);
+assert.ok(limited.tech.includes('writing')); assert.ok(!limited.tech.includes('steam'));
+
+// Actual battle starts a damage record; defense alone doesn't create one.
+const fresh=foundNation(sp,lands[12].id,{gov:'kingdom',pop:40000,silent:true});
+const targets=[S.towns[fresh.capital],foundTown(fresh,lands[13].id,40000,sp.id),foundTown(fresh,lands[14].id,40000,sp.id)];
+fresh.tech=['fire','stone','story','writing','iron']; fresh.pop=120000;
+att.wars=[fresh.id];fresh.wars=[att.id];att.warStart[fresh.id]=S.year;fresh.warStart[att.id]=S.year;
+const capital=targets[0];warBegan(att,fresh,'시험');att.moral.mercy=-.8;
+const army=()=>({type:'army',nation:att.id,enemy:fresh.id,target:capital.id,from:att.capital,size:40000000,path:[],pi:0});
+G.S.units=[army()];civMonth({chance:p=>p>=.3,range:()=>1});
+const hitTown=fresh.techDamage.hits[capital.id];
+assert.equal(hitTown.outcome,'razed');
+assert.equal(G.S.chron[hitTown.entry].battle.outcome,'razed');
+assert.equal(applyTechCollapse(fresh,checkLost),null);
+console.log('tech collapse: no random/single-city wipe, local damaged knowledge, two depths, fresh research, save/reload, actual battle and causal entries');
