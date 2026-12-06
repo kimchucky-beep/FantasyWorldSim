@@ -111,10 +111,65 @@ export function applyEdit(P, e, batch = false) {
         P.elev[i] = Math.min(1.2, P.elev[i] + e.amt * Math.exp(-((d / r) ** 2)));
       }
     }
+  } else if (e.type === 'tectonic') {
+    tectonicLand(P, e);
   } else if (e.type === 'biome') {
     for (const i of P.regions[e.region].cells) if (P.elev[i] > 0 && !P.lake[i]) P.biomeEdit[i] = BI[e.biome];
   }
   if (!batch) { computeClimate(P); computeHydro(P); regionProps(P); }
+}
+
+
+// 재앙의 해안선은 지역 번호를 바꾸지 않는다. 옛 지명·이야기·저장 데이터가 번호를 참조한다.
+function tectonicLand(P, e) {
+  const R = P.regions;
+  for (const [ids, land] of [[e.sink, false], [e.rise, true]]) for (const id of ids) {
+    const r = R[id]; r.land = land;
+    for (const i of r.cells) {
+      P.elev[i] = land ? 0.055 + Math.max(0, P.tnoise[i]) * 0.18 : -0.085 - Math.max(0, P.elev[i]) * 0.25;
+      P.biomeEdit[i] = -1;
+    }
+  }
+  for (const r of R) {
+    r.nbLand = r.nb.filter(id => R[id].land);
+    r.nbSea = r.nb.filter(id => !R[id].land);
+    r.coast = r.land && r.nbSea.length > 0;
+  }
+  for (const r of R) r.hop2 = r.land ? [...new Set(r.nbSea.flatMap(id => R[id].nbLand))].filter(id => id !== r.id && !r.nbLand.includes(id)) : [];
+  const old = P.landmassOf, next = new Int32Array(R.length).fill(-1);
+  const landArea = R.reduce((sum,r) => sum + (r.land ? r.area : 0), 0);
+  const seen = new Set(), parts = [], claimed = new Set();
+  for (const r of R) {
+    if (!r.land || seen.has(r.id)) continue;
+    const ids = [r.id], overlap = new Map(); let area = 0;
+    seen.add(r.id);
+    for (let k = 0; k < ids.length; k++) {
+      const id = ids[k]; area += R[id].area;
+      if (old[id] >= 0) overlap.set(old[id], (overlap.get(old[id]) ?? 0) + R[id].area);
+      for (const nb of R[id].nbLand) if (!seen.has(nb)) { seen.add(nb); ids.push(nb); }
+    }
+    if (ids.reduce((sum,id) => sum + R[id].cells.length, 0) >= 6 * K * K) parts.push({ ids, area, overlap });
+  }
+  for (const f of P.features) if (f.type === 'continent' || f.type === 'island') f.inactive = true;
+  for (const p of parts.sort((a,b) => b.area - a.area)) {
+    const matched = Array.from(p.overlap).filter(([id]) => !claimed.has(id)).sort((a,b) => b[1] - a[1] || a[0] - b[0])[0]?.[0];
+    const f = matched == null ? { id: P.features.length } : P.features[matched];
+    if (matched == null) P.features.push(f);
+    claimed.add(f.id);
+    const mid = R[p.ids.reduce((a,b) => R[a].area >= R[b].area ? a : b)];
+    Object.assign(f, { type: p.area > landArea * 0.05 ? 'continent' : 'island', inactive: false, regions:p.ids, area:p.area,
+      x: matched != null && p.ids.includes(P.regionOf[Math.floor(f.y) * W + Math.floor(f.x)]) ? f.x : mid.x,
+      y: matched != null && p.ids.includes(P.regionOf[Math.floor(f.y) * W + Math.floor(f.x)]) ? f.y : mid.y });
+    for (const id of p.ids) next[id] = f.id;
+  }
+  P.landmassOf = next;
+  const water = new Set(['ocean','sea']);
+  for (const r of R) {
+    r.feats = r.feats.filter(id => {
+      const f = P.features[id]; return !f.inactive && f.type !== 'continent' && f.type !== 'island' && (r.land !== water.has(f.type));
+    });
+    if (next[r.id] >= 0) r.feats.unshift(next[r.id]);
+  }
 }
 
 export function computeClimate(P) {

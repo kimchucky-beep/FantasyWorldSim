@@ -24,7 +24,7 @@ export function returnYear(rng) {
   heroReturns(rng);
   immPresenceYear(rng);
   unsealYear(rng);
-  providenceYear(rng);
+  if (!G.S.creator.averted) providenceYear(rng);
 }
 
 // ── 물러났던 영웅이 돌아온다 ───────────────────────
@@ -329,7 +329,7 @@ function providenceYear(rng) {
 // 지은 이도 불멸자를 지우지는 않는다. 규칙을 백 번 넘게 어긴 자를 백 년 동안 봉인할 뿐이다
 export function slay(im, rng) {
   const S = G.S;
-  if (['slain', 'sealed'].includes(im.state)) return;
+  if (S.creator.averted || ['slain', 'sealed'].includes(im.state)) return;
   im.state = 'sealed'; im.sealed = S.year; im.sealedBy = 'creator'; im.sealTerm = 100; im.errand = null;
   S.creator.acts++;
   const h = im.hero != null ? S.heroes[im.hero] : null, b = im.beast != null ? S.beasts[im.beast] : null;

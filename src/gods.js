@@ -357,7 +357,7 @@ function quarrel(a, b, rng) {
   } else if (l.tier === 0 && gap > 3 && !l.lord && !Object.values(l.bonds).includes('vassal') && rng.chance(0.35)) {
     l.lord = w.id; setBond(l, w, 'lord', 'vassal'); setRel(l, w, 10);
     log('god', 3, `패한 ${J(immTok(l), '은')} ${J(immTok(w), '의')} 아래에 서기로 맹세했다. 불멸자들 사이에 처음으로 위아래가 생겼다.`);
-  } else if (gap > 3.5 && w === a && rng.chance(0.15)) {
+  } else if (!S.creator.averted && gap > 3.5 && w === a && rng.chance(0.15)) {
     // 싸움을 걸어 세상을 부순 쪽을 태초의 신이 봉인한다
     w.state = 'sealed'; w.sealed = S.year; w.sealedBy = 'creator'; w.sealTerm = rng.int(100, 500); S.creator.acts++;
     log('god', 3, `싸움이 세상을 무너뜨릴 지경에 이르자, 오랫동안 지켜보기만 하던 ${J(R.o(), '이')} 손을 들었다. 「불멸자끼리의 싸움이 세상을 무너뜨려서는 안 된다.」 규칙을 어긴 ${J(immTok(w), '은')} ${placeOf(w.home)} 깊은 곳에 ${w.sealTerm}년 동안 봉인되었다.`, locR(w.home));
@@ -565,11 +565,11 @@ function heavenDrift(rng, scale) {
 // 지성 시대: 해마다
 export function godsYear(rng) {
   const S = G.S;
-  { const c = S.creator; if ((c.mysteries || 0) < 7 && rng.chance(0.004)) { makeMystery({ t: 'o' }, rng); c.mysteries = (c.mysteries || 0) + 1; } if ((c.items || 0) < 5 && rng.chance(0.002)) { makeItem({ t: 'o' }, rng, { t: 'lost', region: rng.pick(G.P.regions.filter(r => r.land)).id }, '아무도 모르게'); c.items = (c.items || 0) + 1; } }
+  if (!S.creator.averted) { const c = S.creator; if ((c.mysteries || 0) < 7 && rng.chance(0.004)) { makeMystery({ t: 'o' }, rng); c.mysteries = (c.mysteries || 0) + 1; } if ((c.items || 0) < 5 && rng.chance(0.002)) { makeItem({ t: 'o' }, rng, { t: 'lost', region: rng.pick(G.P.regions.filter(r => r.land)).id }, '아무도 모르게'); c.items = (c.items || 0) + 1; } }
   for (const im of active()) {
-    if (im.errand) continue; // 귀환한 불멸자의 활동은 새로운 목적을 따라 별도로 처리한다.
+    if (im.catastropheRoot != null || im.errand) continue; // 귀환한 불멸자의 활동은 새로운 목적을 따라 별도로 처리한다.
     if (rng.chance(im.linger === 'ages' ? 0.05 : im.linger === 'long' ? 0.07 : 0.09)) act(im, rng, true);
-    if (im.state === 'active' && !isDone(im) && S.year - Math.max(S.mortalStart, im.descended ?? 0) > (im.deadline ?? 300 + im.id * 40)) {
+    if (!S.creator.averted && im.state === 'active' && !isDone(im) && S.year - Math.max(S.mortalStart, im.descended ?? 0) > (im.deadline ?? 300 + im.id * 40)) {
       S.creator.acts++;
       log('god', 2, `${R.o()}의 규칙에 따라 ${J(immTok(im), '도')} 더는 세상에 머물 수 없었다.`.replace('도도', '도'));
       withdraw(im, rng);

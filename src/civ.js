@@ -968,14 +968,14 @@ function absorb(big, small, conquered = false) {
   for (const k of small.spells) if (!big.spells.includes(k)) big.spells.push(k);
 }
 
-export function fallNation(n, msg, techInherited = false) {
+export function fallNation(n, msg, techInherited = false, cause = null) {
   const S = G.S;
   if (n.fallen != null) return;
   // 무엇 때문에 무너졌는가: 가장 가까운 싸움의 기록과, 치르던 전쟁을 선포한 기록
   const lastFight = lastAbout(['n:' + n.id], 3, e => e.cat === 'war');
   let declared = null; const WL = S.warlog || [];
   for (let i = WL.length - 1; i >= 0 && declared == null; i--) { const w = WL[i]; if (w.end == null && w.open != null && (w.a === n.id || w.b === n.id)) declared = w.open; }
-  const fallCause = [lastFight, declared].filter(x => x != null);
+  const fallCause = cause != null ? [].concat(cause) : [lastFight, declared].filter(x => x != null);
   for (const { other, pact } of autonomyPartners(n)) {
     const small = n.autonomyPact === pact ? n : other, big = small === n ? other : n;
     closePact(small, big, J(R.n(n), '이') + ' 무너졌다');
@@ -1121,15 +1121,15 @@ function killDefender(b, rng, bname) {
   return null;
 }
 
-export function ruinTown(t, msg) {
+export function ruinTown(t, msg, options = {}) {
   const S = G.S, n = S.nations[t.nation];
   t.ruined = S.year; t.ruinWhy = t.ruinWhy || msg; t.lastNation = n.id; t.pop = 0;
   n.towns = n.towns.filter(x => x !== t.id);
   G.townAtRegion[t.region] = null;
-  log('war', 2, msg, { x: t.x, y: t.y }, causeFromText(msg, ['t:' + t.id], 30) ?? lastAbout(['t:' + t.id], 15, e => e.imp >= 2));
-  if (!n.towns.length) fallNation(n);
+  if (!options.quiet) log('war', 2, msg, { x: t.x, y: t.y }, causeFromText(msg, ['t:' + t.id], 30) ?? lastAbout(['t:' + t.id], 15, e => e.imp >= 2));
+  if (!n.towns.length) fallNation(n, options.fallText, false, options.cause);
   else if (n.capital === t.id) n.capital = n.towns[0];
-  computeTerritory();
+  if (!options.batch) computeTerritory();
 }
 
 // ── 기술 ─────────────────────────────
