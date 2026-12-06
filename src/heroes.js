@@ -700,6 +700,11 @@ function duel(h, b, rng) {
 
 // 은거한 불멸자를 만나다: 불멸자는 손대지 않고, 말과 우정만 나눈다
 function meetImmortal(h, im, rng) {
+  // 이미 지워졌거나 봉인된 불멸자는 만날 수 없다 (길을 떠난 사이에 일이 벌어졌을 때)
+  if (im.state === 'slain' || im.state === 'sealed') {
+    log('hero', 1, `${J(R.h(h), '이')} 이르렀을 때 ${J(R.i(im), '은')} ${im.state === 'slain' ? '이미 세상에서 사라지고 없었다' : '봉인되어 어떤 말도 닿지 않았다'}.`, { x: h.x, y: h.y });
+    goHome(h); return;
+  }
   if (im.state !== 'active' && !im.sanctum) ensureSanctum(im, rng);
   if (desireMeet(h, im, rng)) return;
   const S = G.S, sp = S.species[h.sp];
