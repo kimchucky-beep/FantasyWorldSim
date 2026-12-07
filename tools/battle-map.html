@@ -1,0 +1,45 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>Battle map integration</title>
+<output id="result">PENDING</output><canvas width="320" height="160"></canvas><script type="module">
+import { G } from '../src/state.js';
+import { MapView } from '../src/render.js';
+import { W } from '../src/planet.js';
+import { recentBattleMarks } from '../src/battleMap.js';
+const result = document.querySelector('#result');
+const cv = document.querySelector('canvas');
+const check = (ok, message) => { if (!ok) throw new Error(message); };
+try {
+  const S = G.S = { year: 25, month: 0, towns: [], nations: [], units: [], sites: [], beasts: [],
+    chron: [
+      { y: 24, m: 0, x: 18, yy: 28, battle: {} },
+      { y: 24, m: 11, x: 47, yy: 29, cat: 'war', text: '선전포고했다.' },
+      { y: 24, m: 11, x: W - 1, yy: 25, battle: {} },
+      { y: 25, m: 0, x: W - 1, yy: 25, catastrophe: { stage: 'dragonDivineResult' } },
+      { y: 25, m: 0, x: 24, yy: 25, catastrophe: { stage: 'omen' } },
+      { y: 25, m: 0, x: 50, yy: 35, cat: 'war', text: '고을 전투: 공격군이 졌다.' },
+      { y: 25, m: 0, x: 55, catastrophe: { stage: 'beastClash' } },
+      { y: 25, m: 0, x: 56, yy: 31, hordeHero: { kind: 'flight' } },
+      { y: 25, m: 0, x: 64, yy: 35, hordeHero: { kind: 'defend' } },
+    ],
+  };
+  G.P = { W, features: [] };
+  const map = new MapView(cv);
+  map.view = { ox: W - 11, oy: 0, scale: 3 };
+  map.dpr = 1; map.labels = false; map.mode = 'terrain';
+  check(recentBattleMarks(S).map(m => m.k).join() === '8,5,3', 'actual, mappable, recent battles only; newest per site');
+  const [x, y] = map.toScreen(W - 1, 25);
+  map.drawThings();
+  const pixel = (x,y) => [...map.ctx.getImageData(x,y,1,1).data];
+  check(pixel(x, y)[3] > 0, 'marker rendered by the real map canvas');
+  check(pixel(x - 4, y - 4)[0] > 180 && pixel(x + 4, y - 4)[0] > 180, 'both diagonal blades are visible');
+  check(map.pick(x, y) === 'battle:3', 'matching chronicle entry at wrapped map position');
+  map.mode = 'temp';
+  map.ctx.clearRect(0, 0, cv.width, cv.height);
+  map.drawThings();
+  check(pixel(x,y)[3] === 0, 'scientific layer stays uncluttered');
+  S.year++;
+  check(recentBattleMarks(S).length === 0, 'expires at exactly a world year');
+  G.S = { ...S, year: 25, chron: [] };
+  check(recentBattleMarks(G.S).length === 0, 'switching world clears old markers');
+  result.textContent = 'BATTLE_MAP_PASS';
+} catch (err) { result.textContent = 'BATTLE_MAP_FAIL: ' + err.message; }
+</script>
