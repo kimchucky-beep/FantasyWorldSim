@@ -13,6 +13,7 @@ import { applyEdit } from './planet.js';
 import { catastropheSaga } from './sagas.js';
 import { CIVIL_WINDOW, civilianCrisis } from './civilianCrisis.js';
 import { settlementPopulation, catastropheImpact } from './creatorDossier.js';
+import { catastropheBeastsYear } from './catastropheBeasts.js';
 
 const NAME = '두 해가 흐려진 날';
 const eligibleYear=420, cooldown=550, century=100;
@@ -171,6 +172,7 @@ function open(S,c,rng) {
     i.catastropheRoot=c.root;
   }
   musterAgeless(S,c);
+  catastropheBeastsYear(S,c);
   G.ui?.onCreatorTurn?.(c.open);
 }
 
@@ -478,7 +480,7 @@ function rupture(S,c,cause) {
   for (const h of S.heroes) if (h.alive && marked.has(at(h.x,h.y))) {
     const r=nearest(h.x,h.y); if (r) { h.x=r.x; h.y=r.y; }
   }
-  for(const b of S.beasts) if(b.alive && marked.has(at(b.x,b.y)) && b.type!=='sea') {
+  for(const b of S.beasts) if(b.alive && marked.has(at(b.x,b.y)) && !b.sea && b.type!=='sea') {
     const r=nearest(b.x,b.y); if(r) { b.x=r.x; b.y=r.y; }
   }
   c.rupture=root; return root;
@@ -615,6 +617,7 @@ export function catastropheYear() {
     if(elapsed>=3&&c.rupture==null&&c.lastDivine!=null) rupture(S,c,[c.lastDivine,ash]);
     if(elapsed>=4) relief(S,c,ash);
     if(elapsed===7) { abandoned(S,c,ash); loseKnowledge(S,c,[c.rupture,ash]); }
+    if([3,7].includes(elapsed))catastropheBeastsYear(S,c);
     return;
   }
   let cause=c.lastBattle??c.open;
@@ -624,6 +627,7 @@ export function catastropheYear() {
   }
   if(ashYears.has(elapsed)) c.lastAsh=winter(S,c,cause);
   if(elapsed===8&&c.sink.length&&(c.lastDivine!=null||c.source==='people')) rupture(S,c,[c.lastDivine,c.lastAsh,c.open]);
+  if([3,7,12,17,24,32,37].includes(elapsed))catastropheBeastsYear(S,c);
   if([5,10,13,17,23,30,37].includes(elapsed)) { join(S,c); relief(S,c,[c.lastAsh,c.rupture,cause]); }
   if(elapsed===12) c.mid=write(c,'civ','재가 옅어졌지만 성읍과 권력은 예전 자리에 그대로 있지 않았다. 피난길과 남은 터전을 두고 맞서는 이들이 있었다.',[c.lastAsh,c.rupture,c.open],c.center,{stage:'fracture'});
   if(elapsed===13) { abandoned(S,c,c.mid); loseKnowledge(S,c,[c.rupture,c.lastAsh,c.mid]); }
