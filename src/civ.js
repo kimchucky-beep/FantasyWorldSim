@@ -448,7 +448,8 @@ export function civYear(rng) {
       n.famineYear = S.year; n.stability = Math.max(0, n.stability - 0.06);
       const cap = S.towns[n.capital] || S.towns[n.towns[0]];
       const hv = cap ? harvest(landOf(cap) ?? 0, S.year) : null;
-      log('civ', famine > pop * 0.15 ? 2 : 1, `${J(R.n(n), '은')} ${hv && hv.kind !== '보통' && hv.kind !== '풍년' ? hv.kind + '으로 ' : '먹을거리가 사람 수를 따르지 못해 '}굶주렸다. 약 ${Math.round(famine).toLocaleString()} 명이 굶어 죽거나 흩어졌다.`, cap ? locR(cap.region) : undefined);
+      const report=log('civ', famine > pop * 0.15 ? 2 : 1, `${J(R.n(n), '은')} ${hv && hv.kind !== '보통' && hv.kind !== '풍년' ? hv.kind + '으로 ' : '먹을거리가 사람 수를 따르지 못해 '}굶주렸다. 약 ${Math.round(famine).toLocaleString()} 명이 굶어 죽거나 흩어졌다.`, cap ? locR(cap.region) : undefined);
+      if(cap) report.civilLoss={kind:'famine',incident:'famine:'+n.id,people:famine,region:cap.region};
     }
     n.pop = pop;
     n.hunger = pop > 0 ? hungry / pop : 0; // 나라 사람 가운데 배곯는 이의 몫(누적)
@@ -1053,6 +1054,7 @@ function battle(u, rng) {
     const leader = before.commander == null ? '' : ' 공격군을 이끈 이는 ' + R.h(hero) + '.';
     const k = S.chron.length;
     const e = warBattle(a, b, { ...before, outcome }, k, importance, bname + ': ' + line + refs + leader, t);
+    if(outcome==='razed'||outcome==='looted') e.civilLoss={kind:'war',incident:'war:'+(e.battle?.war??[a.id,b.id].sort((x,y)=>x-y).join(':')),people:priorPop*(outcome==='razed'?1:0.7),region:t.region};
     recordTechShock(b, t, outcome, k, priorPop);
     return e;
   };

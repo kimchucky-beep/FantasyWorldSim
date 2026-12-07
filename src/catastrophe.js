@@ -11,9 +11,12 @@ import { divineCombat, divineHeroPower } from './immortalCombat.js';
 import { capacity, checkLost, rebuildCivIndex, ruinTown, wrapDx } from './civ.js';
 import { applyEdit } from './planet.js';
 import { catastropheSaga } from './sagas.js';
+import { CIVIL_WINDOW, civilianCrisis } from './civilianCrisis.js';
 
 const NAME = '두 해가 흐려진 날';
-const eligibleYear = 420, cooldown = 550, lapse = 8;
+const eligibleYear=420, cooldown=550, century=100;
+const earlyClashes=new Set([1,2,3,5,7,9,12,16,20,24,28,32,36]);
+const ashYears=new Set([1,2,3,5,7,8,10]);
 const ready = h => h.alive && !h.away && !h.ctrl && h.unit == null && h.leading == null &&
   h.companionOf == null && h.darkLord == null && G.S.year - h.born >= h.adult;
 const fighting = i => i && (i.state === 'active' || i.state === 'fallen');
@@ -28,16 +31,21 @@ const yearOf = c => G.S.year - c.year;
 
 function write(c, cat, text, cause, region, details = {}, book = true) {
   const k = G.S.chron.length;
-  const e = log(cat, 3, text, region == null ? null : locR(region), cause);
+  const e = log(cat, 3, text, region == null ? null : locR(region), Array.isArray(cause)?cause.flat():cause);
   e.catastrophe = { root:c.root, ...details };
   if (book) c.entries.push(k);
   return k;
 }
 
-function shape(S, rng) {
+function shape(S, rng, harmedRegion=null) {
   const P = G.P, live = towns(S);
-  const coasts = live.filter(t => P.regions[t.region].coast && P.regions[t.region].elev < 0.43);
-  if (!coasts.length) return null;
+  const harmed=P.regions[harmedRegion];
+  const coasts = live.filter(t => P.regions[t.region].coast && P.regions[t.region].elev < 0.43 && (!harmed||distance(t,harmed)<125));
+  if (!coasts.length) {
+    if(!harmed||live.length<6)return null;
+    const sanctuaries=live.slice().sort((a,b)=>distance(b,harmed)-distance(a,harmed)).slice(0,Math.max(3,Math.ceil(live.length*0.09))).map(t=>t.id);
+    return {port:null,center:harmed.id,focusLand:P.landmassOf[harmed.id],sink:[],rise:[],sanctuaries};
+  }
   const port = rng.wpick(coasts, t => (0.4 + 0.6 * (1 - P.regions[t.region].elev)) * (1 + (S.nations[t.nation].hunger || 0)));
   const start = P.regions[port.region];
   const sink = [start.id], seen = new Set(sink);
@@ -90,10 +98,12 @@ function pressureLine(S, pressure) {
   return pressure.kind==='war' ? `${J(R.n(n),'이')} 여러 전쟁을 한꺼번에 치르며 흔들렸다.`
     : `${R.n(n)}을 비롯한 여러 고을에 굶주림이 번졌다.`;
 }
-function omenInputs(S) {
-  if (S.mortalStart == null || S.year - S.mortalStart < eligibleYear || S.year < (S.catastropheAfter ?? 0)) return null;
-  const ns = nations(S), imms = liveImms(S);
-  if (ns.length < 2 || ns.reduce((n,a)=>n+a.towns.length, 0) < 12 || !ns.some(n=>techTier(n)>=3)) return null;
+function eligible(S,ns) {
+  return S.mortalStart!=null && S.year-S.mortalStart>=eligibleYear && S.year>=(S.catastropheAfter??0) && ns.length>=2 && ns.reduce((n,a)=>n+a.towns.length,0)>=12;
+}
+function omenInputs(S,ns) {
+  const imms=liveImms(S);
+  if(!ns.some(n=>techTier(n)>=3)) return null;
   if (!imms.some(i=>i.state === 'sealed') || imms.filter(i=>i.state==='withdrawn').length < 2) return null;
   // 전쟁만으로는 발동하지 않는다. 신격의 실제 관계/영역 대립과 여러 고을의 굶주림이 겹쳐야 한다.
   if (!rivalPair(imms)) return null;
@@ -101,31 +111,49 @@ function omenInputs(S) {
 }
 
 function warn(S, rng) {
-  const pressure=omenInputs(S);
-  if (!pressure || alignmentDay(S.sky,S.year) < 0 || !rng.chance(0.22)) return;
-  const map = shape(S,rng); if (!map) return;
-  const c = S.catastrophe = { year:S.year, stage:'omen', root:S.chron.length, entries:[], imms:{}, sides:{}, losses:{}, pressure, ...map };
-  const p = S.towns[c.port];
-  write(c,'nature',`세 달이 한 줄로 섰다. ${pressureLine(S,pressure)} ${R.t(p)} 앞바다가 여러 차례 물러났고 두 해의 둘레에 잿빛 고리가 비쳤다. 봉인석에는 처음으로 금이 갔다.`,null,p.region,{stage:'omen'});
+  const ns=nations(S); if(!eligible(S,ns))return;
+  const pressure=omenInputs(S,ns);
+  const sky=pressure && alignmentDay(S.sky,S.year)>=0 && rng.chance(0.22);
+  const cry=sky?null:civilianCrisis(S,G.P); if(!sky&&!cry)return;
+  if(cry) {
+    // 피해가 쌓여도 새 증거가 없는 해에는 같은 비극을 다시 뽑지 않는다.
+    S.lastCivilianAppeal=cry.through;
+    const decided=S.civilianAppealIncidents=Object.fromEntries(Object.entries(S.civilianAppealIncidents??{}).filter(([,y])=>S.year-y<=CIVIL_WINDOW));
+    for(const incident of cry.incidents)decided[incident]=S.year;
+    if(!rng.chance(0.16))return;
+  }
+  const map=shape(S,rng,cry?.region); if(!map)return;
+  const source=cry?'people':'sky';
+  const c=S.catastrophe={year:S.year,stage:'omen',root:S.chron.length,entries:[],imms:{},sides:{},losses:{},pressure,source,cry,...map};
+  const p=S.towns[c.port];
+  const legend=cry
+    ? `${placeOf(cry.region)} 둘레에서 서로 다른 재난이 세월을 두고 같은 땅을 덮쳤다. 살아남은 백성의 탄식이 겹쳐, 성소의 등불이 하나둘 꺼졌다.`
+    : `세 달이 한 줄로 섰다. ${pressureLine(S,pressure)} ${R.t(p)} 앞바다가 여러 차례 물러났고 두 해의 둘레에 잿빛 고리가 비쳤다. 봉인석에는 처음으로 금이 갔다.`;
+  write(c,'nature',legend,cry?.entries??null,cry?.region??p?.region,{stage:'omen',source});
 }
 
 function open(S,c,rng) {
   const all = liveImms(S);
   const sealed=all.filter(i=>i.state==='sealed'), withdrawn=all.filter(i=>i.state==='withdrawn');
   const pair=rivalPair(all);
-  if (!sealed.length || withdrawn.length < 2 || !pair) {
+  if (c.source!=='people' && (!sealed.length || withdrawn.length < 2 || !pair)) {
     write(c,'myth','잿빛 고리는 사라졌다. 갈라진 봉인석은 버텼고, 그해의 전조는 재앙으로 이어지지 않았다.',c.root,c.center,{stage:'averted'});
     S.catastropheAfter = S.year + 35; delete S.catastrophe; return;
   }
-  c.stage = 'absence'; c.openYear = S.year; S.creator.averted = true;
-  const [a,b]=pair;
-  const quarrel=Math.min(a.rel?.[b.id]??0,b.rel?.[a.id]??0)<=-30
+  c.stage='absence'; c.openYear=S.year; c.duration=century; c.source??='sky'; S.creator.averted=true;
+  const [a,b]=pair??[];
+  const quarrel=!pair?null:Math.min(a.rel?.[b.id]??0,b.rel?.[a.id]??0)<=-30
     ? `${J(R.i(a),'과')} ${J(R.i(b),'의')} 오래된 적대는 가라앉지 않았다.`
     : `${J(R.i(a),'과')} ${R.i(b)}의 서로 맞서는 영역이 긴장을 키웠다.`;
   const ground=pressureLine(S,c.pressure) ?? S.chron[c.root]?.text;
-  const notice=[ground, quarrel, `창조주가 손을 거두자 봉인 ${sealed.length}곳이 같은 해에 열리고, 은거한 불멸자 ${withdrawn.length}명이 돌아왔다.`].filter(Boolean);
-  c.open=write(c,'god',`세 달이 겹치던 해에 봉인석이 갈라졌지만 불멸자들의 대립은 끝나지 않았다. ${J(R.o(),'이')} 더는 봉인으로 그 다툼을 억누르지 않기로 하고 세계에서 시선을 거두었다.`,
-    c.root,c.center,{stage:'absence',notice});
+  const grief=c.cry?.entries?.map(k=>S.chron[k]?.text).filter(Boolean)??[];
+  const change=[sealed.length?`봉인 ${sealed.length}곳이 같은 해에 열렸다.`:null,
+    withdrawn.length?`은거한 불멸자 ${withdrawn.length}명이 돌아왔다.`:null].filter(Boolean).join(' ');
+  const notice=[...(c.source==='people'?grief.slice(-4):[ground]),quarrel,change].filter(Boolean);
+  const story=c.source==='people'
+    ? `같은 땅의 백성들이 한 비극을 추스를 새도 없이 다른 비극을 맞았다. 마침내 그 울음이 겹치자 ${J(R.o(),'이')} 그 고통을 차마 바라보지 못하고 시선을 거두었다.`
+    : `세 달이 겹치던 해에 봉인석이 갈라졌지만 불멸자들의 대립은 끝나지 않았다. ${J(R.o(),'이')} 더는 봉인으로 그 다툼을 억누르지 않기로 하고 세계에서 시선을 거두었다.`;
+  c.open=write(c,'god',story,[c.root,...(c.cry?.entries??[])],c.center,{stage:'absence',source:c.source,notice});
   for (const i of all) {
     if (i.state !== 'sealed' && i.state !== 'withdrawn' && !all.some(b=>i!==b&&enemies(i,b)<=-30)) continue;
     const prior = c.imms[i.id] = { state:i.state, sealed:i.sealed ?? null, by:i.sealedBy ?? null, term:i.sealTerm ?? null, errand:i.errand ?? null };
@@ -157,14 +185,14 @@ function join(S,c) {
     const r=G.townAtRegion[at(h.x,h.y)], t=S.towns[r];
     return t && exposure(c,t) >= 0.16 && c.sides[h.id]==null;
   }).sort((a,b)=> (b.fame||0)-(a.fame||0) || a.id-b.id);
-  for (const h of candidates.slice(0, Math.max(0, 18-Object.keys(c.sides).length))) {
+  for (const h of candidates.slice(0, Math.max(0, 18-Object.keys(c.sides).filter(id=>S.heroes[id]?.alive).length))) {
     const t=S.towns[G.townAtRegion[at(h.x,h.y)]], n=S.nations[h.nation];
     const v=h.moral || {}, s=h.stats, faith=S.faiths[n?.faith]?.deity;
     const god=gods.slice().sort((a,b)=> ((b.id===faith?70:0) -(a.id===faith?70:0))+
       (Math.abs((a.moral||0)-(v.mercy||0))-Math.abs((b.moral||0)-(v.mercy||0)))*15 || a.id-b.id)[0];
     const side=god && (god.id===faith || ((v.honor||0)<0.1 && s.amb>=8)) ? 'allies' :
       (v.mercy||0)>=0.05 || (v.honor||0)>=0.25 ? 'resistance' : 'league';
-    const kind=side==='allies'?'divine:'+god.id:side;
+    const kind=side==='allies'?'divine:'+god.id:side==='league'?'league:'+t.nation:side;
     const reason=side==='allies' ? `${R.i(god)}의 편에 섰다` : side==='resistance' ?
       '불멸자에게 고을의 운명을 맡기지 않겠다고 선언했다' : '자신이 지킬 피난민을 모아 독자 깃발을 들었다';
     const entry=write(c,'hero',`${R.t(t)}에서 ${J(R.h(h),'이')} ${reason}.`,c.open,t.region,{stage:'join',hero:h.id,side,patron:side==='allies'?god.id:null});
@@ -248,6 +276,7 @@ function rescue(S,c,t,live,h,cause) {
     c.savedTech??={}; (c.savedTech[receiver.id]??=[]).push(key);
     (c.archive??=[]).push({nation:receiver.id,town:d.id,key,entry:k});
   }
+  c.lastFlight=k;
   return k;
 }
 
@@ -313,7 +342,8 @@ function rupture(S,c,cause) {
   const P=G.P, marked=new Set(c.sink), live=towns(S);
   const loss=live.filter(t=>marked.has(t.region));
   const originalLand=P.features[P.landmassOf[c.center]], vanishes=originalLand?.type==='island' && originalLand.regions.every(id=>marked.has(id));
-  const root=write(c,'nature',`불멸자들이 맞선 뒤 ${placeOf(c.center)}의 해안이 꺼졌다. ${vanishes?'섬 하나가 통째로 잠겼다.':'물이 예전 해안선 안으로 밀려들었다.'}${c.rise.length?' 먼바다에는 물 위로 새 땅이 솟았다.':''}`,cause,c.center,{stage:'rupture',sink:c.sink,rise:c.rise});
+  const why=c.lastDivine!=null?'불멸자들이 맞선 뒤':'재와 기근이 겹친 사이';
+  const root=write(c,'nature',`${why} ${placeOf(c.center)}의 해안이 꺼졌다. ${vanishes?'섬 하나가 통째로 잠겼다.':'물이 예전 해안선 안으로 밀려들었다.'}${c.rise.length?' 먼바다에는 물 위로 새 땅이 솟았다.':''}`,cause,c.center,{stage:'rupture',sink:c.sink,rise:c.rise});
   for (const t of loss) {
     const n=S.nations[t.nation];
     c.losses[n.id]??={before:n.towns.length,pop:n.towns.reduce((sum,id)=>sum+S.towns[id].pop,0),lost:0,ruined:0};
@@ -380,7 +410,7 @@ function loseKnowledge(S,c,cause) {
     n.tech=n.tech.filter(k=>TECH[k].tier<=ceiling);
     n.research=0; n.techRun=0; delete n.techDamage;
     const k=write(c,'civ',`${J(R.n(n),'이')} 공방과 전승의 터전을 잃고 ${eraName(from)}에서 ${eraName(techTier(n))} 단계로 물러났다.`,cause,S.towns[n.capital]?.region,{stage:'techLoss',nation:n.id,from,to:techTier(n),removed:gone});
-    n.techCollapse={kind:'catastrophe',entry:k,year:S.year,from,to:techTier(n),milestone:techTier(n),until:S.year+(ceiling===0?12:6)};
+    n.techCollapse={kind:'catastrophe',root:c.root,entry:k,year:S.year,from,to:techTier(n),milestone:techTier(n),until:S.year+(ceiling===0?12:6)};
     for(const tech of gone) lost.push([tech,k]);
   }
   for(const d of Object.values(c.losses)) for(const tech of d.lostTech||[]) lost.push([tech,d.fallCause]);
@@ -396,11 +426,20 @@ function loseKnowledge(S,c,cause) {
   for(const [tech,k] of lost) checkLost(tech,k);
 }
 
+function traceSettlement(S,c) {
+  if(c.rupture==null || c.firstSettlement!=null || !c.rise.length)return;
+  const t=towns(S).filter(t=>c.rise.includes(t.region)&&t.founded>S.chron[c.rupture].y)
+    .sort((a,b)=>a.founded-b.founded||a.id-b.id)[0];
+  if(!t)return;
+  const built=(G.idx?.['t:'+t.id]??[]).find(k=>S.chron[k].y===t.founded&&S.chron[k].cat==='civ');
+  c.firstSettlement=write(c,'civ',`${R.n(S.nations[t.nation])}의 사람들이 재앙 뒤 솟은 땅에 ${J(R.t(t),'을')} 세워 살아가고 있다.`,
+    [c.rupture,built],t.region,{stage:'settlement',town:t.id});
+}
 function close(S,c) {
   c.stage='over'; S.creator.averted=false; S.creator.acts=(S.creator.acts||0)+1;
   const aftermath=c.rupture!=null ? '재가 걷혔어도 바뀐 해안선은 되돌아가지 않았다.' : '재가 걷혔어도 지난 기근의 피해는 사라지지 않았다.';
   const cause=write(c,'god',`${J(R.o(),'이')} 다시 세계를 주시했다. 불멸자의 싸움이 세상을 무너뜨려서는 안 된다는 규칙이 돌아왔다. ${aftermath}`,
-    [c.open,c.lastBattle,c.rupture],c.center,{stage:'return'});
+    [c.open,c.lastBattle,c.rupture,c.rebuilding,c.firstSettlement],c.center,{stage:'return',source:c.source??'sky'});
   for (const [id,old] of Object.entries(c.imms)) {
     const i=S.imms[id]; if(i.catastropheRoot!==c.root) continue;
     delete i.catastropheRoot;
@@ -425,11 +464,11 @@ function close(S,c) {
   if(fallen) refugeFacts.push(`재앙으로 멸망한 나라 ${fallen}곳`);
   if(count('techLoss')) refugeFacts.push(`기술이 퇴보한 나라 ${count('techLoss')}곳`);
   S.chron[cause].catastrophe.notice=[
-    `창조주가 시선을 거둔 지 ${S.year-c.openYear}년이 지나 격전이 끝났다.`,
+    `창조주가 시선을 거둔 지 ${S.year-c.openYear}년이 지나 외면기가 끝났다.`,
     count('rebound') || count('retreat') ? `다시 봉인된 불멸자 ${count('rebound')}명, 은거로 돌아간 불멸자 ${count('retreat')}명.` : null,
     refugeFacts.length ? refugeFacts.join(' · ') + '. 피해는 되돌리지 않는다.' : null,
   ].filter(Boolean);
-  S.lastCatastrophe={root:c.root,year:S.year,entry:cause};
+  S.lastCatastrophe={root:c.root,year:S.year,entry:cause,source:c.source??'sky'};
   delete S.catastrophe;
   G.ui?.onCreatorTurn?.(cause);
 }
@@ -444,11 +483,24 @@ export function catastropheYear() {
   c.lastYear=S.year;
   if(c.stage==='omen') { if(yearOf(c)>=2) open(S,c,rng); return; }
   const elapsed=S.year-c.openYear;
-  if(elapsed>=lapse) { close(S,c); return; }
-  join(S,c);
-  const cause=battles(S,c,rng);
-  const ash=winter(S,c,cause);
-  if(elapsed>=3 && c.rupture==null && c.lastDivine!=null) rupture(S,c,[c.lastDivine,ash]);
-  if(elapsed>=4) relief(S,c,ash);
-  if(elapsed===7) { abandoned(S,c,ash); loseKnowledge(S,c,[c.rupture,ash]); }
+  // 이미 8년 외면기로 시작한 옛 저장은 당시에 약속된 기간대로 마친다.
+  if(elapsed>=(c.duration??8)) { close(S,c); return; }
+  if(c.duration==null) {
+    join(S,c);
+    const cause=battles(S,c,rng), ash=winter(S,c,cause);
+    if(elapsed>=3&&c.rupture==null&&c.lastDivine!=null) rupture(S,c,[c.lastDivine,ash]);
+    if(elapsed>=4) relief(S,c,ash);
+    if(elapsed===7) { abandoned(S,c,ash); loseKnowledge(S,c,[c.rupture,ash]); }
+    return;
+  }
+  let cause=c.lastBattle??c.open;
+  if(elapsed<38&&earlyClashes.has(elapsed)) { join(S,c); cause=battles(S,c,rng); }
+  if(ashYears.has(elapsed)) c.lastAsh=winter(S,c,cause);
+  if(elapsed===8&&c.sink.length&&(c.lastDivine!=null||c.source==='people')) rupture(S,c,[c.lastDivine,c.lastAsh,c.open]);
+  if([5,10,13,17,23,30,37].includes(elapsed)) { join(S,c); relief(S,c,[c.lastAsh,c.rupture,cause]); }
+  if(elapsed===12) c.mid=write(c,'civ','재가 옅어졌지만 성읍과 권력은 예전 자리에 그대로 있지 않았다. 피난길과 남은 터전을 두고 맞서는 이들이 있었다.',[c.lastAsh,c.rupture,c.open],c.center,{stage:'fracture'});
+  if(elapsed===13) { abandoned(S,c,c.mid); loseKnowledge(S,c,[c.rupture,c.lastAsh,c.mid]); }
+  if(elapsed===40) c.rebuilding=write(c,'civ',`${c.lastBattle!=null?'재앙의 큰 격전이 잦아들었다.':'재앙의 가장 거센 시기가 지났다.'} 창조주는 아직 돌아오지 않았다. 남은 이들은 이제 자기 힘으로 다시 터전을 일굴 수 있었다.`,
+    [c.lastBattle,c.lastFlight,c.mid??c.open],c.center,{stage:'rebuilding'});
+  if(elapsed>=40&&elapsed%5===0) traceSettlement(S,c);
 }
