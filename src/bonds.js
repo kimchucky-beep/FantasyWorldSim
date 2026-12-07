@@ -172,6 +172,7 @@ function agelessHeroesYear(rng) {
     const n = S.nations[h.nation];
     // 권속처럼: 자기 사람들을 지키고 돕는다
     if (n && n.fallen == null && rng.chance(0.008)) castBless(n.wars.length ? 'victory' : 'peace', { t: 'h', id: h.id }, { t: 'nation', id: n.id }, rng, '오랜 세월을 지켜본 눈으로');
+    if (h.catastropheMuster!=null && h.catastropheMuster===S.catastrophe?.root && S.year-S.catastrophe.openYear<38) continue;
     if (S.year - h.immortalSince > h.guardYears && h.role !== 'ruler' && !h.unit) {
       log('hero', 3, `필멸자로 태어나 불멸을 얻은 ${J(R.h(h), '은')} ${S.year - h.immortalSince}년 동안 세상을 지켜본 끝에, 불멸자의 권속처럼 조용히 물러났다.`);
       G.hooks.goAway(h, rng.chance(0.6) ? 'hermit' : 'depart', false);

@@ -13,6 +13,7 @@ import { autonomyPartners, moralLabel, moralDetail, FACETS, moralScore, techCont
 import { BOND } from './gods.js';
 import { heroAge } from './heroes.js';
 import { isRenownedHero } from './heroStatus.js';
+import { creatorEpisodes } from './creatorDossier.js';
 import { GOAL_NAMES, goalText } from './goals.js';
 import { partnersOf } from './trade.js';
 import { nationPortrait } from './nationPortrait.js';
@@ -733,9 +734,11 @@ export function inspect(ref, center) {
       break;
     }
     case 'o': {
-      const c = S.creator;
+      const c = S.creator, episodes=creatorEpisodes(S);
+      const archive=episodes.length ? `<ul class="creator-archive">${episodes.map(d=>`<li><button type="button" aria-haspopup="dialog" data-creator-episode="${d.entry}"><b>${esc(d.start)}${d.end?' ~ '+esc(d.end):' · 진행 중'}</b><span>${d.source==='people'?'백성의 비극':d.source==='sky'?'하늘의 전조와 신격의 대립':'창조주의 외면'} · 사건 보기</span></button></li>`).join('')}</ul>` : '<p class="muted">아직 창조주가 외면한 기록이 없습니다.</p>';
       h = `<h2>${esc(c.name)}</h2><div class="sub">${esc(c.title)} · ${esc(c.epithet)} · 태초의 신</div>
       <p>행성을 빚고, 생명의 씨앗을 내린 뒤로는 아무것도 직접 빚지 않았다. 세상을 지켜보며, 자신이 새긴 규칙이 지켜지는지만 살핀다.</p>
+      <h3>창조주의 외면 기록</h3>${archive}
       <h3>세상의 규칙</h3>${c.rules.map((r, i) => `<p>${i + 1}. ${esc(r)}</p>`).join('')}
       <div class="kv"><span class="k">규칙을 지킨 일</span><span>${c.acts}번</span><span class="k">봉인한 불멸자</span><span>${S.imms.filter(i => i.sealedBy === 'creator').map(i => L('i', i.id, i.name)).join(', ') || '없음'}</span></div>`;
       break;

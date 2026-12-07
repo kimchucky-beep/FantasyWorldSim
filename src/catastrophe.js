@@ -5,13 +5,14 @@ import { log, R, J, locR, placeOf } from './chron.js';
 import { TECH, techTier, eraName } from './data.js';
 import { alignmentDay } from './sky.js';
 import { affinity, ensureSanctum } from './gods.js';
-import { beginImmRetreat } from './immwounds.js';
+import { activeImmWounds, beginImmRetreat } from './immwounds.js';
 import { woundImm } from './bonds.js';
 import { divineCombat, divineHeroPower } from './immortalCombat.js';
 import { capacity, checkLost, rebuildCivIndex, ruinTown, wrapDx } from './civ.js';
 import { applyEdit } from './planet.js';
 import { catastropheSaga } from './sagas.js';
 import { CIVIL_WINDOW, civilianCrisis } from './civilianCrisis.js';
+import { settlementPopulation, catastropheImpact } from './creatorDossier.js';
 
 const NAME = '두 해가 흐려진 날';
 const eligibleYear=420, cooldown=550, century=100;
@@ -140,6 +141,7 @@ function open(S,c,rng) {
     write(c,'myth','잿빛 고리는 사라졌다. 갈라진 봉인석은 버텼고, 그해의 전조는 재앙으로 이어지지 않았다.',c.root,c.center,{stage:'averted'});
     S.catastropheAfter = S.year + 35; delete S.catastrophe; return;
   }
+  c.popStart=settlementPopulation(S);
   c.stage='absence'; c.openYear=S.year; c.duration=century; c.source??='sky'; S.creator.averted=true;
   const [a,b]=pair??[];
   const quarrel=!pair?null:Math.min(a.rel?.[b.id]??0,b.rel?.[a.id]??0)<=-30
@@ -168,7 +170,76 @@ function open(S,c,rng) {
     }
     i.catastropheRoot=c.root;
   }
+  musterAgeless(S,c);
   G.ui?.onCreatorTurn?.(c.open);
+}
+
+// 늙지 않는 종족이나 신격이 쓰는 화신이 아니라, 필멸자로 태어나 불멸을 얻은 사람.
+const gainedImmortality = (S,h) => h.lifespan===Infinity && S.species[h.sp] && !S.species[h.sp].ageless &&
+  h.darkLord==null && h.died==null && (h.alive||h.away);
+
+function recordBattleDeath(S,c,h,k,opponent,region) {
+  G.hooks.heroDies?.(h,`${J(opponent,'에게')} 맞서다 목숨을 잃었다`);
+  if(h.alive || h.died!==S.year || c.mortals?.[h.id]==null) return;
+  write(c,'hero',`늙지 않는 몸을 얻었던 ${J(R.h(h),'이')} ${J(opponent,'에게')} 맞서다 목숨을 잃었다. 불멸은 그를 전장에서 지켜 주지 못했다.`,
+    k,region,{stage:'agelessDeath',hero:h.id});
+}
+
+function musterAgeless(S,c) {
+  c.mortals={};
+  const front=G.P.regions[c.center], gods=Object.keys(c.imms).map(id=>S.imms[id]).filter(fighting);
+  for(const h of S.heroes.filter(h=>gainedImmortality(S,h))) {
+    const away=h.away, since=h.awayYear, n=S.nations[h.nation], faith=S.faiths[n?.faith]?.deity;
+    const v=h.moral||{};
+    const patron=gods.find(i=>i.id===faith) ?? ((v.honor||0)<0.1 && h.stats.amb>=8 ? gods[0] : null);
+    const side=patron?'allies':(v.mercy||0)>=0.05||(v.honor||0)>=0.25?'resistance':'league';
+    const kind=patron?'divine:'+patron.id:side==='league'?'league:'+h.nation:side;
+    if(away) {
+      h.alive=true; h.away=null; h.awayYear=null; h.returned=S.year; h.returns=(h.returns||0)+1;
+      h.x=front.x; h.y=front.y;
+    }
+    // 이미 맡은 여행·부대·왕국을 버리게 하지 않는다. 첫 대결도 실제 지점에서 벌어진다.
+    const region=at(h.x,h.y) ?? c.center;
+    h.catastropheMuster=c.root;
+    const from=away==='under'?'땅 아래에서 나왔다':away==='depart'?'세상 끝에서 돌아왔다':'은거처를 나왔다';
+    const why=patron?`${R.i(patron)}의 편에 섰다`:side==='resistance'?'신격의 싸움으로부터 필멸자를 지키겠다고 나섰다':'어느 신격에도 기대지 않고 독자 깃발을 들었다';
+    const line=away?`필멸자로 태어나 불멸을 얻은 ${J(R.h(h),'은')} ${from}. ${why}.`
+      : `필멸자로 태어나 불멸을 얻은 ${J(R.h(h),'도')} 창조주의 외면을 보고 격전에 합류했다. ${why}.`;
+    const entry=write(c,'hero',line,c.open,region,{stage:away?'agelessReturn':'agelessMuster',hero:h.id,side,patron:patron?.id??null,since:since??null,region});
+    c.mortals[h.id]=entry;
+    c.sides[h.id]={kind,side,entry,acts:0};
+  }
+  agelessClashes(S,c);
+}
+
+function agelessClashes(S,c) {
+  const gods=Object.keys(c.imms).map(id=>S.imms[id]).filter(fighting);
+  const all=Object.keys(c.mortals??{}).map(Number);
+  for(const id of all) {
+    const h=S.heroes[id], side=c.sides[id];
+    if(!h?.alive || !side) continue;
+    const rng=new RNG(hashStr('catastrophe-ageless|'+S.seed+'|'+S.year+'|'+id));
+    const patron=side.kind.startsWith('divine:')?S.imms[+side.kind.split(':')[1]]:null;
+    const rivals=gods.filter(i=>!patron || (i!==patron && enemies(i,patron)<=-30));
+    const god=rng.pick(rivals);
+    const region=at(h.x,h.y) ?? c.center;
+    const rival=!god?rng.pick(all.map(i=>S.heroes[i]).filter(x=>x.alive && x!==h &&
+      distance(h,x)<18 && c.sides[x.id].kind!==side.kind)):null;
+    if(!god&&!rival) continue;
+    const power=x=>divineHeroPower(x,G.hooks.heroItemDuel?.(x)??0);
+    const enemyPower=god?divineCombat(god):power(rival);
+    const p=power(h)+(patron?divineCombat(patron)*0.32:0)+rng.range(3,36);
+    const win=p>=enemyPower+rng.range(-6,8);
+    const who=god?R.i(god):R.h(rival);
+    const k=write(c,'hero',`${placeOf(region)}에서 늙지 않는 필멸자 ${J(R.h(h),'이')} ${J(who,'에게')} 맞섰다. ${win?'격전을 버텨 상대를 물러서게 했다.':'끝내 전장에서 밀려났다.'}`,
+      [side.entry,c.lastBattle??c.open],region,{stage:'agelessBattle',hero:id,immortal:god?.id??null,opponent:rival?.id??null,won:win,region});
+    h.deeds?.push({y:S.year,kind:'catastrophe-stand'});
+    if(win) h.fame=(h.fame||0)+0.8;
+    else {
+      h.scars=(h.scars||0)+1;
+      if(rng.chance(clamp(0.035+(enemyPower-p)/950,0.035,0.13))) recordBattleDeath(S,c,h,k,who,region);
+    }
+  }
 }
 
 function exposure(c,t) {
@@ -244,9 +315,12 @@ function battles(S,c,rng) {
     c.rightOfWay=w.id;
     for (const h of [w,l]) h.deeds?.push({y:S.year,kind:'catastrophe-stand'});
     w.fame=(w.fame||0)+0.9; l.scars=(l.scars||0)+1;
-    if (rng.chance(0.035)) G.hooks.heroDies?.(l,`피난길에서 ${R.h(w)}와 맞서다 목숨을 잃었다`);
+    if (rng.chance(0.035)) {
+      if(c.mortals?.[l.id]!=null) recordBattleDeath(S,c,l,cause,R.h(w),c.center);
+      else G.hooks.heroDies?.(l,`피난길에서 ${R.h(w)}와 맞서다 목숨을 잃었다`);
+    }
   }
-  const resistors=rivals.filter(h=>c.sides[h.id].side==='resistance');
+  const resistors=rivals.filter(h=>h.alive&&c.sides[h.id].side==='resistance');
   if (resistors.length && actors.length) {
     const h=resistors.sort((a,b)=>actual.get(b.id)-actual.get(a.id)||a.id-b.id)[0], side=c.sides[h.id];
     {
@@ -255,7 +329,10 @@ function battles(S,c,rng) {
       const k=write(c,'hero',`${J(R.h(h),'이')} 피난길을 가로막은 ${R.i(i)}에 맞섰다. ${win?'동료들과 함께 그를 피난길에서 물러나게 했다.':'불멸자의 힘에 밀려 물러났다.'}`,[cause,side.entry],c.center,{stage:'defiance',hero:h.id,immortal:i.id,won:win});
       h.deeds?.push({y:S.year,kind:'catastrophe-stand'});
       if (win) { c.rightOfWay=h.id; h.fame=(h.fame||0)+1.1; }
-      else if(rng.chance(0.03)) G.hooks.heroDies?.(h,`${R.i(i)}에 맞서다 목숨을 잃었다`);
+      else if(rng.chance(0.03)) {
+        if(c.mortals?.[h.id]!=null) recordBattleDeath(S,c,h,k,R.i(i),c.center);
+        else G.hooks.heroDies?.(h,`${R.i(i)}에 맞서다 목숨을 잃었다`);
+      }
       cause=k;
     }
   }
@@ -450,6 +527,7 @@ function close(S,c) {
   const aftermath=c.rupture!=null ? '재가 걷혔어도 바뀐 해안선은 되돌아가지 않았다.' : '재가 걷혔어도 지난 기근의 피해는 사라지지 않았다.';
   const cause=write(c,'god',`${J(R.o(),'이')} 다시 세계를 주시했다. 불멸자의 싸움이 세상을 무너뜨려서는 안 된다는 규칙이 돌아왔다. ${aftermath}`,
     [c.open,c.lastBattle,c.rupture,c.rebuilding,c.firstSettlement],c.center,{stage:'return',source:c.source??'sky'});
+  const plans=[];
   for (const [id,old] of Object.entries(c.imms)) {
     const i=S.imms[id]; if(i.catastropheRoot!==c.root) continue;
     delete i.catastropheRoot;
@@ -460,9 +538,24 @@ function close(S,c) {
       i.sealed=old.state==='sealed' ? (old.sealed ?? c.openYear)+(S.year-c.openYear) : S.year;
       write(c,'god',`${J(R.i(i),'의')} 봉인이 다시 닫혔다.`,cause,coordinates(i)?.id,{stage:'rebound',immortal:i.id});
     } else if(old.state==='withdrawn') {
-      beginImmRetreat(i); i.withdrew=S.year; i.hidingSince=i.fell!=null?S.year:null;
-      write(c,'god',`${J(R.i(i),'이')} 다시 은거했다.`,cause,coordinates(i)?.id,{stage:'retreat',immortal:i.id});
+      // 창조주가 돌아와도 이전에 은거하던 이들이 같은 해에 함께 사라지지는 않는다.
+      const wounds=activeImmWounds(i,S.year).length;
+      const own=new RNG(hashStr('catastrophe-retreat|'+S.seed+'|'+c.root+'|'+i.id));
+      const linger=({early:3,long:15,ages:26})[i.linger]??10;
+      const delay=Math.max(2,linger+own.int(2,18)-Math.min(12,wounds*4));
+      plans.push({i,delay,wounds});
     } else { i.state=old.state; i.errand=old.errand; }
+  }
+  let due=S.year;
+  for(const {i,delay,wounds} of plans.sort((a,b)=>a.delay-b.delay||a.i.id-b.i.id)) {
+    due=Math.max(due+1,S.year+delay);
+    const entry=write(c,'god',`${J(R.i(i),'은')} 아직 세상을 떠나지 않았다. ${wounds?'상처를 안고도 곧바로 사라지는 대신, 스스로 물러날 때를 정했다.':'남은 일을 돌아본 뒤 제 뜻으로 물러나기로 했다.'}`,
+      cause,coordinates(i)?.id,{stage:'retreatIntent',immortal:i.id});
+    i.catastropheRetreat={root:c.root,due,entry};
+  }
+  for(const id of Object.keys(c.mortals??{})) {
+    const h=S.heroes[id];
+    if(h?.catastropheMuster===c.root) delete h.catastropheMuster;
   }
   S.catastropheAfter=S.year+cooldown;
   catastropheSaga(NAME,c);
@@ -478,15 +571,36 @@ function close(S,c) {
     count('rebound') || count('retreat') ? `다시 봉인된 불멸자 ${count('rebound')}명, 은거로 돌아간 불멸자 ${count('retreat')}명.` : null,
     refugeFacts.length ? refugeFacts.join(' · ') + '. 피해는 되돌리지 않는다.' : null,
   ].filter(Boolean);
+  S.chron[cause].catastrophe.impact=catastropheImpact(S,c);
   S.lastCatastrophe={root:c.root,year:S.year,entry:cause,source:c.source??'sky'};
   delete S.catastrophe;
   G.ui?.onCreatorTurn?.(cause);
 }
 
+function individualRetreats(S) {
+  if(S.lastCatastropheRetreatYear===S.year) return;
+  const due=S.imms.filter(i=>i.catastropheRetreat?.due<=S.year)
+    .sort((a,b)=>a.catastropheRetreat.due-b.catastropheRetreat.due||a.id-b.id);
+  for(const im of due) {
+    const plan=im.catastropheRetreat;
+    // 이미 봉인되거나 스스로 자취를 감춘 경우만 대기에서 뺀다. 남은 사명은 마칠 때까지 기다린다.
+    if(!fighting(im)) { delete im.catastropheRetreat; continue; }
+    if(im.errand || im.catastropheRoot!=null) continue;
+    delete im.catastropheRetreat;
+    beginImmRetreat(im); im.hidingSince=im.fell!=null?S.year:null;
+    write({root:plan.root},'god',`${J(R.i(im),'이')} 남은 일을 마친 뒤 홀로 은거처로 물러났다.`,
+      plan.entry,coordinates(im)?.id,{stage:'retreat',immortal:im.id},false);
+    S.lastCatastropheRetreatYear=S.year;
+    break;
+  }
+}
+
 // 자기만의 난수를 해마다 다시 만들므로 아무 일도 없는 해에는 기존 세계의 난수열을 바꾸지 않는다.
 export function catastropheYear() {
   const S=G.S;
-  if(S.era!=='mortal' || (S.catastrophesEnabled===false && !S.catastrophe)) return;
+  if(S.era!=='mortal') return;
+  individualRetreats(S);
+  if(S.catastrophesEnabled===false && !S.catastrophe) return;
   const rng=new RNG(hashStr('catastrophe|'+S.seed+'|'+S.year)), c=S.catastrophe;
   if(!c) { warn(S,rng); return; }
   if(c.lastYear===S.year)return;
@@ -504,7 +618,10 @@ export function catastropheYear() {
     return;
   }
   let cause=c.lastBattle??c.open;
-  if(elapsed<38&&earlyClashes.has(elapsed)) { join(S,c); cause=battles(S,c,rng); }
+  if(elapsed<38&&earlyClashes.has(elapsed)) {
+    join(S,c); cause=battles(S,c,rng);
+    if([3,9,16,24,36].includes(elapsed)) agelessClashes(S,c);
+  }
   if(ashYears.has(elapsed)) c.lastAsh=winter(S,c,cause);
   if(elapsed===8&&c.sink.length&&(c.lastDivine!=null||c.source==='people')) rupture(S,c,[c.lastDivine,c.lastAsh,c.open]);
   if([5,10,13,17,23,30,37].includes(elapsed)) { join(S,c); relief(S,c,[c.lastAsh,c.rupture,cause]); }
