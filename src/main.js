@@ -46,9 +46,9 @@ const SPEEDS = [
 const st = { panel: (() => { try { return localStorage.getItem('nw_panel') !== '0'; } catch { return true; } })(), playing: false, speed: 1, acc: 0, last: performance.now(), lastSave: Date.now(), toastQ: [], lastToast: 0 };
 
 const creatorNotice = mountCreatorNotice({
-  root:document, current:()=>G.S, isPlaying:()=>st.playing,
+  root:document, current:()=>G.S, isPlaying:()=>st.playing, getSpeed:()=>st.speed,
   pause:()=>{ st.playing=false; st.acc=0; syncControls(); },
-  resume:()=>{ st.last=performance.now(); st.playing=true; syncControls(); },
+  resume:speed=>{ st.speed=speed; st.last=performance.now(); st.acc=0; st.playing=true; syncControls(); },
   journal:k=>{ showTab('chron'); openChain(k); },
 });
 $('speeds').innerHTML = SPEEDS.map((s, i) => `<button data-sp="${i}">${'▶'.repeat(Math.min(3, i + 1))}${i > 2 ? '+' : ''}</button>`).join('');

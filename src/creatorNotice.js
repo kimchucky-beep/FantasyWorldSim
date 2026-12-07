@@ -14,17 +14,38 @@ export function creatorNoticeData(S, entry) {
   };
 }
 
-export function mountCreatorNotice({root,current,pause,resume,journal,isPlaying=()=>false}) {
+const NOTICE_IDLE_MS=30_000;
+export function mountCreatorNotice({root,current,pause,resume,journal,isPlaying=()=>false,getSpeed=()=>undefined,timers=globalThis}) {
   const get=id=>root.getElementById(id);
   const dialog=get('creatorNotice'), badge=get('creatorStatus'), report=get('creatorDossier');
-  let shown=null, savedFocus=null, restore=false;
+  let shown=null, savedFocus=null, restore=false, speed, idleTimer=null, auto=false;
+  function stopIdle() {
+    if(idleTimer!=null)timers.clearTimeout(idleTimer);
+    idleTimer=null;
+  }
+  function continueTime(){
+    if(!shown||!dialog.open)return;
+    const previous=speed;
+    hide();
+    resume(previous);
+  }
+  function restartIdle(){
+    if(!auto||!dialog.open)return;
+    stopIdle();
+    idleTimer=timers.setTimeout(continueTime,NOTICE_IDLE_MS);
+  }
+  for(const type of ['pointermove','pointerdown','wheel','keydown','click','input']){
+    dialog.addEventListener(type,restartIdle,{capture:true,passive:true});
+  }
   function refresh() {const S=current();badge.hidden=!S?.creator?.averted||!creatorNoticeData(S,S?.catastrophe?.open);}
   function hide(restoreTime=false) {
-    if(!dialog.open)return;
-    const focus=savedFocus, run=restoreTime&&restore;
-    savedFocus=null; shown=null; restore=false; dialog.close();
+    stopIdle();
+    const open=dialog.open, focus=savedFocus, run=open&&restoreTime&&restore, previous=speed;
+    savedFocus=null; shown=null; restore=false; auto=false; speed=undefined;
+    if(!open)return;
+    dialog.close();
     if(focus?.isConnected&&!focus.hidden)focus.focus();
-    if(run)resume();
+    if(run)resume(previous);
   }
   function node(tag,text,parent,cls) {
     const el=root.createElement(tag); if(text)el.textContent=text; if(cls)el.className=cls; parent.appendChild(el);return el;
@@ -86,6 +107,7 @@ export function mountCreatorNotice({root,current,pause,resume,journal,isPlaying=
     const data=creatorNoticeData(current(),entry);
     if(!data||dialog.open)return false;
     savedFocus=root.activeElement; shown=data; restore=replay&&isPlaying();
+    speed=getSpeed(); auto=!replay;
     dialog.dataset.phase=data.phase;
     get('creatorNoticeDate').textContent=data.date;
     get('creatorNoticeTitle').textContent=data.title;
@@ -95,12 +117,14 @@ export function mountCreatorNotice({root,current,pause,resume,journal,isPlaying=
     outcome(data);
     get('creatorNoticePause').textContent=replay?'닫기':'멈춘 채 닫기';
     get('creatorNoticeContinue').hidden=replay;
+    get('creatorNoticeIdle').hidden=replay;
     pause(); dialog.showModal();
     const heading=get('creatorNoticeTitle'); heading.tabIndex=-1; heading.focus({preventScroll:true}); dialog.scrollTop=0;
+    restartIdle();
     return true;
   }
   dialog.addEventListener('cancel',e=>{e.preventDefault();hide(true);});
-  get('creatorNoticeContinue').addEventListener('click',()=>{if(shown){hide();resume();}});
+  get('creatorNoticeContinue').addEventListener('click',continueTime);
   get('creatorNoticePause').addEventListener('click',()=>hide(true));
   function jump(k){hide();journal(k);}
   get('creatorNoticeJournal').addEventListener('click',()=>{if(shown)jump(shown.entry);});
