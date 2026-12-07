@@ -470,6 +470,9 @@ export function renderCodex() {
         .map(x => row('h:' + x.id, `${x.legend ? '<span style="color:#7fe8ff">★</span> ' : ''}${esc(heroName(x))}`, `${x.legend ? '전설 · ' : ''}${ROLES[x.role] || ''} · ${x.alive ? heroAge(x) + '살' : x.away ? awayWord(x.away) : '죽음'} · 명성 ${Math.round(x.fame)}`, !x.alive)).join('');
       h = '<h3>이름을 남긴 영웅</h3>' + (rows(renowned) || '<p class="muted">아직 이름을 남긴 영웅이 없습니다.</p>');
       const open = el.querySelector('details.codex-people')?.open;
+      const monsters=(S.hordeHeroes||[]).slice().sort((a,b)=>!!a.end-!!b.end||b.first-a.first||b.id-a.id).slice(0,150);
+      if (monsters.length)h+='<h3>몬스터 무리의 영웅</h3>'+monsters.map(x=>
+        row('u:'+x.id,esc(x.name)+' · '+esc(x.title),esc(S.hordes[x.horde]?.name||'')+' · '+esc(S.hordes[x.horde]?.kind||'')+(x.end?' · 활동 기록 종료':''),!!x.end)).join('');
       if (people.length) h += '<details class="codex-people"' + (open ? ' open' : '') + '><summary>그 밖의 인물</summary>' + rows(people) + '</details>';
       break;
     }
@@ -686,9 +689,26 @@ export function inspect(ref, center) {
       <h3>성향</h3>${moralHtml(x.moral)}`;
       at = x; break;
     }
+    case 'u': {
+      const x=S.hordeHeroes?.[id], w=S.hordes[x?.horde];
+      if(!x||!w)break;
+      const fate={retired:'앞장서던 시절이 끝났다',gone:'무리가 흩어진 뒤 소식이 끊겼다',nation:'무리가 나라를 세운 뒤에도 이름을 남겼다'};
+      const book=(S.sagas||[]).find(s=>s.key==='horde-hero:'+id);
+      h=`<h2>${esc(x.name)}</h2><div class="sub">${esc(x.title)} · ${esc(w.kind)} ${esc(x.role)}</div>
+      <div class="kv"><span class="k">나온 무리</span><span>${L('w',w.id,w.name)}</span>
+      <span class="k">이름을 알린 해</span><span>${yr(x.first)}</span><span class="k">행적</span><span>${x.acts.length}건</span>
+      <span class="k">마지막 소식</span><span>${x.end?`${yr(x.end.year)} · ${esc(fate[x.end.result])}`:'무리에서 활동 중'}</span>
+      ${w.nation!=null?`<span class="k">무리가 세운 나라</span><span>${L('n',w.nation,natName(S.nations[w.nation]))}</span>`:''}</div>
+      ${book?`<button type="button" data-horde-book="${book.id}">이야기책에서 읽기</button>`:''}`;
+      at=P.regions[x.region];break;
+    }
     case 'w': { const x = S.hordes[id], k = hordeKind(x), m = x.master;
       const mt = m ? (m.t === 'i' ? L('i', m.id, S.imms[m.id].name) + (S.imms[m.id].tier === 1 ? ' (권속)' : ' (불멸자)') : m.t === 'b' ? L('b', m.id, S.beasts[m.id].name) + ' (괴수)' : L('n', m.id, natName(S.nations[m.id])) + '의 어둠의 군주') : '없음';
-      h = `<h2>${esc(x.name)} ${esc(x.kind)}</h2><div class="sub">${rankOf(x)} · ${alignText(x.moral)} · ${x.gone != null ? '사라졌다 · ' + yr(x.gone) : '살아 있다'}</div><p>${esc(k.desc)}</p><div class="kv"><span class="k">족장</span><span>${esc(x.chief)}</span><span class="k">수</span><span>${Math.round(x.size)}${x.gone == null ? ` · 부락 ${x.camps.length}곳` : ''}</span><span class="k">성향</span><span>${statBar(Math.round((x.moral + 1) * 5))}</span><span class="k">섬기는 이</span><span>${mt}</span>${x.friend != null ? `<span class="k">벗인 나라</span><span>${L('n', x.friend, natName(S.nations[x.friend]))}</span>` : ''}<span class="k">곳</span><span>${linkPlace(x.region)}</span><span class="k">생겨남</span><span>${yr(x.born)} · ${({ wild: '황야에서 모여들었다', war: '싸움터의 죽은 자들이 일어섰다', made: '누군가 빚었다', ancient: '불멸자들의 시대부터 살았다' })[x.origin] || ''}</span><span class="k">약탈</span><span>${x.raids}번 (이김 ${x.wins} · 짐 ${x.losses} · 짓밟은 마을 ${x.razed})</span>${x.slainBy != null ? `<span class="k">토벌한 이</span><span>${L('h', x.slainBy, heroName(S.heroes[x.slainBy]))}</span>` : ''}</div>${x.deeds.length ? `<h3>내력</h3>${x.deeds.slice().reverse().map(d => `<p>· ${yr(d.y)} — ${esc(d.text)}</p>`).join('')}` : ''}`; at = x; break; }
+      h = `<h2>${esc(x.name)} ${esc(x.kind)}</h2><div class="sub">${rankOf(x)} · ${alignText(x.moral)} · ${x.gone != null ? '사라졌다 · ' + yr(x.gone) : '살아 있다'}</div><p>${esc(k.desc)}</p><div class="kv"><span class="k">족장</span><span>${esc(x.chief)}</span><span class="k">수</span><span>${Math.round(x.size)}${x.gone == null ? ` · 부락 ${x.camps.length}곳` : ''}</span><span class="k">성향</span><span>${statBar(Math.round((x.moral + 1) * 5))}</span><span class="k">섬기는 이</span><span>${mt}</span>${x.friend != null ? `<span class="k">벗인 나라</span><span>${L('n', x.friend, natName(S.nations[x.friend]))}</span>` : ''}<span class="k">곳</span><span>${linkPlace(x.region)}</span><span class="k">생겨남</span><span>${yr(x.born)} · ${({ wild: '황야에서 모여들었다', war: '싸움터의 죽은 자들이 일어섰다', made: '누군가 빚었다', ancient: '불멸자들의 시대부터 살았다' })[x.origin] || ''}</span><span class="k">약탈</span><span>${x.raids}번 (이김 ${x.wins} · 짐 ${x.losses} · 짓밟은 마을 ${x.razed})</span>${x.slainBy != null ? `<span class="k">토벌한 이</span><span>${L('h', x.slainBy, heroName(S.heroes[x.slainBy]))}</span>` : ''}</div>${x.deeds.length ? `<h3>내력</h3>${x.deeds.slice().reverse().map(d => `<p>· ${yr(d.y)} — ${esc(d.text)}</p>`).join('')}` : ''}`;
+      const heroes=(x.heroes||[]).map(i=>S.hordeHeroes?.[i]).filter(Boolean);
+      if(heroes.length)h+='<h3>무리가 기억하는 영웅</h3>'+heroes.slice().reverse().map(z=>
+        '<p>· '+L('u',z.id,z.name)+' · '+esc(z.title)+' ('+yr(z.first)+')</p>').join('');
+      at=x;break; }
     case 'd': {
       const x = S.dragons[id], k = DRAGON_KINDS[x.from], im = S.imms[x.opp];
       const slaves = (S.hordes || []).filter(w => w.gone == null && w.master && w.master.t === 'd' && w.master.id === x.id);
@@ -752,6 +772,8 @@ export function inspect(ref, center) {
   if (pic) h = `<div class="ptwrap">${pic}</div>` + h;
   h += llmDesc(ref);
   document.getElementById('inspect').innerHTML = `<div class="card">${h}<h3>기록</h3>${histRef ? history(histRef) : ''}</div>`;
+  const bookBtn=document.querySelector('#inspect [data-horde-book]');
+  if(bookBtn)bookBtn.onclick=()=>openSaga(+bookBtn.dataset.hordeBook);
   showTab('inspect');
   if (center && at) { ui.map.centerOn(at.x, at.y, 2.5); ui.map.sel = { x: at.x, y: at.y }; }
   else if (at) ui.map.sel = { x: at.x, y: at.y };

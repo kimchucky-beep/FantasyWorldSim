@@ -9,6 +9,13 @@ import { warBattleEntries, warRecordLines } from './warrecords.js';
 
 export const KINDS = { catastrophe: '대재앙의 연대기', workshop: '공방과 조정의 협약', treasure: '보물의 내력', war: '전쟁사', hero: '영웅 서사시', empire: '흥망사', race: '떠난 이들의 노래', tragedy: '비가(悲歌)', tyrant: '폭군의 연대기', dragon: '용의 전설' };
 const S_ = () => G.S;
+KINDS.hordeHero = '몬스터 무리의 영웅';
+export function hordeHeroSaga(hero,horde,entries,start) {
+  const key='horde-hero:'+hero.id;
+  styleFor(key);
+  publish('hordeHero',hero.name+', '+hero.title,KINDS.hordeHero+' · '+start+' – '+yearText(hero.end.year),
+    weave(entries.map(k=>G.S.chron[k])),['u:'+hero.id,'w:'+horde.id],key);
+}
 
 // pin: 줄이더라도 반드시 남길 기록 번호들(그 책을 쓰게 만든 성취와 결말). 처음과 끝 기록도 늘 남긴다
 function entriesFor(refs, from, to, minImp, cats, limit = 45, pin = null) {
