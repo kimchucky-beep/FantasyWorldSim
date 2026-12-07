@@ -1,0 +1,35 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>Creator notice integration test</title>
+<output id="result">PENDING</output><script type="module">
+import { mountCreatorNotice } from '../src/creatorNotice.js';
+const check=(condition,reason)=>{ if(!condition)throw new Error(reason); };
+const result=document.querySelector('#result');
+try {
+  const html=new DOMParser().parseFromString(await fetch('../index.html').then(r=>r.text()),'text/html');
+  for(const id of ['creatorStatus','creatorNotice']) document.body.append(document.importNode(html.getElementById(id),true));
+  const S={ year:12, mortalStart:10, creator:{averted:true}, catastrophe:{open:1}, chron:[
+    {y:10,catastrophe:{stage:'omen'}},
+    {y:12,text:'기록에 나온 이유',catastrophe:{stage:'absence',notice:['첫 번째 증거','두 번째 증거']}},
+    {y:20,text:'해안은 돌아오지 않았다',catastrophe:{stage:'return'}}]};
+  let running=true, journal=null;
+  const C=mountCreatorNotice({root:document,current:()=>S,pause:()=>{running=false;},resume:()=>{running=true;},journal:k=>{journal=k;}});
+  const n=id=>document.getElementById(id);
+  C.refresh();
+  check(!n('creatorStatus').hidden,'active-saved world shows status');
+  check(!C.open(0)&&running,'an omen does not interrupt');
+  check(C.open(1)&&!running&&C.blocking(),'absence pauses in native modal');
+  check(n('creatorNotice').dataset.phase==='absence'&&n('creatorNoticeDetails').children.length===2,'evidence populates');
+  check(n('creatorNoticeTitle').textContent.includes('외면'),'native title rendered');
+  check(!C.open(1),'cannot stack the notification');
+  n('creatorNoticeContinue').click();
+  check(running&&!C.blocking(),'continue explicitly resumes');
+  n('creatorStatus').click();
+  n('creatorNotice').dispatchEvent(new Event('cancel',{cancelable:true}));
+  check(!running&&!C.blocking(),'dismiss stays paused');
+  S.creator.averted=false; delete S.catastrophe;
+  C.refresh(); check(n('creatorStatus').hidden,'return clears status');
+  check(C.open(2)&&n('creatorNotice').dataset.phase==='return'&&n('creatorNoticeDetails').hidden,'return styling and legacy saves');
+  n('creatorNoticeJournal').click();
+  check(journal===2&&!C.blocking()&&!running,'journal opens exact record without resuming');
+  result.textContent='CREATOR_NOTICE_PASS';
+} catch(e){ result.textContent='CREATOR_NOTICE_FAIL: '+e.message; }
+</script></html>

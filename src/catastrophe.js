@@ -70,35 +70,62 @@ function shape(S, rng) {
   return { port:port.id, center:start.id, focusLand:land, sink, rise, sanctuaries };
 }
 
+function rivalPair(imms) {
+  let pair=null, strongest=Infinity;
+  for (const a of imms) for(const b of imms) if(a.id<b.id) {
+    const hostility=enemies(a,b);
+    if(hostility<=-30 && hostility<strongest) { pair=[a,b]; strongest=hostility; }
+  }
+  return pair;
+}
+function mortalPressure(ns) {
+  const hungry=ns.filter(n=>(n.hunger || 0)>0.085);
+  if(hungry.reduce((count,n)=>count+n.towns.length,0)>=3)
+    return { kind:'hunger', nation:hungry.slice().sort((a,b)=>b.hunger-a.hunger||a.id-b.id)[0].id };
+  const war=ns.find(n=>n.wars.length>=2&&n.stability<0.43);
+  return war ? { kind:'war', nation:war.id } : null;
+}
+function pressureLine(S, pressure) {
+  const n=S.nations[pressure?.nation]; if(!n) return null;
+  return pressure.kind==='war' ? `${J(R.n(n),'이')} 여러 전쟁을 한꺼번에 치르며 흔들렸다.`
+    : `${R.n(n)}을 비롯한 여러 고을에 굶주림이 번졌다.`;
+}
 function omenInputs(S) {
   if (S.mortalStart == null || S.year - S.mortalStart < eligibleYear || S.year < (S.catastropheAfter ?? 0)) return null;
   const ns = nations(S), imms = liveImms(S);
   if (ns.length < 2 || ns.reduce((n,a)=>n+a.towns.length, 0) < 12 || !ns.some(n=>techTier(n)>=3)) return null;
   if (!imms.some(i=>i.state === 'sealed') || imms.filter(i=>i.state==='withdrawn').length < 2) return null;
   // 전쟁만으로는 발동하지 않는다. 신격의 실제 관계/영역 대립과 여러 고을의 굶주림이 겹쳐야 한다.
-  if (!imms.some(a=>imms.some(b=>a.id < b.id && enemies(a,b) <= -30))) return null;
-  const hungry = ns.filter(n=>(n.hunger || 0)>0.085).reduce((n,a)=>n+a.towns.length, 0);
-  if (hungry < 3 && !ns.some(n=>n.wars.length >= 2 && n.stability < 0.43)) return null;
-  return { ns, imms };
+  if (!rivalPair(imms)) return null;
+  return mortalPressure(ns);
 }
 
 function warn(S, rng) {
-  if (!omenInputs(S) || alignmentDay(S.sky,S.year) < 0 || !rng.chance(0.22)) return;
+  const pressure=omenInputs(S);
+  if (!pressure || alignmentDay(S.sky,S.year) < 0 || !rng.chance(0.22)) return;
   const map = shape(S,rng); if (!map) return;
-  const c = S.catastrophe = { year:S.year, stage:'omen', root:S.chron.length, entries:[], imms:{}, sides:{}, losses:{}, ...map };
+  const c = S.catastrophe = { year:S.year, stage:'omen', root:S.chron.length, entries:[], imms:{}, sides:{}, losses:{}, pressure, ...map };
   const p = S.towns[c.port];
-  write(c,'nature',`세 달이 한 줄로 섰다. 굶주린 해에 ${R.t(p)} 앞바다가 여러 차례 물러났고 두 해의 둘레에 잿빛 고리가 비쳤다. 봉인석에는 처음으로 금이 갔다.`,null,p.region,{stage:'omen'});
+  write(c,'nature',`세 달이 한 줄로 섰다. ${pressureLine(S,pressure)} ${R.t(p)} 앞바다가 여러 차례 물러났고 두 해의 둘레에 잿빛 고리가 비쳤다. 봉인석에는 처음으로 금이 갔다.`,null,p.region,{stage:'omen'});
 }
 
 function open(S,c,rng) {
   const all = liveImms(S);
-  if (!all.some(i=>i.state==='sealed') || all.filter(i=>i.state==='withdrawn').length < 2 ||
-      !all.some(a=>all.some(b=>a.id < b.id && enemies(a,b)<=-30))) {
+  const sealed=all.filter(i=>i.state==='sealed'), withdrawn=all.filter(i=>i.state==='withdrawn');
+  const pair=rivalPair(all);
+  if (!sealed.length || withdrawn.length < 2 || !pair) {
     write(c,'myth','잿빛 고리는 사라졌다. 갈라진 봉인석은 버텼고, 그해의 전조는 재앙으로 이어지지 않았다.',c.root,c.center,{stage:'averted'});
     S.catastropheAfter = S.year + 35; delete S.catastrophe; return;
   }
   c.stage = 'absence'; c.openYear = S.year; S.creator.averted = true;
-  c.open = write(c,'god',`${J(R.o(),'이')} 세상에서 시선을 거두었다. 그 한 해에 오래된 봉인이 함께 풀렸고 은거의 맹세를 접고 나오는 불멸자들이 있었다.`,c.root,c.center,{stage:'absence'});
+  const [a,b]=pair;
+  const quarrel=Math.min(a.rel?.[b.id]??0,b.rel?.[a.id]??0)<=-30
+    ? `${J(R.i(a),'과')} ${J(R.i(b),'의')} 오래된 적대는 가라앉지 않았다.`
+    : `${J(R.i(a),'과')} ${R.i(b)}의 서로 맞서는 영역이 긴장을 키웠다.`;
+  const ground=pressureLine(S,c.pressure) ?? S.chron[c.root]?.text;
+  const notice=[ground, quarrel, `창조주가 손을 거두자 봉인 ${sealed.length}곳이 같은 해에 열리고, 은거한 불멸자 ${withdrawn.length}명이 돌아왔다.`].filter(Boolean);
+  c.open=write(c,'god',`세 달이 겹치던 해에 봉인석이 갈라졌지만 불멸자들의 대립은 끝나지 않았다. ${J(R.o(),'이')} 더는 봉인으로 그 다툼을 억누르지 않기로 하고 세계에서 시선을 거두었다.`,
+    c.root,c.center,{stage:'absence',notice});
   for (const i of all) {
     if (i.state !== 'sealed' && i.state !== 'withdrawn' && !all.some(b=>i!==b&&enemies(i,b)<=-30)) continue;
     const prior = c.imms[i.id] = { state:i.state, sealed:i.sealed ?? null, by:i.sealedBy ?? null, term:i.sealTerm ?? null, errand:i.errand ?? null };
@@ -113,6 +140,7 @@ function open(S,c,rng) {
     }
     i.catastropheRoot=c.root;
   }
+  G.ui?.onCreatorTurn?.(c.open);
 }
 
 function exposure(c,t) {
@@ -370,7 +398,8 @@ function loseKnowledge(S,c,cause) {
 
 function close(S,c) {
   c.stage='over'; S.creator.averted=false; S.creator.acts=(S.creator.acts||0)+1;
-  const cause=write(c,'god',`${J(R.o(),'이')} 다시 세계를 관조했다. 신격이 세상을 무너뜨려서는 안 된다는 규칙이 돌아왔다. 재가 걷혔어도 바다에 잠긴 고을은 돌아오지 않았다.`,
+  const aftermath=c.rupture!=null ? '재가 걷혔어도 바뀐 해안선은 되돌아가지 않았다.' : '재가 걷혔어도 지난 기근의 피해는 사라지지 않았다.';
+  const cause=write(c,'god',`${J(R.o(),'이')} 다시 세계를 주시했다. 불멸자의 싸움이 세상을 무너뜨려서는 안 된다는 규칙이 돌아왔다. ${aftermath}`,
     [c.open,c.lastBattle,c.rupture],c.center,{stage:'return'});
   for (const [id,old] of Object.entries(c.imms)) {
     const i=S.imms[id]; if(i.catastropheRoot!==c.root) continue;
@@ -388,8 +417,21 @@ function close(S,c) {
   }
   S.catastropheAfter=S.year+cooldown;
   catastropheSaga(NAME,c);
+  const stages=c.entries.map(k=>S.chron[k]?.catastrophe?.stage);
+  const count=stage=>stages.filter(x=>x===stage).length;
+  const fallen=Object.keys(c.losses).filter(id=>S.nations[id]?.fallen!=null && S.nations[id].fallen>=c.openYear && c.losses[id].fallCause!=null).length;
+  const refugeFacts=[];
+  if(count('drowned')) refugeFacts.push(`침몰한 고을 ${count('drowned')}곳`);
+  if(fallen) refugeFacts.push(`재앙으로 멸망한 나라 ${fallen}곳`);
+  if(count('techLoss')) refugeFacts.push(`기술이 퇴보한 나라 ${count('techLoss')}곳`);
+  S.chron[cause].catastrophe.notice=[
+    `창조주가 시선을 거둔 지 ${S.year-c.openYear}년이 지나 격전이 끝났다.`,
+    count('rebound') || count('retreat') ? `다시 봉인된 불멸자 ${count('rebound')}명, 은거로 돌아간 불멸자 ${count('retreat')}명.` : null,
+    refugeFacts.length ? refugeFacts.join(' · ') + '. 피해는 되돌리지 않는다.' : null,
+  ].filter(Boolean);
   S.lastCatastrophe={root:c.root,year:S.year,entry:cause};
   delete S.catastrophe;
+  G.ui?.onCreatorTurn?.(cause);
 }
 
 // 자기만의 난수를 해마다 다시 만들므로 아무 일도 없는 해에는 기존 세계의 난수열을 바꾸지 않는다.

@@ -33,6 +33,7 @@
     <div id="skybox"><canvas id="sky" width="150" height="150"></canvas><div id="skytext"></div></div>
     <div id="tip"></div>
     <div id="toasts"></div>
+    <button type="button" id="creatorStatus" aria-haspopup="dialog" hidden><span aria-hidden="true">◉</span> 창조주의 외면기 · 기록 보기</button>
     <div id="legend"></div>
   </section>
   <aside id="side">
@@ -87,6 +88,18 @@
     <p class="muted" style="font-size:11px">나라 문양 아이콘: <a href="art/emblem/CREDITS.md" target="_blank" rel="noopener">제작자와 라이선스</a></p>
   </div>
 </div>
+<dialog id="creatorNotice" class="creator-notice" aria-labelledby="creatorNoticeTitle" aria-describedby="creatorNoticeStory">
+  <div class="creator-omen" aria-hidden="true"><i></i><i></i><b></b></div>
+  <p class="creator-kicker">세계의 중대 사건 <span aria-hidden="true">·</span> <span id="creatorNoticeDate"></span></p>
+  <h1 id="creatorNoticeTitle"></h1>
+  <p id="creatorNoticeStory" class="creator-story"></p>
+  <ul id="creatorNoticeDetails" class="creator-details" hidden></ul>
+  <div class="creator-actions">
+    <button type="button" id="creatorNoticeJournal">인과 기록 보기</button>
+    <button type="button" id="creatorNoticePause">멈춘 채 닫기</button>
+    <button type="button" id="creatorNoticeContinue" class="primary">시간 계속</button>
+  </div>
+</dialog>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

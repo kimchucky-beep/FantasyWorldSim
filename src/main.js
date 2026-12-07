@@ -3,7 +3,8 @@ import { G, dateText, VERSION, yearText } from './state.js';
 import { newWorld, loadWorld, step } from './sim.js';
 import { checkWorld } from './worldcheck.js';
 import { MapView, LAYERS, drawSky, speciesHue } from './render.js';
-import { initUI, renderChron, renderCodex, inspect, skyText, linkify, ui, sagaArrived, renderSagas, openGuide, showTab, renderAdventure, openSaga, loadAIStories } from './ui.js';
+import { initUI, renderChron, renderCodex, inspect, skyText, linkify, ui, sagaArrived, renderSagas, openGuide, showTab, renderAdventure, openSaga, loadAIStories, openChain } from './ui.js';
+import { mountCreatorNotice } from './creatorNotice.js';
 import { toggleMusic, setMood, moodFor, musicOn, moodName, setVolume } from './music.js';
 import { startStoryteller, storySaga, storyEpoch, storyReset } from './storyteller.js';
 import { openStorySettings, storyButtonText } from './storyui.js';
@@ -41,10 +42,16 @@ const SPEEDS = [
 ];
 const st = { panel: (() => { try { return localStorage.getItem('nw_panel') !== '0'; } catch { return true; } })(), playing: false, speed: 1, acc: 0, last: performance.now(), lastSave: Date.now(), toastQ: [], lastToast: 0 };
 
+const creatorNotice = mountCreatorNotice({
+  root:document, current:()=>G.S,
+  pause:()=>{ st.playing=false; st.acc=0; syncControls(); },
+  resume:()=>{ st.last=performance.now(); st.playing=true; syncControls(); },
+  journal:k=>{ showTab('chron'); openChain(k); },
+});
 $('speeds').innerHTML = SPEEDS.map((s, i) => `<button data-sp="${i}">${'▶'.repeat(Math.min(3, i + 1))}${i > 2 ? '+' : ''}</button>`).join('');
 $('speeds').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.speed = +b.dataset.sp; st.playing = true; syncControls(); });
 $('play').onclick = () => { st.playing = !st.playing; syncControls(); };
-window.addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); st.playing = !st.playing; syncControls(); } });
+window.addEventListener('keydown', e => { if (!creatorNotice.blocking() && e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); st.playing = !st.playing; syncControls(); } });
 function syncControls() {
   $('play').textContent = st.playing ? '⏸' : '▶';
   const mortal = G.S && G.S.era === 'mortal';
@@ -120,6 +127,7 @@ function hookLogs() {
     base(e, k);
     if (e.imp >= 3 && ['god', 'myth', 'civ', 'hero', 'life'].includes(e.cat)) st.toastQ.push(e);
   };
+  G.ui.onCreatorTurn = k => { creatorNotice.refresh(); creatorNotice.open(k); };
   G.ui.onSaga = sg => { sagaArrived(); toast(`📖 새 이야기가 쓰였습니다: 『${sg.title}』 — 「이야기책」에서 읽을 수 있습니다.`); };
   G.ui.onAge = a => { if (G.S.ages.length > 1) toast(`⏳ ${a.name}${'이'} 열렸습니다.`.replace('대이', '대가')); };
   G.ui.onMortal = () => { st.speed = 1; syncControls(); toast('첫 지성이 태어났습니다. 이제부터 시간은 느리게 흐릅니다.'); };
@@ -263,7 +271,9 @@ function tick(now, hidden = false) {
     const t0 = performance.now();
     while (st.acc >= 1) {
       const wasMortal = G.S.era === 'mortal';
-      step(); ensureEmblems(); st.acc -= 1;
+      step(); ensureEmblems();
+      if (!st.playing) { st.acc = 0; break; } // 한 프레임에 여러 해를 돌려도 창조주의 전환에서 멈춘다.
+      st.acc -= 1;
       if (G.runUntil) { const r = G.runUntil, u = G.S.units.find(x => x.id === r.unit), h = G.S.heroes[r.hero];
         if (!u || u.done || !h || !h.alive || G.S.year >= r.limit) { G.runUntil = null; st.playing = false; st.acc = 0; syncControls(); ui.dirtyChron = true; toast(h && !h.alive ? '여정은 영웅의 죽음으로 끝났습니다.' : '여정이 끝났습니다. 시간을 멈췄습니다.'); break; } }
       if (!wasMortal && G.S.era === 'mortal') { st.acc = 0; break; }
@@ -281,7 +291,7 @@ function tick(now, hidden = false) {
     if (frameN % 90 === 45 && musicOn()) { setMood(moodFor(G.S)); syncMusic(); }
     if (frameN % 60 === 30) updatePanel();
     if (frameN++ % 15 === 0) { updateHeader(); renderChron(); if (document.getElementById('tab-codex').classList.contains('on') && frameN % 60 === 1) renderCodex(); }
-    if (st.toastQ.length && now - st.lastToast > 1800) { const e = st.toastQ.shift(); st.lastToast = now; toast(linkify(e.text)); if (st.toastQ.length > 4) st.toastQ.splice(0, st.toastQ.length - 4); }
+    if (st.toastQ.length && now - st.lastToast > 1800) { const e = st.toastQ.shift(); const phase=e.catastrophe?.stage; if (phase!=='absence' && phase!=='return') { st.lastToast = now; toast(linkify(e.text)); } if (st.toastQ.length > 4) st.toastQ.splice(0, st.toastQ.length - 4); }
     if (Date.now() - st.lastSave > 90000) { st.lastSave = Date.now(); saveWorld('auto').catch(() => {}); }
   }
 }
@@ -289,6 +299,8 @@ function tick(now, hidden = false) {
 function begin() {
   // 다른 세계를 열 때 이전 세계의 영웅·부대 추적과 지도 선택을 남기지 않는다(번호가 새 세계에서 엉뚱한 것을 가리켜 멈출 수 있다)
   G.runUntil = null; map.trackUnit = null; map.sel = null;
+  st.acc=0; st.toastQ=[];
+  creatorNotice.reset();
   ensureEmblems();
   storyReset();
   $('startDlg').hidden = true;
