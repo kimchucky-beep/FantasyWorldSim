@@ -8,6 +8,7 @@ import { TECHS, techTier } from '../src/data.js';
 import { alignmentDay } from '../src/sky.js';
 import { RNG, hashStr } from '../src/rng.js';
 import { checkWorld } from '../src/worldcheck.js';
+import { creatorNoticeData } from '../src/creatorNotice.js';
 
 newWorld('cataclysm-fixture');
 while(G.S.era!=='mortal' || !G.S.nations.length)step();
@@ -77,7 +78,22 @@ const refuges=event.sanctuaries.slice();
 const advance=(target)=>{
   while(G.S.year<target) { G.S.year++; catastropheYear(); }
 };
+const announced=[];
+G.ui={ onCreatorTurn:k=>{
+  const {stage}=G.S.chron[k].catastrophe;
+  assert.equal(G.S.creator.averted,stage==='absence','UI sees the committed world, not a half-applied event');
+  if(stage==='absence') assert.equal(G.S.imms[a.id].state,'active','seal already released before opening screen');
+  if(stage==='return') assert.equal(G.S.imms[a.id].state,'sealed','seal restored before opening screen');
+  announced.push(k);
+}};
 advance(y0+2); S=G.S;
+assert.deepEqual(announced,[S.catastrophe.open]);
+assert.equal(creatorNoticeData(S,event.root),null,'an omen is not a major modal');
+const absence=creatorNoticeData(S,S.catastrophe.open);
+assert.equal(absence.title,'창조주가 세계를 외면했다');
+assert.ok(absence.details.some(s=>s.includes('굶주림')));
+assert.ok(absence.details.some(s=>s.includes(a.name)&&s.includes(b.name)));
+assert.ok(!absence.details.join('').includes('{{'));
 assert.equal(S.creator.averted,true);
 assert.deepEqual(ids.map(id=>S.imms[id].state),['active','active','active']);
 assert.equal(S.chron.filter(e=>e.catastrophe?.root===event.root&&e.catastrophe.stage==='sealed').length,1);
@@ -101,6 +117,13 @@ const end=y0+2+8;
 advance(end);
 S=G.S;
 const k=S.lastCatastrophe.root;
+assert.equal(announced.length,2);
+assert.equal(announced[1],S.lastCatastrophe.entry);
+const returning=creatorNoticeData(S,S.lastCatastrophe.entry);
+assert.equal(returning.title,'창조주가 다시 세계를 주시한다');
+assert.ok(returning.details.some(s=>s.includes('침몰한 고을')));
+assert.ok(returning.details.some(s=>s.includes('멸망한 나라')));
+G.ui=null;
 const outcome=()=>JSON.stringify({chron:S.chron.slice(k),sagas:S.sagas,imms:S.imms,tech:S.nations.map(n=>n.tech),edits:S.edits,after:S.catastropheAfter,last:S.lastCatastrophe});
 const expected=outcome();
 assert.equal(S.creator.averted,false);
