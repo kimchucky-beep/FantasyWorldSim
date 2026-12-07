@@ -13,6 +13,7 @@ import { makeLanguage, nameFrom } from './lang.js';
 import { customsOf } from './races.js';
 import { itemBattle } from './treasure.js';
 import { epochMod } from './epochs.js';
+import { eligibleHordeHero, hordeHeroAct, advanceHordeHero, finishHordeHero } from './hordeHeroes.js';
 
 // h: 사는 곳, al: 선악(-1 악 ~ +1 선), str: 전사 하나의 힘, br: 불어나는 빠르기, d: 어울리는 불멸자 영역
 export const KINDS = [
@@ -101,7 +102,9 @@ function riseNation(h, rng) {
   n.fromHorde = h.id;
   h.gone = S.year; h.goneWhy = 'nation'; h.nation = n.id; deed(h, `${n.name}을(를) 세웠다`);
   computeTerritory();
+  const founded=S.chron.length;
   log('civ', 3, `${J(tokW(h), '이')} 족장 ${h.chief} 아래 하나로 뭉쳐 ${J(R.n(n), '을')} 세웠다. 이제 그들은 떠도는 무리가 아니라 ${X.way}${/[가-힣]$/.test(X.way) && (X.way.charCodeAt(X.way.length - 1) - 0xAC00) % 28 ? '이' : ''}다.${fresh ? ` 다른 종족들은 처음으로 ${X.race}${josa(X.race, '을')} 하나의 겨레로 여기게 되었다.` : ''}`, locR(camps[0]));
+  finishHordeHero(h,'nation',founded);
   return true;
 }
 const ALIVE = () => (G.S.hordes || []).filter(h => h.gone == null);
@@ -131,7 +134,7 @@ export function makeHorde(o, rng) {
   if (!pool.length) return null;
   const k = o.kind ? pool[0] : rng.wpick(pool, k => k.al < -0.2 ? 1.6 : 1);
   const h = {
-    id: S.hordes.length, kind: k.n, name: makeWord(S.langs[o.lang ?? 0], rng, 2), chief: makeWord(S.langs[o.lang ?? 0], rng, rng.int(2, 3)),
+    id: S.hordes.length, lang:o.lang??0, kind: k.n, name: makeWord(S.langs[o.lang ?? 0], rng, 2), chief: makeWord(S.langs[o.lang ?? 0], rng, rng.int(2, 3)),
     region: r.id, x: r.x, y: r.y, camps: [r.id], size: o.size || rng.int(15, 45), moral: Math.max(-1, Math.min(1, k.al + rng.range(-0.25, 0.25) + (o.tilt || 0))),
     master: o.master || null, born: S.year, gone: null, raids: 0, razed: 0, wins: 0, losses: 0, origin: o.origin || 'wild', friend: null, sea: !r.land, deeds: [],
   };
@@ -151,9 +154,11 @@ function masterAlive(m) {
 const wild = c => G.S.owner[c] < 0 && G.townAtRegion[c] == null;
 const near = (h, dist, accept) => bfs(h.camps, h.sea ? 99 : 1, dist, accept, 1).found[0];
 
-function vanish(h, why, text, imp = 2) {
+function vanish(h, why, text, imp = 2, cause = null) {
   h.gone = G.S.year; h.goneWhy = why; deed(h, text.replace(/\{\{[^|]+\|([^}]+)\}\}/g, '$1'));
-  log('nature', imp, text, { x: h.x, y: h.y });
+  const fate=G.S.chron.length;
+  log('nature', imp, text, { x: h.x, y: h.y }, cause);
+  finishHordeHero(h,'gone',fate);
 }
 
 // ── 해마다 ──
@@ -230,6 +235,8 @@ export function hordesYear(rng) {
 
 function yearOf(h, rng) {
   const S = G.S, P = G.P, k = KIND[h.kind];
+  advanceHordeHero(h);
+  if(!repairFloodedCamps(h,S))return;
   // 주인이 사라지거나 은거하면 풀려난다
   if (h.master && !masterAlive(h.master)) {
     const m = h.master; h.master = null;
@@ -250,8 +257,14 @@ function yearOf(h, rng) {
   h.camps = h.camps.filter(c => G.townAtRegion[c] == null);
   if (!h.camps.length) {
     const c = bfs(h.region, h.sea ? 99 : 0, 5, c => wild(c), 1).found[0];
-    if (c == null || rng.chance(0.3)) return vanish(h, 'pushed', `도시들이 둘레를 메우자, ${J(tokW(h), '은')} 더 깊은 곳으로 물러나 자취를 감추었다.`, 1);
-    h.camps = [c]; h.size *= 0.7;
+    const drivenOff=c==null || rng.chance(0.3);
+    if(drivenOff && c!=null && eligibleHordeHero(h,'flight')) {
+      const k=S.chron.length;
+      log('nature',2,`도시들이 번져 ${R.w(h)}의 마지막 부락까지 잃었다.`,locR(h.region));
+      moveHorde(h,c);
+      shelterHorde(h,c,k,.7);
+    } else if (drivenOff) return vanish(h, 'pushed', `도시들이 둘레를 메우자, ${J(tokW(h), '은')} 더 깊은 곳으로 물러나 자취를 감추었다.`, 1);
+    else { h.camps = [c]; h.size *= 0.7; }
   }
   if (!h.camps.includes(h.region)) { h.region = h.camps[0]; h.x = P.regions[h.region].x; h.y = P.regions[h.region].y; }
   if (h.size < 8) return vanish(h, 'dwindled', `${J(tokW(h), '은')} 수가 줄어 끝내 사라졌다.`, 1);
@@ -272,6 +285,36 @@ function yearOf(h, rng) {
     const foe = ALIVE().find(o => o !== h && o.moral < -0.3 && Math.hypot(o.x - h.x, o.y - h.y) < 30 * P.W / 1024);
     if (foe) clash(h, foe, rng);
   }
+}
+
+function moveHorde(h,to){
+  const r=G.P.regions[to];h.camps=[to];h.region=to;h.x=r.x;h.y=r.y;
+}
+function shelterHorde(h,to,cause,rate,episode=null){
+  h.size*=rate;
+  const saved=Math.round(h.size);
+  hordeHeroAct(h,'flight',to,cause,(hero,group,title)=>`${group}의${title||' 영웅'} ${J(hero,'이')} 살아남은 ${saved.toLocaleString('ko-KR')}명을 ${placeOf(to)}까지 이끌어 새 부락을 열었다.`,{saved,episode});
+}
+// 땅이 잠긴 뒤에도 뭍에 사는 부락이 지도 위의 바다에 남지 않도록 한다.
+function repairFloodedCamps(h,S){
+  const c=S.catastrophe, changed=c?.rupture;
+  if(!Number.isInteger(changed)||h.sea||!h.camps.some(id=>c.sink.includes(id)&&!G.P.regions[id]?.land))return true;
+  const old=h.camps.slice(), standing=old.filter(id=>G.P.regions[id]?.land);
+  h.camps=standing;
+  if(standing.length)return true;
+  const to=bfs(old,1,4,id=>G.P.regions[id].land&&wild(id),1).found[0];
+  if(to==null){
+    vanish(h,'drowned',`${J(R.w(h),'은')} 부락이 모두 바다에 잠긴 뒤 다시 나타나지 않았다.`,2,changed);
+    return false;
+  }
+  const can=eligibleHordeHero(h,'flight');
+  moveHorde(h,to);
+  if(can)shelterHorde(h,to,changed,.6,c.root);
+  else {
+    h.size*=.4;
+    log('nature',2,`${R.w(h)}의 부락이 잠겼다. 살아남은 이들은 ${placeOf(to)}에서 다시 모였다.`,locR(to),changed);
+  }
+  return true;
 }
 
 export const hordeStrength = h => power(h);
@@ -325,6 +368,13 @@ function punish(n, h, rng) {
       deed(h, `${n.name}에 부락을 잃었다`);
       log('war', 1, `${R.n(n)}의 군대${gen ? `를 이끈 ${R.h(gen)}` : ''}가 ${tokW(h)}의 부락 하나를 불태웠다.`, { x: h.x, y: h.y });
     } else {
+      const exile=eligibleHordeHero(h,'flight')&&bfs(h.camps,h.sea?99:0,4,id=>wild(id)&&(h.sea?!G.P.regions[id].land:G.P.regions[id].land),1).found[0];
+      if(Number.isInteger(exile)) {
+        const k=S.chron.length;
+        log('war',2,`${R.n(n)}의 군대에 밀려 ${R.w(h)}의 남은 부락이 무너졌다.`,locR(h.region));
+        moveHorde(h,exile); shelterHorde(h,exile,k,.48);
+        return;
+      }
       if (gen) G.hooks.heroDeed && G.hooks.heroDeed(gen, 'horde', h);
       vanish(h, 'slain', `${R.n(n)}의 군대가 ${J(tokW(h), '을')} 쓸어버렸다.${gen ? ` 앞장선 이는 ${R.h(gen)}.` : ''}`, 2);
       h.slainBy = gen ? gen.id : null; h.slainNation = n.id;
@@ -338,10 +388,15 @@ function punish(n, h, rng) {
 
 function clash(a, b, rng) {
   const A = power(a) * rng.range(0.6, 1.4), B = power(b) * rng.range(0.6, 1.4);
-  const [w, l] = A > B ? [a, b] : [b, a];
+  const underdog=A>B?b:a;
+  const rallied=Math.max(A,B)<=Math.min(A,B)*1.20 && eligibleHordeHero(underdog,'clash');
+  const [w,l]=rallied?[underdog,underdog===a?b:a]:A>B?[a,b]:[b,a];
   l.size *= 0.55; l.losses++; w.wins++; w.size *= 0.9;
   deed(w, `${l.name} ${l.kind}과(와) 싸워 이겼다`); deed(l, `${w.name} ${w.kind}에게 졌다`);
-  log('nature', 1, `${J(tokW(a), '과')} ${J(tokW(b), '이')} 맞붙었다. ${J(tokW(w), '이')} 이겼다.`, { x: l.x, y: l.y });
+  const k=G.S.chron.length;
+  log('nature',rallied?2:1,`${J(tokW(a),'과')} ${J(tokW(b),'이')} 맞붙었다. ${J(tokW(w),'이')} 이겼다.`,{x:l.x,y:l.y});
+  if(rallied)hordeHeroAct(w,'clash',l.region,k,(hero,group,title)=>
+    `${group}의${title||' 영웅'} ${J(hero,'이')} 무너지던 대열을 다시 모아 ${J(R.w(l),'을')} 물리쳤다.`,{opponent:l.id});
   if (l.size < 8) vanish(l, 'slain', `${J(tokW(l), '은')} ${tokW(w)}에게 져 흩어졌다.`, 1);
 }
 
@@ -352,13 +407,18 @@ export function heroAssault(h, id, rng) {
   itemBattle(h, rng, tokW(w));
   const me = 30 + h.stats.str * 9 + h.stats.mag * 5 + (h.spells || []).filter(x => S.spells[x].effect === 'war').length * 12 + (G.hooks.heroItemDuel ? G.hooks.heroItemDuel(h) * 4 : 0) + (G.hooks.partyPower ? G.hooks.partyPower(h, 'horde') : 0);
   const them = power(w) * 0.35;
-  if ((me + (G.hooks.tactic && G.hooks.tactic(h, 'w') ? them * 0.12 : 0)) * rng.range(0.6, 1.5) > them * rng.range(0.6, 1.4)) {
+  const attack=(me + (G.hooks.tactic && G.hooks.tactic(h,'w') ? them*0.12 : 0))*rng.range(0.6,1.5), defense=them*rng.range(0.6,1.4);
+  const rallied=attack>defense && attack<=defense*1.25 && eligibleHordeHero(w,'defend');
+  if (attack>defense&&!rallied) {
     w.size *= 0.35; w.losses++; h.fame += 2; deed(w, `${h.name}에게 크게 졌다`);
     G.hooks.heroDeed && G.hooks.heroDeed(h, 'horde', w);
     if (w.size < 12 || w.camps.length <= 1) { vanish(w, 'slain', `${J(R.h(h), '이')} ${J(tokW(w), '을')} 쓸어버렸다. 살아남은 것들은 사방으로 흩어졌다.`, 2); w.slainBy = h.id; }
     else { w.camps.pop(); log('hero', 2, `${J(R.h(h), '이')} ${tokW(w)}의 부락 하나를 불태우고 족장 ${J(w.chief, '을')} 몰아냈다.`, { x: w.x, y: w.y }); }
   } else {
-    w.wins++; log('hero', 2, `${J(R.h(h), '이')} ${tokW(w)}에게 밀려 물러났다.`, { x: w.x, y: w.y });
+    const k=S.chron.length;
+    w.wins++; log('hero',2,`${J(R.h(h),'이')} ${tokW(w)}에게 밀려 물러났다.`,{x:w.x,y:w.y});
+    if(rallied)hordeHeroAct(w,'defend',w.region,k,(hero,group,title)=>
+      `${group}의${title||' 영웅'} ${J(hero,'이')} 흩어지던 무리를 다시 불러 모아 ${J(R.h(h),'을')} 부락 밖으로 몰아냈다.`,{assailant:h.id});
     if (rng.chance(0.25)) { h.diedTo = { t: 'w', id: w.id }; if (!(G.hooks.fallInstead && G.hooks.fallInstead(h, `${hordeLabel(w)}와 싸우다 쓰러졌다`, rng, G.hooks.heroDies))) G.hooks.heroDies(h, `${hordeLabel(w)}와 싸우다 쓰러졌다`); else h.diedTo = null; }
   }
 }

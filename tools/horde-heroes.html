@@ -1,0 +1,32 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>Horde hero browser integration</title><output id="result">PENDING</output>
+<script type="module">
+import {G} from '../src/state.js';
+import {newWorld} from '../src/sim.js';
+import {makeHorde} from '../src/hordes.js';
+import {hordeHeroAct,finishHordeHero} from '../src/hordeHeroes.js';
+import {initUI,inspect,ui,renderCodex} from '../src/ui.js';
+import {J,R,log,locR} from '../src/chron.js';
+const check=(value,what)=>{if(!value)throw new Error(what);};
+const out=document.querySelector('#result');
+try {
+  const dom=new DOMParser().parseFromString(await fetch('../index.html').then(r=>r.text()),'text/html');
+  for(const el of dom.body.children)if(el.tagName!=='SCRIPT')document.body.append(document.importNode(el,true));
+  const S=newWorld('gamma'), r=G.P.regions.find(r=>r.land);
+  const w=makeHorde({region:r.id,kind:'오크',size:100},G.rng), cause=S.chron.length;
+  log('war',2,'마지막 부락이 공격받았다.',locR(r.id));
+  const hero=hordeHeroAct(w,'defend',r.id,cause,(h,f)=>J(h,'이')+' '+J(f,'을')+' 지켰다.');
+  finishHordeHero(w,'retired');
+  initUI({centerOn(){}});
+  inspect('w:'+w.id,false);
+  const heroLink=document.querySelector('#inspect [data-ref="u:'+hero.id+'"]');
+  check(heroLink,'horde detail has a real person link'); heroLink.click();
+  check(ui.current==='u:'+hero.id,'click navigates to hero detail');
+  check(document.querySelector('#inspect').textContent.includes('지켰다'),'hero detail renders recorded deed');
+  const book=document.querySelector('#inspect [data-horde-book]');
+  check(book,'detail has book action');book.click();
+  check(!document.querySelector('#reader').hidden&&document.querySelector('#readerBody').textContent.includes(hero.name),'book opens with actual person');
+  ui.codexTab='heroes';renderCodex();
+  check(document.querySelector('#codexList [data-ref="u:'+hero.id+'"]'),'listed in people browser');
+  out.textContent='HORDE_HERO_BROWSER_PASS';
+}catch(e){out.textContent='HORDE_HERO_BROWSER_FAIL: '+e.stack;}
+</script></html>

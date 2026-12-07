@@ -7,7 +7,7 @@ export function freshState(seed) {
     v: VERSION, seed, worldName: null, year: 0, month: 0, era: 'dawn', tick: 0, rngState: 1,
     edits: [], langs: [], fnames: {}, skyNames: {}, sky: null,
     creator: null, faiths: [], spRel: {}, worldNames: [],
-    species: [], imms: [], spells: [], sites: [], curses: [], props: [], nations: [], towns: [], heroes: [], beasts: [], hordes: [], units: [],
+    species: [], imms: [], spells: [], sites: [], curses: [], props: [], nations: [], towns: [], heroes: [], beasts: [], hordes: [], hordeHeroes: [], units: [],
     pops: [], owner: [], chron: [], firsts: {}, mortalStart: null, nextUnit: 1, sched: [], descentStart: null,
   };
 }

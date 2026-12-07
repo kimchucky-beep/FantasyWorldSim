@@ -42,7 +42,7 @@ export function catastropheImpact(S,c) {
   return { directLoss, dragonLoss:c.dragonPopLoss??0, beastLoss:c.beastPopLoss??0, before:c.popStart??null, after:c.popStart==null?null:settlementPopulation(S), fallen };
 }
 
-const actionStages = new Set(['sealed','withdrawn','join','divineBattle','heroBattle','defiance','flight','retreat','rebound','abandoned','rupture','settlement','techSaved','rebuilding','agelessReturn','agelessMuster','agelessBattle','agelessDeath','retreatIntent']);
+const actionStages = new Set(['sealed','withdrawn','join','divineBattle','heroBattle','defiance','flight','retreat','rebound','abandoned','rupture','settlement','techSaved','rebuilding','hordeHeroFlight','agelessReturn','agelessMuster','agelessBattle','agelessDeath','retreatIntent']);
 const suppressed = new Set(['absence','return','omen','ash','fracture','techLoss','drowned']);
 const refs = e => e?.refs??[];
 const row = (S,k) => {
