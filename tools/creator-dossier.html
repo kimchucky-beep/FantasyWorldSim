@@ -1,0 +1,46 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>Creator dossier integration</title>
+<output id="result">PENDING</output><script type="module">
+import { G } from '../src/state.js';
+import { newWorld } from '../src/sim.js';
+import { inspect } from '../src/ui.js';
+import { mountCreatorNotice } from '../src/creatorNotice.js';
+const check=(ok,msg)=>{if(!ok)throw new Error(msg);};
+const $=id=>document.getElementById(id);
+try {
+  const dom=new DOMParser().parseFromString(await fetch('../index.html').then(r=>r.text()),'text/html');
+  const adopted=dom.querySelector('#creatorStatus');
+  for(const id of ['creatorStatus','creatorNotice','inspect','tabs']) {
+    const x=dom.getElementById(id); if(x)document.body.append(document.importNode(x,true));
+  }
+  const S=newWorld('gamma');
+  S.mortalStart=S.year;
+  const add=(y,cat,text,stage,more={},c=null)=>S.chron.push({y:S.mortalStart+y,cat,text,c,refs:[],catastrophe:{root,stage,...more}})-1;
+  const root=S.chron.length;
+  add(10,'nature','흉년과 해일이 같은 땅을 덮쳤다.','omen');
+  const start=add(12,'god','창조주는 백성의 비극이 겹쳐 시선을 거두었다.','absence',{source:'people'},root);
+  S.creator.averted=true;S.catastrophe={open:start};
+  let playing=true,journal=null;
+  const C=mountCreatorNotice({root:document,current:()=>S,isPlaying:()=>playing,pause:()=>{playing=false;},resume:()=>{playing=true;},journal:k=>{journal=k;}});
+  C.refresh(); check(!$('creatorStatus').hidden && C.open(start),'new event announcement opens');
+  check($('creatorDossier').textContent.includes('흉년과 해일'),'reason evidence visible');
+  check(!playing,'new event pauses');$('creatorNoticePause').click();check(!playing,'automatic close stays paused');
+  const action=add(20,'hero','루아가 피난민을 이끌어 살아 돌아왔다.','flight');
+  add(21,'civ','라국이 성채 단계에서 불씨까지 내려갔다.','techLoss',{removed:['writing']});
+  const lost=add(22,'nature','사국의 마지막 고을이 잠겼다.','drowned');
+  const end=add(112,'god','창조주가 돌아왔다.','return',{impact:{before:2000,after:1600,directLoss:550,fallen:[{nation:0,entry:lost,removed:[]}] }},start);
+  S.creator.averted=false;delete S.catastrophe;
+  add(120,'god','나하가 마침내 스스로 은거했다.','retreat');
+  C.refresh();check($('creatorStatus').hidden,'badge clears');
+  // The real creator inspector renders the archive button and its known end date.
+  inspect('o:0',false);
+  const b=document.querySelector('[data-creator-episode]');
+  check(b?.dataset.creatorEpisode===String(end),'creator page links completed episode');
+  playing=true;b.click();check(!playing && C.blocking(),'archive opens without advance');
+  const report=$('creatorDossier').textContent;
+  for(const s of ['흉년과 해일','루아가','성채 단계','마지막 고을','2,000 → 1,600','550명','나하가'])check(report.includes(s),'missing '+s);
+  $('creatorNoticePause').click();check(playing,'closing archive restores playing state');
+  b.click();document.querySelector('[data-dossier-journal="'+action+'"]').click();
+  check(journal===action && !playing,'jump opens exact original record without advancing');
+  $('result').textContent='CREATOR_DOSSIER_PASS';
+}catch(e){$('result').textContent='CREATOR_DOSSIER_FAIL: '+e.stack;}
+</script></html>

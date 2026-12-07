@@ -199,7 +199,8 @@ function heroAwayYear(rng) {
       if (h.fame >= 3) log('hero', 1, `은자 ${J(R.h(h), '이')} ${h.cause}.`, { x: h.x, y: h.y });
       continue;
     }
-    if (!h.alive || h.role === 'ruler' || h.destiny || h.unit) continue;
+    if (!h.alive || h.role === 'ruler' || h.destiny || h.unit ||
+        (h.catastropheMuster!=null && h.catastropheMuster===S.catastrophe?.root && S.year-S.catastrophe.openYear<38)) continue;
     const age = S.year - h.born, ageless = h.lifespan === Infinity;
     if (ageless ? age < 300 : age < h.lifespan * 0.6) continue;
     if (!rng.chance((ageless ? 0.006 : 0.004) * (h.stats.amb <= 5 ? 1.5 : 0.6))) continue;

@@ -44,7 +44,7 @@ const SPEEDS = [
 const st = { panel: (() => { try { return localStorage.getItem('nw_panel') !== '0'; } catch { return true; } })(), playing: false, speed: 1, acc: 0, last: performance.now(), lastSave: Date.now(), toastQ: [], lastToast: 0 };
 
 const creatorNotice = mountCreatorNotice({
-  root:document, current:()=>G.S,
+  root:document, current:()=>G.S, isPlaying:()=>st.playing,
   pause:()=>{ st.playing=false; st.acc=0; syncControls(); },
   resume:()=>{ st.last=performance.now(); st.playing=true; syncControls(); },
   journal:k=>{ showTab('chron'); openChain(k); },
@@ -128,7 +128,10 @@ function hookLogs() {
     base(e, k);
     if (e.imp >= 3 && ['god', 'myth', 'civ', 'hero', 'life'].includes(e.cat)) st.toastQ.push(e);
   };
-  G.ui.onCreatorTurn = k => { creatorNotice.refresh(); creatorNotice.open(k); };
+  G.ui.onCreatorTurn = k => {
+    if(ui.current==='o:0' && $('tab-inspect').classList.contains('on')) inspect('o:0',false);
+    creatorNotice.refresh(); creatorNotice.open(k);
+  };
   G.ui.onSaga = sg => { sagaArrived(); toast(`📖 새 이야기가 쓰였습니다: 『${sg.title}』 — 「이야기책」에서 읽을 수 있습니다.`); };
   G.ui.onAge = a => { if (G.S.ages.length > 1) toast(`⏳ ${a.name}${'이'} 열렸습니다.`.replace('대이', '대가')); };
   G.ui.onMortal = () => { st.speed = 1; syncControls(); toast('첫 지성이 태어났습니다. 이제부터 시간은 느리게 흐릅니다.'); };

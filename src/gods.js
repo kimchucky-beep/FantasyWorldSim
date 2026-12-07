@@ -417,7 +417,7 @@ function makeSanctum(im, rng) {
 export const ensureSanctum = (im, rng) => im.sanctum || (im.sanctum = makeSanctum(im, rng));
 export function withdraw(im, rng) {
   const S = G.S;
-  if (im.state !== 'active') return;
+  if (im.state !== 'active' || im.catastropheRetreat) return;
   // 다시 은거할 때는 전에 머물던 은거처로 돌아간다
   const sanct = im.sanctum || makeSanctum(im, rng), target = sanct.region, kind = sanct.kind;
   im.state = 'withdrawn'; im.withdrew = S.year; im.sanctum = sanct;
@@ -425,7 +425,7 @@ export function withdraw(im, rng) {
   const how = im.linger === 'ages' && stayed > 800 ? `${stayed}년 동안 필멸자들 사이를 거닐던 ` : im.linger === 'early' ? '맡은 일을 서둘러 마친 ' : '할 일을 다 마쳤다고 여긴 ';
   log('god', 3, `${how}${J(immTok(im), '은')} 누구도 닿을 수 없는 ${placeOf(target)}의 ${kind}${josa(kind, '로')} 물러났다. 그 뒤로 ${J(immTok(im), '은')} 세상을 내려다볼 뿐, 생명의 일에 손대지 않았다.`, locR(target));
   // 남겨진 권속의 선택: 주인을 따라 은거하거나, 홀로 세상에 남는다(성정이 정한다)
-  for (const sv of S.imms) if (sv.tier === 1 && sv.lord === im.id && sv.state === 'active' && !sv.errand) {
+  for (const sv of S.imms) if (sv.tier === 1 && sv.lord === im.id && sv.state === 'active' && !sv.errand && !sv.catastropheRetreat) {
     const follow = { kind: 0.85, stern: 0.9, calm: 0.8, fickle: 0.5, cruel: 0.2 }[sv.temper] ?? 0.6;
     if (rng.chance(follow)) withdraw(sv, rng);
     else { sv.lord = null; log('god', 2, `${J(R.i(im), '이')} 세상을 등지고 물러나도, ${J(R.i(sv), '은')} 그를 따르지 않았다. 권속이던 ${J(R.i(sv), '은')} 홀로 이 땅에 남았다.`, null, lastAbout(['i:' + im.id], 3) ?? null); }
@@ -569,6 +569,7 @@ export function godsYear(rng) {
   for (const im of active()) {
     if (im.catastropheRoot != null || im.errand) continue; // 귀환한 불멸자의 활동은 새로운 목적을 따라 별도로 처리한다.
     if (rng.chance(im.linger === 'ages' ? 0.05 : im.linger === 'long' ? 0.07 : 0.09)) act(im, rng, true);
+    if (im.catastropheRetreat) continue; // 할 일은 해도 물러나는 때는 스스로 정한다.
     if (!S.creator.averted && im.state === 'active' && !isDone(im) && S.year - Math.max(S.mortalStart, im.descended ?? 0) > (im.deadline ?? 300 + im.id * 40)) {
       S.creator.acts++;
       log('god', 2, `${R.o()}의 규칙에 따라 ${J(immTok(im), '도')} 더는 세상에 머물 수 없었다.`.replace('도도', '도'));
