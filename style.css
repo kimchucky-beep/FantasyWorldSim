@@ -246,3 +246,5 @@ a.ref:hover { color: #fff3c8; }
 .creator-notice[data-phase="return"] .creator-omen i { background:#ffd887; box-shadow:0 0 20px #ffc76988; }
 .creator-notice[data-phase="return"] .creator-omen b { transform:none; }
 @media (max-width:650px) { #creatorStatus { top:auto; bottom:12px; font-size:11px; } }
+
+#layerKey .hazard-record { margin-top: 5px; padding: 4px 8px; color: #ffe0bf; border: 1px solid #a56e4a; background: #372521; border-radius: 5px; }

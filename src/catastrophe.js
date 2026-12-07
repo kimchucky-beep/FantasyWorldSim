@@ -382,7 +382,8 @@ function winter(S,c,cause) {
     if(pressure>=0.22) { c.townStarts??={}; c.townStarts[t.id]??=t.pop+lost; }
     changes.push({t,lost,pressure});
   }
-  const k=write(c,'nature',`재가 두 해를 가렸다. ${changes.length}곳에서 수확과 인구가 줄었고, 바닷길을 잃은 고을은 굶주림에서 벗어나지 못했다.`,cause,c.center,{stage:'ash',towns:changes.length});
+  const k=write(c,'nature',`재가 두 해를 가렸다. ${changes.length}곳에서 수확과 인구가 줄었고, 바닷길을 잃은 고을은 굶주림에서 벗어나지 못했다.`,cause,c.center,{stage:'ash',towns:changes.length,
+    regions:changes.filter(({pressure})=>pressure>=0.20).map(({t})=>t.region)});
   for (const n of nations(S)) if (c.losses[n.id]) { n.stability=Math.max(0.02,n.stability-0.035); n.research*=0.85; }
   return k;
 }

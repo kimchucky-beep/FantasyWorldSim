@@ -8,14 +8,16 @@ import { openRoutes } from './trade.js';
 import { beastImage, dragonImage } from './portraits.js';
 import { DRAGON_KINDS, dragonAlign } from './dragons.js';
 import { BATTLE_RADIUS, drawBattleMark, recentBattleMarks, showsBattles } from './battleMap.js';
+import { disasterMap, HAZARDS, showsDisasters } from './disasterMap.js';
 
-export const LAYERS = { terrain: '지형', politics: '정치', species: '종족', faith: '신앙', moral: '선악', temp: '기온', precip: '강수', life: '생물', mystic: '신비', treasure: '보물' };
+export const LAYERS = { terrain: '지형', politics: '정치', species: '종족', faith: '신앙', moral: '선악', temp: '기온', precip: '강수', life: '생물', mystic: '신비', treasure: '보물', disaster: '재앙' };
 
 export class MapView {
   constructor(canvas) {
     this.cv = canvas; this.ctx = canvas.getContext('2d');
     this.base = document.createElement('canvas'); this.base.width = W; this.base.height = H;
     this.layer = document.createElement('canvas'); this.layer.width = W; this.layer.height = H;
+    this.hazardCanvas = document.createElement('canvas'); this.hazardCanvas.width = W; this.hazardCanvas.height = H;
     this.mode = 'politics'; this.labels = true;
     this.view = { scale: 2, ox: 0, oy: 0 };
     this.detail = true; try { this.detail = localStorage.getItem('newworld.detail') !== '0'; } catch { }
@@ -165,6 +167,11 @@ export class MapView {
     } else if (m === 'mystic') {
       for (const c of S.curses) if (c.active && c.target.t === 'region') regionColor[c.target.id] = c.kind === 'bless' ? [240, 200, 80, 120] : [170, 40, 170, 140];
     }
+    if(m==='disaster') {
+      this.borders=new Path2D();
+      G.flags.politics=false;
+      return;
+    }
     let maxRich = 1;
     if (m === 'life') for (const p of S.pops) maxRich = Math.max(maxRich, Object.keys(p).length);
     for (let i = 0; i < W * H; i++) {
@@ -211,6 +218,21 @@ export class MapView {
     ctx.fillStyle = '#0b1830'; ctx.fillRect(0, 0, this.cv.width, this.cv.height);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     const dpr = this.dpr || 1;
+    const full=this.mode==='disaster', hazard=showsDisasters(this.mode)?disasterMap(S,P):null;
+    const zones=full?hazard.zones:hazard?.activeZones;
+    const key=hazard?(full?'full:'+hazard.layerKey:'active:'+hazard.activeKey):null;
+    if(zones?.size&&(this.disasterLayer!==key||this.disasterPlanet!==P)) {
+      const layer=this.hazardCanvas.getContext('2d'), img=layer.createImageData(W,H);
+      for(const [rid,event] of zones) {
+        const [r,g,b]=HAZARDS[event.kind].rgb;
+        for(const pos of P.regions[rid].cells) {
+          const i=pos*4; img.data[i]=r; img.data[i+1]=g; img.data[i+2]=b; img.data[i+3]=event.active?(full?158:132):106;
+        }
+      }
+      layer.putImageData(img,0,0);
+      this.disasterLayer=key;
+      this.disasterPlanet=P;
+    }
     for (const off of this.copies()) {
       ctx.setTransform(v.scale, 0, 0, v.scale, (off - v.ox) * v.scale, -v.oy * v.scale);
       ctx.drawImage(this.base, 0, 0, W, H);
@@ -221,11 +243,37 @@ export class MapView {
       if (v.scale / dpr > 1.6) { ctx.lineWidth = 0.7 * zf * dpr / v.scale; ctx.globalAlpha = 0.75; ctx.stroke(this.rivers[0]); ctx.globalAlpha = 1; }
       ctx.lineWidth = 1.2 * zf * dpr / v.scale; ctx.stroke(this.rivers[1]);
       ctx.lineWidth = 2 * zf * dpr / v.scale; ctx.stroke(this.rivers[2]);
-      if (this.mode !== 'terrain') { ctx.drawImage(this.layer, 0, 0); ctx.strokeStyle = 'rgba(20,16,12,0.55)'; ctx.lineWidth = 1 * dpr / v.scale; ctx.stroke(this.borders); }
+      if (this.mode !== 'terrain' && !full) { ctx.drawImage(this.layer, 0, 0); ctx.strokeStyle = 'rgba(20,16,12,0.55)'; ctx.lineWidth = 1 * dpr / v.scale; ctx.stroke(this.borders); }
+      if (zones?.size) ctx.drawImage(this.hazardCanvas,0,0);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (this.detail && !['temp', 'precip', 'life'].includes(this.mode)) this.drawAmbient();
     this.drawThings();
+    if(hazard)this.drawHazardMarks(full?hazard.records:hazard.defaultRecords);
+  }
+
+  drawHazardMarks(records) {
+    const ctx=this.ctx,d=this.dpr||1,v=this.view;
+    ctx.save();
+    ctx.font='bold '+(16*d)+'px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    for(const e of [...records].reverse()) {
+      const style=HAZARDS[e.kind];
+      for(const off of this.copies()){
+        const x=(e.x+off-v.ox)*v.scale,y=(e.y-v.oy)*v.scale;
+        if(x<-22*d||y<-22*d||x>this.cv.width+22*d||y>this.cv.height+22*d)continue;
+        ctx.beginPath();ctx.arc(x,y,(e.active?15:12)*d,0,2*Math.PI);
+        ctx.fillStyle=e.active?'#2b1917':'#16222a';ctx.fill();
+        ctx.strokeStyle=style.color;ctx.lineWidth=(e.active?3:1.5)*d;
+        ctx.setLineDash(e.active?[]:[2*d,2*d]);ctx.stroke();ctx.setLineDash([]);
+        ctx.fillStyle=style.color;
+        if(e.kind==='volcano'){
+          ctx.beginPath();ctx.moveTo(x-8*d,y+6*d);ctx.lineTo(x-2*d,y-3*d);
+          ctx.lineTo(x+2*d,y-3*d);ctx.lineTo(x+8*d,y+6*d);ctx.closePath();ctx.fill();
+          ctx.lineWidth=d;ctx.beginPath();ctx.moveTo(x,y-5*d);ctx.quadraticCurveTo(x-3*d,y-9*d,x+d,y-10*d);ctx.stroke();
+        } else ctx.fillText(style.glyph,x,y);
+      }
+    }
+    ctx.restore();
   }
 
   // ── 확대했을 때의 고해상도 지형 (보기용: 세계의 난수를 쓰지 않는다) ──
@@ -589,6 +637,19 @@ export class MapView {
   }
   pick(px, py) {
     const S = G.S, d = this.dpr || 1, { x, y } = this.cellAt(px, py);
+    if (showsDisasters(this.mode)) {
+      const layer=disasterMap(S,G.P), full=this.mode==='disaster';
+      let closest=null,r=16/(this.view.scale/d);
+      for(const e of full?layer.records:layer.defaultRecords) {
+        const ds=Math.hypot(wrapDx(e.x-x),e.y-y);
+        if(ds<r) {r=ds;closest=e;}
+      }
+      if(closest)return 'z:'+closest.entry;
+      if(full&&y>=0&&y<H) {
+        const e=layer.zones.get(G.P.regionOf[Math.floor(y)*W+Math.floor(x)]);
+        if(e)return 'z:'+e.entry;
+      }
+    }
     if (showsBattles(this.mode)) {
       for (const mark of recentBattleMarks(S)) {
         if (Math.hypot(wrapDx(mark.x - x), mark.y - y) * this.view.scale / d <= BATTLE_RADIUS) return 'battle:' + mark.k;
