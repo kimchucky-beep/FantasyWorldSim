@@ -39,7 +39,7 @@ export function catastropheImpact(S,c) {
     if (d.fallCause==null || n?.fallen==null || n.fallen<c.openYear || n.fallen>S.year) continue;
     fallen.push({nation:+id,entry:d.fallCause,removed:d.lostTech??[]});
   }
-  return { directLoss, before:c.popStart??null, after:c.popStart==null?null:settlementPopulation(S), fallen };
+  return { directLoss, dragonLoss:c.dragonPopLoss??0, beastLoss:c.beastPopLoss??0, before:c.popStart??null, after:c.popStart==null?null:settlementPopulation(S), fallen };
 }
 
 const actionStages = new Set(['sealed','withdrawn','join','divineBattle','heroBattle','defiance','flight','retreat','rebound','abandoned','rupture','settlement','techSaved','rebuilding','agelessReturn','agelessMuster','agelessBattle','agelessDeath','retreatIntent']);
@@ -73,7 +73,7 @@ export function dossierFor(S,entry) {
   const entries=group?.entries??[];
   const actions=entries.filter(k=>{
     const e=S.chron[k], stage=e.catastrophe.stage;
-    return actionStages.has(stage) || (!suppressed.has(stage) && refs(e).some(r=>/^[ih]:/.test(r)));
+    return actionStages.has(stage) || /^(dragon|beast)/.test(stage??'') || (!suppressed.has(stage) && refs(e).some(r=>/^[ih]:/.test(r)));
   }).map(k=>row(S,k)).filter(Boolean);
   const tech=entries.filter(k=>S.chron[k].catastrophe.stage==='techLoss')
     .map(k=>({...row(S,k),removed:techNames(S.chron[k].catastrophe.removed)}));

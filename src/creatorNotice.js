@@ -60,6 +60,7 @@ export function mountCreatorNotice({root,current,pause,resume,journal,isPlaying=
       }else node('p','외면기 시작·종료 인구 수치는 저장되지 않았어요.',s);
       if(d?.directLoss!=null)node('p','재와 침몰로 직접 줄어든 인구: '+f(d.directLoss)+'명 (피난으로 옮겨 간 사람 제외)',s);
       else node('small','재앙에 따른 직접 인구 감소도 이전 기록에서 확인할 수 없어요.',s);
+      if(d?.dragonLoss||d?.beastLoss)node('p','습격으로 직접 줄어든 인구: 드래곤 '+f(d.dragonLoss||0)+'명 · 괴수 '+f(d.beastLoss||0)+'명',s);
       const tech=section('기술이 퇴보한 나라');
       if(data.tech.length)list(tech,data.tech); else node('p','기록된 기술 단계 하락이 없어요.',tech);
       const fallen=section('재앙으로 멸망한 나라');
@@ -69,7 +70,9 @@ export function mountCreatorNotice({root,current,pause,resume,journal,isPlaying=
       const s=section('누가 무슨 일을 했나');
       // 첫 몇 해의 봉인 기록만 노출하지 않고, 격전·피난·재건·후일담에서 실제로 기록된 일을 골라 본다.
       const kinds=[['agelessDeath','heroBattle','divineBattle'],['defiance','agelessBattle'],
-        ['flight','abandoned'],['techSaved','settlement'],['retreat','rebound'],['agelessReturn','withdrawn','sealed']];
+        ['flight','abandoned'],['techSaved','settlement'],['retreat','rebound'],['agelessReturn','withdrawn','sealed'],
+        ['dragonDivineResult','dragonDivineClash'],['dragonTreasureFound','dragonTreasureDefense','dragonTreasureTrail'],
+        [...new Set(data.actions.filter(a=>a.stage?.startsWith('beast')).map(a=>a.stage))].reverse()];
       const highlights = kinds.map(stages=>stages.map(stage=>data.actions.find(a=>a.stage===stage)).find(Boolean)).filter(Boolean);
       const leading = (highlights.length?highlights:data.actions.slice(0,6)).sort((a,b)=>a.entry-b.entry);
       list(s,leading);
