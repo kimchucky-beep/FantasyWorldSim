@@ -1,0 +1,33 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>재앙 지도 테스트</title>
+<style>body{margin:0;background:#132134;color:#efdbc0;font:16px system-ui}header{padding:14px 20px}canvas{display:block;width:100vw;height:calc(100vh - 62px)}output{position:absolute;right:18px;top:16px}</style>
+<header>판월드 · 재앙 지도 · 화산이 가린 땅</header><canvas id="map"></canvas><output id="result">PENDING</output>
+<script type="module">
+import { G } from '../src/state.js'; import { newWorld,step } from '../src/sim.js';
+import { foundTown } from '../src/civ.js'; import { epochsYear } from '../src/epochs.js';
+import { MapView } from '../src/render.js'; import { disasterMap } from '../src/disasterMap.js';
+const result=document.querySelector('#result'), assert=(v,m)=>{if(!v)throw Error(m)};
+try{
+ newWorld('ash-atlas'); while(G.S.era!=='mortal'||!G.S.towns.length)step();
+ const S=G.S,P=G.P,n=S.nations[0];
+ for(const r of P.regions.filter(r=>r.land&&r.elev>0.22&&G.townAtRegion[r.id]==null).slice(0,10))foundTown(n,r.id,1200,n.sp);
+ S.year+=19; S.nextEpoch=S.year;
+ epochsYear({wpick:()=>'volcano',pick:xs=>xs[0],chance:()=>true,int:a=>a,range:()=>0.55});
+ const canvas=document.querySelector('#map'), map=new MapView(canvas);
+ map.mode='disaster';map.detail=false;map.fit();
+ const e=disasterMap(S,P).records.find(x=>x.kind==='volcano');
+ map.centerOn(e.x,e.y,4);map.draw();
+ const [x,y]=map.toScreen(e.x,e.y), dpr=map.dpr||1;
+ assert(map.pick(x/dpr,y/dpr)==='z:'+e.entry,'selecting volcano opens its exact chronicle entry');
+ const at=map.ctx.getImageData(Math.floor(x),Math.floor(y),1,1).data;
+ map.mode='terrain';G.flags.politics=true;map.draw();
+ const bare=map.ctx.getImageData(Math.floor(x),Math.floor(y),1,1).data;
+ assert([...at].join()!==[...bare].join(),'disaster mode paints the recorded eruption');
+ map.mode='disaster';G.flags.politics=true;map.draw();
+ result.textContent='DISASTER_MAP_PASS';
+ if(location.search.includes('preview')){
+   result.textContent='▲  분화 위치  ·  주황색은 영향 지역';
+   const preview=new Image();preview.alt='화산 분화 위치와 표시된 영향 지역';preview.style.cssText='display:block;width:100vw';
+   preview.src=canvas.toDataURL();canvas.replaceWith(preview);
+ }
+}catch(e){result.textContent='DISASTER_MAP_FAIL: '+e.stack;}
+</script></html>

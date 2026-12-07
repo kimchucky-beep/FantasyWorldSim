@@ -7,8 +7,9 @@ import { holderLoc } from './treasure.js';
 import { openRoutes } from './trade.js';
 import { beastImage, dragonImage } from './portraits.js';
 import { DRAGON_KINDS, dragonAlign } from './dragons.js';
+import { disasterMap, HAZARDS } from './disasterMap.js';
 
-export const LAYERS = { terrain: '지형', politics: '정치', species: '종족', faith: '신앙', moral: '선악', temp: '기온', precip: '강수', life: '생물', mystic: '신비', treasure: '보물' };
+export const LAYERS = { terrain: '지형', politics: '정치', species: '종족', faith: '신앙', moral: '선악', temp: '기온', precip: '강수', life: '생물', mystic: '신비', treasure: '보물', disaster: '재앙' };
 
 export class MapView {
   constructor(canvas) {
@@ -164,6 +165,12 @@ export class MapView {
     } else if (m === 'mystic') {
       for (const c of S.curses) if (c.active && c.target.t === 'region') regionColor[c.target.id] = c.kind === 'bless' ? [240, 200, 80, 120] : [170, 40, 170, 140];
     }
+    if(m==='disaster') {
+      this.borders=new Path2D();
+      G.flags.politics=false;
+      return;
+    }
+    this.disasterLayer=null;
     let maxRich = 1;
     if (m === 'life') for (const p of S.pops) maxRich = Math.max(maxRich, Object.keys(p).length);
     for (let i = 0; i < W * H; i++) {
@@ -210,6 +217,19 @@ export class MapView {
     ctx.fillStyle = '#0b1830'; ctx.fillRect(0, 0, this.cv.width, this.cv.height);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     const dpr = this.dpr || 1;
+    const hazard=this.mode==='disaster' ? disasterMap(S,P) : null;
+    if(hazard&&(this.disasterLayer!==hazard.layerKey||this.disasterPlanet!==P)) {
+      const layer=this.layer.getContext('2d'), img=layer.createImageData(W,H);
+      for(const [rid,event] of hazard.zones) {
+        const [r,g,b]=HAZARDS[event.kind].rgb;
+        for(const pos of P.regions[rid].cells) {
+          const i=pos*4; img.data[i]=r; img.data[i+1]=g; img.data[i+2]=b; img.data[i+3]=event.active?120:94;
+        }
+      }
+      layer.putImageData(img,0,0);
+      this.disasterLayer=hazard.layerKey;
+      this.disasterPlanet=P;
+    }
     for (const off of this.copies()) {
       ctx.setTransform(v.scale, 0, 0, v.scale, (off - v.ox) * v.scale, -v.oy * v.scale);
       ctx.drawImage(this.base, 0, 0, W, H);
@@ -225,6 +245,31 @@ export class MapView {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (this.detail && !['temp', 'precip', 'life'].includes(this.mode)) this.drawAmbient();
     this.drawThings();
+    if(hazard)this.drawHazardMarks(hazard);
+  }
+
+  drawHazardMarks(layer) {
+    const ctx=this.ctx,d=this.dpr||1,v=this.view;
+    ctx.save();
+    ctx.font='bold '+(14*d)+'px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    for(const e of [...layer.records].reverse()) {
+      const style=HAZARDS[e.kind];
+      for(const off of this.copies()){
+        const x=(e.x+off-v.ox)*v.scale,y=(e.y-v.oy)*v.scale;
+        if(x<-22*d||y<-22*d||x>this.cv.width+22*d||y>this.cv.height+22*d)continue;
+        ctx.beginPath();ctx.arc(x,y,11*d,0,2*Math.PI);
+        ctx.fillStyle=e.active?'#2b1917':'#16222a';ctx.fill();
+        ctx.strokeStyle=style.color;ctx.lineWidth=(e.active?2.3:1.3)*d;
+        ctx.setLineDash(e.active?[]:[2*d,2*d]);ctx.stroke();ctx.setLineDash([]);
+        ctx.fillStyle=style.color;
+        if(e.kind==='volcano'){
+          ctx.beginPath();ctx.moveTo(x-8*d,y+6*d);ctx.lineTo(x-2*d,y-3*d);
+          ctx.lineTo(x+2*d,y-3*d);ctx.lineTo(x+8*d,y+6*d);ctx.closePath();ctx.fill();
+          ctx.lineWidth=d;ctx.beginPath();ctx.moveTo(x,y-5*d);ctx.quadraticCurveTo(x-3*d,y-9*d,x+d,y-10*d);ctx.stroke();
+        } else ctx.fillText(style.glyph,x,y);
+      }
+    }
+    ctx.restore();
   }
 
   // ── 확대했을 때의 고해상도 지형 (보기용: 세계의 난수를 쓰지 않는다) ──
@@ -584,6 +629,19 @@ export class MapView {
   }
   pick(px, py) {
     const S = G.S, d = this.dpr || 1, { x, y } = this.cellAt(px, py);
+    if(this.mode==='disaster') {
+      const layer=disasterMap(S,G.P);
+      let closest=null,r=12/(this.view.scale/d);
+      for(const e of layer.records) {
+        const ds=Math.hypot(wrapDx(e.x-x),e.y-y);
+        if(ds<r) {r=ds;closest=e;}
+      }
+      if(closest)return 'z:'+closest.entry;
+      if(y>=0&&y<H) {
+        const e=layer.zones.get(G.P.regionOf[Math.floor(y)*W+Math.floor(x)]);
+        if(e)return 'z:'+e.entry;
+      }
+    }
     const rad = 9 / (this.view.scale / d);
     let best = null, bd = rad;
     const test = (ox, oy, ref) => { const dd = Math.hypot(wrapDx(ox - x), oy - y); if (dd < bd) { bd = dd; best = ref; } };

@@ -5,6 +5,7 @@ import { checkWorld } from './worldcheck.js';
 import { MapView, LAYERS, drawSky, speciesHue } from './render.js';
 import { initUI, renderChron, renderCodex, inspect, skyText, linkify, ui, sagaArrived, renderSagas, openGuide, showTab, renderAdventure, openSaga, loadAIStories, openChain } from './ui.js';
 import { mountCreatorNotice } from './creatorNotice.js';
+import { disasterMap, HAZARDS } from './disasterMap.js';
 import { toggleMusic, setMood, moodFor, musicOn, moodName, setVolume } from './music.js';
 import { startStoryteller, storySaga, storyEpoch, storyReset } from './storyteller.js';
 import { openStorySettings, storyButtonText } from './storyui.js';
@@ -72,6 +73,7 @@ $('layers').addEventListener('click', e => {
 map.onClick = (ref) => {
   if (!ref) return;
   const S = G.S, m = map.mode;
+  if(ref.startsWith('z:')) { showTab('chron'); return openChain(+ref.slice(2)); }
   if (ref.startsWith('g:') && ['politics', 'moral', 'faith', 'species'].includes(m)) {
     const rid = +ref.slice(2), own = S.owner[rid];
     if (own >= 0) {
@@ -91,7 +93,8 @@ map.onHover = (px, py) => {
   // 이름은 가져온 세계에서 올 수 있으므로 HTML로 넣기 전에 이스케이프한다
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let txt = '';
-  if (t === 'g') { const r = G.P.regions[id]; if (!r) return; const own = S.owner[id]; txt = `${e(plain(placeOf(+id)))}<br><span class="muted">${e(BIOMES[r.biome].name)} · ${e(r.temp.toFixed(0))}℃${own >= 0 ? ' · ' + e(natName(S.nations[own])) : ''}</span>`; }
+  if(t==='z') { const note=S.chron[id]; if(!note)return; txt='<b>'+e(yearText(note.y,S))+' · 재앙 기록</b><br>'+e(plain(note.text))+'<br><span class="muted">눌러서 인과 기록 보기</span>'; }
+  else if (t === 'g') { const r = G.P.regions[id]; if (!r) return; const own = S.owner[id]; txt = `${e(plain(placeOf(+id)))}<br><span class="muted">${e(BIOMES[r.biome].name)} · ${e(r.temp.toFixed(0))}℃${own >= 0 ? ' · ' + e(natName(S.nations[own])) : ''}</span>`; }
   else if (t === 't') { const tw = S.towns[id]; txt = `<b>${e(tw.name)}</b>${tw.meaning ? ` <span class="muted">「${e(tw.meaning)}」</span>` : ''} · ${e(natName(S.nations[tw.nation]))}<br><span class="muted">인구 ${e(Math.round(tw.pop).toLocaleString())}</span>`; }
   else if (t === 'h') { const h = S.heroes[id]; txt = `★ <b>${e(h.name)}</b>${h.epithet ? ', ' + e(h.epithet) : ''}<br><span class="muted">${h.quest ? ({ learn: '마법을 찾아', hunt: '괴수를 쫓아', explore: '탐험 중', pilgrim: '불멸자를 찾아', lift: '저주를 풀러', return: '돌아가는 길', hermit: '은자를 찾아' }[h.quest.kind] || '') : ''}</span>`; }
   else if (t === 'b') { const b = S.beasts[id]; txt = `◆ <b>${e(b.name)}</b>${b.dormant ? ' (잠듦)' : ''}`; }
@@ -178,7 +181,14 @@ function updateKey() {
   const S = G.S, el = $('layerKey'); if (!S) return;
   const m = map.mode, sw = c => `<span class="sw" style="background:${c}"></span>`;
   let h = '';
-  if (m === 'terrain') h = '<b>지형</b> — 땅의 생김새와 생물군계(숲·사막·초원·얼음…)만 보여 줍니다. 파란 선은 강입니다.';
+  if (m === 'disaster') {
+    const { statuses,records }=disasterMap(S,G.P);
+    h='<b>재앙</b> · 표식이나 피해 지대를 눌러 연대기를 봅니다.<br>굵은 선은 진행 중, 점선은 남은 흔적이에요.<br>'+
+      Object.values(HAZARDS).filter(x=>x!==HAZARDS.eclipse).map(x=>sw(x.color)+x.label).join(' · ');
+    for(const e of statuses) h+=`<br><button type="button" class="hazard-record" data-hazard-entry="${e.entry}">${HAZARDS[e.kind].label}${e.rebuilding?' · 복구기':e.kind==='winter'?' · 전 세계':''} ↗</button>`;
+    if(!statuses.length&&!records.length) h+='<br><span class="muted">이 지도에 남은 재앙 기록이 없어요.</span>';
+  }
+  else if (m === 'terrain') h = '<b>지형</b> — 땅의 생김새와 생물군계(숲·사막·초원·얼음…)만 보여 줍니다. 파란 선은 강입니다.';
   else if (m === 'politics') h = '<b>정치</b> — 칠해진 색 하나가 나라 하나입니다. 같은 색이 그 나라의 땅이고, 검은 선은 국경입니다. 색이 없는 땅은 아무도 다스리지 않는 곳입니다.';
   else if (m === 'species') {
     const sps = S.species.filter(s => s.sentient && !s.gone && S.towns.some(t => t.ruined == null && t.sp === s.id));
@@ -201,6 +211,11 @@ function updateKey() {
   $('legend').innerHTML = civ ? ICONS.civ : m === 'mystic' ? ICONS.mystic : m === 'treasure' ? ICONS.treasure : '';
   $('legend').style.display = $('legend').innerHTML ? '' : 'none';
 }
+
+$('layerKey').addEventListener('click',e=>{
+  const b=e.target.closest('[data-hazard-entry]');
+  if(b&&G.S){showTab('chron');openChain(+b.dataset.hazardEntry);}
+});
 
 // 문명 현황: 세계의 기술과 종족별 군사력
 function updatePanel() {

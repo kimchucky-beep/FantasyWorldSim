@@ -49,6 +49,8 @@ function begin(o) {
   S.epoch = e; (S.epochs || (S.epochs = [])).push({ key: e.key, name: e.name, start: e.start, until: e.until });
   if (e.regions) e.regionSet = new Set(e.regions);
   const note=log('myth', 3, e.text, e.loc || null);
+  if(e.key!=='conjunction') note.mapEpoch={key:e.key,end:e.until,regions:e.regions?.slice() ??
+    (e.key==='plague'&&e.land>=0 ? G.P.features[e.land]?.regions?.slice()??[] : [])};
   if(e.civilLoss) note.civilLoss={...e.civilLoss,incident:e.key+':'+S.year};
   G.hooks.storyEpoch && G.hooks.storyEpoch(e, S.chron.length - 1);
   return e;
