@@ -74,6 +74,9 @@ export function recordTechRecovery(n, learned) {
   const now = techTier(n);
   d.milestone = now;
   const recovered = now >= d.from;
+  const k=S.chron.length;
   log('civ', recovered ? 3 : 2, `${J(R.n(n), '이')} ${d.kind === 'catastrophe' ? '대재앙' : '전쟁'} 뒤 무너진 전승을 되살려 「${TECH[learned].name}」에 이르렀다.${recovered ? ' 마침내 무너지기 전의 기술 단계에 다시 닿았다.' : ''}`, cap && {x: cap.x, y: cap.y}, d.entry);
+  const catastrophe=S.catastrophe;
+  if(d.kind==='catastrophe' && d.root!=null && catastrophe?.root===d.root) catastrophe.entries.push(k);
   if (recovered) d.recovered = S.year;
 }

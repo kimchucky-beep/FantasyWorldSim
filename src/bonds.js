@@ -43,7 +43,8 @@ export function bondsYear(rng) {
   const S = G.S;
   const live = S.imms.filter(i => ['active', 'withdrawn', 'aiding', 'fallen'].includes(i.state));
   for (const im of live) {
-    if (im.state === 'active' || im.state === 'fallen') confrontMaybe(im, rng);
+    const rebuilding=S.catastrophe?.rebuilding!=null && im.catastropheRoot===S.catastrophe.root;
+    if (!rebuilding && (im.state === 'active' || im.state === 'fallen')) confrontMaybe(im, rng);
     if (im.state !== 'fallen') loveMaybe(im, rng);
     if (im.state === 'active' || im.state === 'aiding') holyDeedMaybe(im, rng);
     griefMaybe(im, rng);

@@ -48,7 +48,8 @@ function begin(o) {
   const e = { ...o, start: S.year };
   S.epoch = e; (S.epochs || (S.epochs = [])).push({ key: e.key, name: e.name, start: e.start, until: e.until });
   if (e.regions) e.regionSet = new Set(e.regions);
-  log('myth', 3, e.text, e.loc || null);
+  const note=log('myth', 3, e.text, e.loc || null);
+  if(e.civilLoss) note.civilLoss={...e.civilLoss,incident:e.key+':'+S.year};
   G.hooks.storyEpoch && G.hooks.storyEpoch(e, S.chron.length - 1);
   return e;
 }
@@ -76,7 +77,7 @@ function plague(key, rng, { towns }) {
   const after = hit.reduce((s, t) => s + t.pop, 0);
   for (const n of S.nations.filter(n => n.fallen == null && n.towns.some(id => P.landmassOf[S.towns[id].region] === land))) { n.stability = Math.max(0, n.stability - 0.25); n.weary += 0.5; }
   const cap = hit.sort((a, b) => b.pop - a.pop)[0];
-  begin({ key: 'plague', name: `대역병 「${name}」`, ageName: '역병의 시대', until: S.year + 40, land, loc: cap ? { x: cap.x, y: cap.y } : null, why: `「${name}」이 온 땅을 휩쓸었다. 산 자가 죽은 자를 다 묻지 못했다.`,
+  begin({ key: 'plague', name: `대역병 「${name}」`, ageName: '역병의 시대', until: S.year + 40, land, civilLoss:{kind:'plague',people:before-after,region:cap.region}, loc: cap ? { x: cap.x, y: cap.y } : null, why: `「${name}」이 온 땅을 휩쓸었다. 산 자가 죽은 자를 다 묻지 못했다.`,
     text: `${placeOf(cap.region)}에서 시작된 「${name}」${josa(name, '이')} 온 땅을 휩쓸었다. 마을마다 곡소리가 끊이지 않았고, 사람 ${Math.round((before - after) / 1000).toLocaleString('ko-KR')}천이 넘게 목숨을 잃었다. 사제들은 신들이 노했다고 했고, 어떤 이들은 이웃을 탓했다.`,
     endText: `「${name}」${josa(name, '이')} 마침내 물러갔다. 살아남은 이들은 무너진 마을을 다시 일으키기 시작했다.` });
 }
@@ -95,9 +96,9 @@ function cataclysm(key, rng, { towns }) {
     if ((t.pop < 120 || rid === c.region) && t.id !== S.nations[t.nation].capital && rng.chance(0.6)) { t.ruinWhy = key === 'flood' ? '대홍수에 잠겼다' : '불을 뿜는 산에 묻혔다'; G.hooks.ruinTown(t, `${J(R.t(t), '은')} ${key === 'flood' ? '밀려든 바다에 잠겨' : '쏟아진 불과 재에 묻혀'} 사라졌다.`); ruined++; }
   }
   const where = placeOf(c.region);
-  if (key === 'flood') begin({ key: 'flood', name: '대홍수', ageName: '홍수 뒤의 시대', until: S.year + 120, regions, loc: { x: c.x, y: c.y }, why: '바다가 땅을 삼킨 뒤, 사람들은 높은 곳에서 다시 시작했다.',
+  if (key === 'flood') begin({ key: 'flood', name: '대홍수', ageName: '홍수 뒤의 시대', until: S.year + 120, regions, civilLoss:{kind:'land',people:lost,region:c.region}, loc: { x: c.x, y: c.y }, why: '바다가 땅을 삼킨 뒤, 사람들은 높은 곳에서 다시 시작했다.',
     text: `하늘이 사십 날 동안 쉬지 않고 울었다. 강이 넘치고 바다가 밀려들어 ${J(where, '이')} 물에 잠겼다. 마을 ${ruined}곳이 사라졌고, 물이 빠진 뒤에도 그 땅은 오래도록 소금기를 머금었다.` });
-  else begin({ key: 'volcano', name: '불의 산이 깨어난 해', ageName: '재의 시대', until: S.year + 150, regions, loc: { x: c.x, y: c.y }, why: '불을 뿜는 산이 깨어나 하늘을 재로 덮었다.',
+  else begin({ key: 'volcano', name: '불의 산이 깨어난 해', ageName: '재의 시대', until: S.year + 150, regions, civilLoss:{kind:'land',people:lost,region:c.region}, loc: { x: c.x, y: c.y }, why: '불을 뿜는 산이 깨어나 하늘을 재로 덮었다.',
     text: `${where}의 땅이 갈라지고 산이 불을 뿜었다. 대낮에도 하늘이 어두웠고, 재가 눈처럼 내렸다. 마을 ${ruined}곳이 묻혔고, 그 땅은 백 년이 넘도록 곡식을 내지 못했다.` });
 }
 
