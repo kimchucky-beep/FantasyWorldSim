@@ -10,8 +10,21 @@ try {
     {y:10,catastrophe:{stage:'omen'}},
     {y:12,text:'기록에 나온 이유',catastrophe:{stage:'absence',notice:['첫 번째 증거','두 번째 증거']}},
     {y:20,text:'해안은 돌아오지 않았다',catastrophe:{stage:'return'}}]};
-  let running=true, journal=null;
-  const C=mountCreatorNotice({root:document,current:()=>S,pause:()=>{running=false;},resume:()=>{running=true;},journal:k=>{journal=k;}});
+  let running=true, journal=null, speed=4, resumes=0, now=0, serial=0;
+  const pending=new Map(), timers={
+    setTimeout(fn,ms){const id=++serial;pending.set(id,{at:now+ms,fn});return id;},
+    clearTimeout(id){pending.delete(id);},
+  };
+  const advance=ms=>{
+    const end=now+ms;
+    while(true){
+      const next=[...pending].sort((a,b)=>a[1].at-b[1].at)[0];
+      if(!next||next[1].at>end)break;
+      pending.delete(next[0]); now=next[1].at; next[1].fn();
+    }
+    now=end;
+  };
+  const C=mountCreatorNotice({root:document,current:()=>S,pause:()=>{running=false;},resume:previous=>{running=true;speed=previous;resumes++;},getSpeed:()=>speed,timers,journal:k=>{journal=k;}});
   const n=id=>document.getElementById(id);
   C.refresh();
   check(!n('creatorStatus').hidden,'active-saved world shows status');
@@ -23,6 +36,8 @@ try {
   n('creatorNoticeContinue').click();
   check(running&&!C.blocking(),'continue explicitly resumes');
   n('creatorStatus').click();
+  check(n('creatorNoticeIdle').hidden,'archive hides the idle hint');
+  advance(60_000); check(C.blocking()&&!running,'archive never auto-closes');
   n('creatorNotice').dispatchEvent(new Event('cancel',{cancelable:true}));
   check(!running&&!C.blocking(),'dismiss stays paused');
   S.creator.averted=false; delete S.catastrophe;
@@ -30,6 +45,22 @@ try {
   check(C.open(2)&&n('creatorNotice').dataset.phase==='return'&&n('creatorNoticeDetails').hidden,'return styling and legacy saves');
   n('creatorNoticeJournal').click();
   check(journal===2&&!C.blocking()&&!running,'journal opens exact record without resuming');
+  speed=3;running=true;
+  check(C.open(1)&&!running&&!n('creatorNoticeIdle').hidden,'live pause and idle hint');
+  speed=0;
+  advance(29_999);check(C.blocking()&&!running,'still paused just before 30 seconds');
+  n('creatorNotice').dispatchEvent(new Event('wheel'));
+  advance(29_999);check(C.blocking()&&!running,'interaction resets the 30-second clock');
+  advance(1);check(!C.blocking()&&running&&speed===3,'absence auto-closes and restores prior speed');
+  speed=4;check(C.open(2)&&!running,'live end notice pauses');
+  speed=1;advance(30_000);
+  check(!C.blocking()&&running&&speed===4,'end notice also restores prior speed');
+  check(C.open(2),'live notice reopens');
+  n('creatorNoticePause').click();
+  const before=resumes;advance(60_000);
+  check(!C.blocking()&&!running&&resumes===before,'manual pause cancels old timer');
+  check(C.open(2),'can open before world reset'); C.reset(); advance(60_000);
+  check(!C.blocking()&&!running&&resumes===before,'world switch cancels old timer');
   result.textContent='CREATOR_NOTICE_PASS';
 } catch(e){ result.textContent='CREATOR_NOTICE_FAIL: '+e.message; }
 </script></html>
