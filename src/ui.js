@@ -12,6 +12,7 @@ import { DIET, speciesHere } from './life.js';
 import { autonomyPartners, moralLabel, moralDetail, FACETS, moralScore, techContext, foodOf } from './civ.js';
 import { BOND } from './gods.js';
 import { heroAge } from './heroes.js';
+import { isRenownedHero } from './heroStatus.js';
 import { GOAL_NAMES, goalText } from './goals.js';
 import { partnersOf } from './trade.js';
 import { nationPortrait } from './nationPortrait.js';
@@ -119,7 +120,7 @@ export function initUI(map) {
   document.getElementById('viewSel').addEventListener('change', e => { ui.viewNation = e.target.value === '' ? null : +e.target.value; ui.dirtyChron = true; renderChron(true); });
   document.getElementById('impSel').addEventListener('change', e => { ui.minImp = +e.target.value; ui.dirtyChron = true; renderChron(); });
   document.getElementById('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); });
-  const CX = { ages: '시대', treasure: '보물', sites: '신비·성소', imms: '불멸자', races: '지성 종족', life: '생물', nations: '나라', heroes: '영웅', faiths: '신앙', beasts: '괴수', dragons: '드래곤', hordes: '몬스터 세력', spells: '마법', myth: '저주·예언', places: '지명', sky: '하늘' };
+  const CX = { ages: '시대', treasure: '보물', sites: '신비·성소', imms: '불멸자', races: '지성 종족', life: '생물', nations: '나라', heroes: '인물', faiths: '신앙', beasts: '괴수', dragons: '드래곤', hordes: '몬스터 세력', spells: '마법', myth: '저주·예언', places: '지명', sky: '하늘' };
   const cn = document.getElementById('codexNav');
   cn.innerHTML = Object.entries(CX).map(([k, v]) => `<button data-cx="${k}" class="${k === ui.codexTab ? 'on' : ''}">${v}</button>`).join('');
   cn.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ui.codexTab = b.dataset.cx; cn.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderCodex(); });
@@ -462,8 +463,13 @@ export function renderCodex() {
       break;
     }
     case 'heroes': {
-      const list = S.heroes.slice().sort((a, b) => (!a.alive) - (!b.alive) || b.fame - a.fame);
-      h = list.slice(0, 300).map(x => row('h:' + x.id, `${x.legend ? '<span style="color:#7fe8ff">★</span> ' : ''}${esc(heroName(x))}`, `${x.legend ? '전설 · ' : ''}${ROLES[x.role] || ''} · ${x.alive ? heroAge(x) + '살' : x.away ? awayWord(x.away) : '죽음'} · 명성 ${Math.round(x.fame)}`, !x.alive)).join('') || '<p class="muted">아직 영웅이 없습니다.</p>';
+      const renowned = [], people = [];
+      for (const x of S.heroes) (isRenownedHero(x) ? renowned : people).push(x);
+      const rows = list => list.sort((a, b) => (!a.alive) - (!b.alive) || b.fame - a.fame || b.id - a.id).slice(0, 150)
+        .map(x => row('h:' + x.id, `${x.legend ? '<span style="color:#7fe8ff">★</span> ' : ''}${esc(heroName(x))}`, `${x.legend ? '전설 · ' : ''}${ROLES[x.role] || ''} · ${x.alive ? heroAge(x) + '살' : x.away ? awayWord(x.away) : '죽음'} · 명성 ${Math.round(x.fame)}`, !x.alive)).join('');
+      h = '<h3>이름을 남긴 영웅</h3>' + (rows(renowned) || '<p class="muted">아직 이름을 남긴 영웅이 없습니다.</p>');
+      const open = el.querySelector('details.codex-people')?.open;
+      if (people.length) h += '<details class="codex-people"' + (open ? ' open' : '') + '><summary>그 밖의 인물</summary>' + rows(people) + '</details>';
       break;
     }
     case 'faiths':

@@ -25,6 +25,9 @@ import { tyrantsYear, darkAmbition } from './tyrants.js';
 import { confrontOf, confrontCause, confrontEnd, confrontFall, tactic } from './challenges.js';
 import { meetDragon, dragonFor, aliveDragons, isEvil as dragonEvil, bondAim, bindLegend } from './dragons.js';
 
+import { catastropheHeroOpening } from './catastrophe.js';
+import { heroEmergenceChance } from './heroStatus.js';
+
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const rulerTitle = n => GOV[n.gov].ruler;
 const st = (rng, bias = 0) => clamp(Math.round(5 + rng.gauss() * 1.8 + bias), 1, 10);
@@ -171,16 +174,21 @@ export function heroesYear(rng) {
       log('magic', 3, `${J(R.h(h), '이')} 수명의 마법을 끝까지 파고들어 마침내 늙지 않는 몸이 되었다. 사람들은 그를 「죽음을 넘어선 자」라 불렀다.`, { x: h.x, y: h.y });
     }
   }
-  // 새 영웅
-  const free = S.heroes.filter(h => h.alive && h.role !== 'ruler').length;
-  for (const n of aliveNations()) {
-    if (GOV[n.gov].rank < 1 || free > Math.min(28, 10 + aliveNations().length * 0.3)) continue;
-    if (!rng.chance(Math.min(0.035, 0.002 + Math.sqrt(n.pop) / 9000))) continue;
+  // 일반 출현은 출생·왕위 승계·예언·전설과 별개다.
+  const nations = aliveNations();
+  let free = S.heroes.filter(h => h.alive && h.role !== 'ruler').length;
+  const cap = Math.ceil(Math.min(28, 10 + nations.length * 0.3));
+  for (const n of nations) {
+    if (GOV[n.gov].rank < 1 || free >= cap) continue;
+    const crisis = catastropheHeroOpening(n);
+    if (!rng.chance(heroEmergenceChance(n.pop, !!crisis))) continue;
     const role = rng.wpick(['general', 'mage', 'sage', 'seer', 'priest', 'adventurer', 'hunter'], r => ({ general: n.wars.length ? 4 : 1.5, mage: n.spells.length ? 3 : 0.3, sage: n.tech.includes('writing') ? 2 : 0.5, seer: 0.6, priest: n.faith != null ? 1.5 : 0, adventurer: 2, hunter: S.beasts.some(b => b.alive && !b.dormant) ? 2 : 0.3 })[r]);
     const h = makeHero(n, { role });
+    free++;
+    h.emergence = { year: S.year, kind: crisis ? 'crisis' : 'ordinary' };
     if ((role === 'general' || role === 'adventurer') && rng.chance(0.08)) darkAmbition(h, rng);
     for (const sid of n.spells) if (rng.chance(h.stats.mag / 12)) heroLearn(h, sid);
-    log('hero', 1, `${R.n(n)}에서 ${ROLES[role]} ${J(R.h(h), '이')} 이름을 알리기 시작했다.`, { x: h.x, y: h.y });
+    log('hero', 1, `${R.n(n)}에서 ${ROLES[role]} ${J(R.h(h), '이')} ${crisis ? '재앙이 이어지는 가운데 ' : ''}이름을 알리기 시작했다.`, { x: h.x, y: h.y }, crisis?.open ?? null);
   }
   goalsYear(rng);
   tyrantsYear(rng, usurp);

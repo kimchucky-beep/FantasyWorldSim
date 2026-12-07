@@ -179,6 +179,14 @@ function exposure(c,t) {
     0.07,0.46);
 }
 
+// 전조와 재건기를 제외하고, 실제 피해권 안에 있는 수도만 해당한다.
+export function catastropheHeroOpening(n) {
+  const S=G.S, c=S.catastrophe, t=S.towns[n.capital];
+  if (c?.stage!=='absence' || S.year-c.openYear >= Math.min(c.duration??8,40) || !t || t.ruined!=null || t.nation!==n.id) return null;
+  const center=G.P.regions[c.center], region=G.P.regions[t.region];
+  return center && region && distance(region,center)<135 && exposure(c,t)>=0.16 ? c : null;
+}
+
 function join(S,c) {
   const gods=Object.keys(c.imms).map(id=>S.imms[id]).filter(fighting);
   const candidates=S.heroes.filter(ready).filter(h=> {
@@ -234,6 +242,7 @@ function battles(S,c,rng) {
     const w=power(a)>=power(b)?a:b, l=w===a?b:a;
     cause=write(c,'hero',`${J(R.h(a),'과')} ${J(R.h(b),'이')} 피난길의 통행권을 두고 서로 다른 깃발 아래 맞섰다. ${J(R.h(w),'이')} 길목을 차지했다.`,[cause,ar.entry,br.entry],c.center,{stage:'heroBattle',winner:w.id,loser:l.id});
     c.rightOfWay=w.id;
+    for (const h of [w,l]) h.deeds?.push({y:S.year,kind:'catastrophe-stand'});
     w.fame=(w.fame||0)+0.9; l.scars=(l.scars||0)+1;
     if (rng.chance(0.035)) G.hooks.heroDies?.(l,`피난길에서 ${R.h(w)}와 맞서다 목숨을 잃었다`);
   }
@@ -244,6 +253,7 @@ function battles(S,c,rng) {
       const i=pair?.[0] ?? actors[0], hp=actual.get(h.id)+force(side.kind), ip=divineCombat(i);
       const win=hp+rng.range(-8,22)>=ip;
       const k=write(c,'hero',`${J(R.h(h),'이')} 피난길을 가로막은 ${R.i(i)}에 맞섰다. ${win?'동료들과 함께 그를 피난길에서 물러나게 했다.':'불멸자의 힘에 밀려 물러났다.'}`,[cause,side.entry],c.center,{stage:'defiance',hero:h.id,immortal:i.id,won:win});
+      h.deeds?.push({y:S.year,kind:'catastrophe-stand'});
       if (win) { c.rightOfWay=h.id; h.fame=(h.fame||0)+1.1; }
       else if(rng.chance(0.03)) G.hooks.heroDies?.(h,`${R.i(i)}에 맞서다 목숨을 잃었다`);
       cause=k;
