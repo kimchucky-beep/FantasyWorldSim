@@ -7,6 +7,7 @@ import { holderLoc } from './treasure.js';
 import { openRoutes } from './trade.js';
 import { beastImage, dragonImage } from './portraits.js';
 import { DRAGON_KINDS, dragonAlign } from './dragons.js';
+import { BATTLE_RADIUS, drawBattleMark, recentBattleMarks, showsBattles } from './battleMap.js';
 
 export const LAYERS = { terrain: '지형', politics: '정치', species: '종족', faith: '신앙', moral: '선악', temp: '기온', precip: '강수', life: '생물', mystic: '신비', treasure: '보물' };
 
@@ -572,6 +573,10 @@ export class MapView {
     // 은자와 찾아낸 숨은 곳
     if (myst) for (const h of S.heroes) if (h.away === 'hermit' && h.hermitRegion != null) this.each(h.x, h.y, (sx, sy) => { hut(ctx, sx, sy, 4 * dpr, '#c8b48a'); });
     if (myst) for (const sp of S.species) if (sp.gone && sp.gone.found && sp.gone.way !== 'depart') { const r = P.regions[sp.gone.dest]; this.each(r.x, r.y, (sx, sy) => { ctx.strokeStyle = sp.gone.way === 'under' ? '#c9a27a' : '#9fd49f'; ctx.lineWidth = 1.5 * dpr; ctx.setLineDash([3 * dpr, 3 * dpr]); ctx.beginPath(); ctx.arc(sx, sy, 6 * dpr, 0, 7); ctx.stroke(); ctx.setLineDash([]); }); }
+    // 최근 전투는 정착지나 병력에 가려지지 않게 위에 그린다.
+    if (showsBattles(m)) for (const mark of recentBattleMarks(S).slice().reverse()) {
+      this.each(mark.x, mark.y, (sx, sy) => drawBattleMark(ctx, sx, sy, dpr));
+    }
     // 선택 표시
     if (this.sel) this.each(this.sel.x, this.sel.y, (sx, sy) => { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(sx, sy, 10 * dpr, 0, 7); ctx.stroke(); });
   }
@@ -584,6 +589,11 @@ export class MapView {
   }
   pick(px, py) {
     const S = G.S, d = this.dpr || 1, { x, y } = this.cellAt(px, py);
+    if (showsBattles(this.mode)) {
+      for (const mark of recentBattleMarks(S)) {
+        if (Math.hypot(wrapDx(mark.x - x), mark.y - y) * this.view.scale / d <= BATTLE_RADIUS) return 'battle:' + mark.k;
+      }
+    }
     const rad = 9 / (this.view.scale / d);
     let best = null, bd = rad;
     const test = (ox, oy, ref) => { const dd = Math.hypot(wrapDx(ox - x), oy - y); if (dd < bd) { bd = dd; best = ref; } };

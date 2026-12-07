@@ -18,6 +18,7 @@ import { techTier, eraName, TECH } from './data.js';
 import { milPower } from './civ.js';
 import { ensureEmblems } from './emblem.js';
 import { isRenownedHero } from './heroStatus.js';
+import { battleLegend, showsBattles } from './battleMap.js';
 
 const $ = id => document.getElementById(id);
 const map = new MapView($('map'));
@@ -72,6 +73,7 @@ $('layers').addEventListener('click', e => {
 // 정치·선악·신앙·종족 지도에서 빈 땅을 누르면 그 땅의 지형 대신, 칠해진 영역이 뜻하는 것(나라·신앙·종족)을 연다
 map.onClick = (ref) => {
   if (!ref) return;
+  if (ref.startsWith('battle:')) { showTab('chron'); openChain(+ref.slice(7)); return; }
   const S = G.S, m = map.mode;
   if (ref.startsWith('g:') && ['politics', 'moral', 'faith', 'species'].includes(m)) {
     const rid = +ref.slice(2), own = S.owner[rid];
@@ -92,7 +94,13 @@ map.onHover = (px, py) => {
   // 이름은 가져온 세계에서 올 수 있으므로 HTML로 넣기 전에 이스케이프한다
   const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let txt = '';
-  if (t === 'g') { const r = G.P.regions[id]; if (!r) return; const own = S.owner[id]; txt = `${e(plain(placeOf(+id)))}<br><span class="muted">${e(BIOMES[r.biome].name)} · ${e(r.temp.toFixed(0))}℃${own >= 0 ? ' · ' + e(natName(S.nations[own])) : ''}</span>`; }
+  if (t === 'battle') {
+    const battle = S.chron[id]; if (!battle) return;
+    const when = yearText(battle.y, S) + (S.mortalStart != null && battle.y >= S.mortalStart ? ' ' + ((battle.m ?? 0) + 1) + '월' : '');
+    const line = plain(battle.text);
+    txt = `<b>전투 · ${e(when)}</b><br>${e(line.length > 130 ? line.slice(0, 129) + '…' : line)}<br><span class="muted">눌러서 연대기 보기</span>`;
+  }
+  else if (t === 'g') { const r = G.P.regions[id]; if (!r) return; const own = S.owner[id]; txt = `${e(plain(placeOf(+id)))}<br><span class="muted">${e(BIOMES[r.biome].name)} · ${e(r.temp.toFixed(0))}℃${own >= 0 ? ' · ' + e(natName(S.nations[own])) : ''}</span>`; }
   else if (t === 't') { const tw = S.towns[id]; txt = `<b>${e(tw.name)}</b>${tw.meaning ? ` <span class="muted">「${e(tw.meaning)}」</span>` : ''} · ${e(natName(S.nations[tw.nation]))}<br><span class="muted">인구 ${e(Math.round(tw.pop).toLocaleString())}</span>`; }
   else if (t === 'h') { const h = S.heroes[id]; txt = `★ <b>${e(h.name)}</b>${h.epithet ? ', ' + e(h.epithet) : ''}<br><span class="muted">${h.quest ? ({ learn: '마법을 찾아', hunt: '괴수를 쫓아', explore: '탐험 중', pilgrim: '불멸자를 찾아', lift: '저주를 풀러', return: '돌아가는 길', hermit: '은자를 찾아' }[h.quest.kind] || '') : ''}</span>`; }
   else if (t === 'b') { const b = S.beasts[id]; txt = `◆ <b>${e(b.name)}</b>${b.dormant ? ' (잠듦)' : ''}`; }
@@ -156,6 +164,7 @@ function updateHeader() {
 
 // 레이어 범례: 지도에 그리는 기호를 그대로 작게 그려 보여 준다 (render.js의 기호와 모양을 맞출 것)
 const G_ = {
+  battle: battleLegend,
   town: '<circle cx="8" cy="8" r="4" fill="#d9c8a8" stroke="#000"/>',
   cap: '<circle cx="8" cy="8" r="3.4" fill="#d9c8a8" stroke="#000"/><circle cx="8" cy="8" r="6" fill="none" stroke="#f2c14e" stroke-width="1.6"/>',
   ruin: '<circle cx="8" cy="8" r="4.5" fill="none" stroke="#8a6f52" stroke-width="1.4"/><path d="M5.5 5.5L10.5 10.5M10.5 5.5L5.5 10.5" stroke="#8a6f52" stroke-width="1.4"/>',
@@ -202,7 +211,8 @@ function updateKey() {
   else if (m === 'mystic') h = '<b>신비</b> — 불멸자와 마법의 흔적입니다. 보라색 땅은 저주가 걸린 곳, 금빛 땅은 축복을 받은 곳입니다.';
   el.innerHTML = h;
   const civ = ['politics', 'species', 'faith', 'moral'].includes(m);
-  $('legend').innerHTML = civ ? ICONS.civ : m === 'mystic' ? ICONS.mystic : m === 'treasure' ? ICONS.treasure : '';
+  const extra = showsBattles(m) ? key('battle', '최근 전투(1년간 표시)') : '';
+  $('legend').innerHTML = (civ ? ICONS.civ : m === 'mystic' ? ICONS.mystic : m === 'treasure' ? ICONS.treasure : '') + extra;
   $('legend').style.display = $('legend').innerHTML ? '' : 'none';
 }
 
