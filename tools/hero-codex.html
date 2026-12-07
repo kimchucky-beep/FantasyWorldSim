@@ -1,0 +1,25 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>Hero codex integration test</title>
+<output id="result">PENDING</output><script type="module">
+import { G } from '../src/state.js';
+import { newWorld } from '../src/sim.js';
+import { ui, renderCodex } from '../src/ui.js';
+const result=document.querySelector('#result');
+const check=(ok,message)=>{if(!ok)throw new Error(message);};
+try {
+  const dom=new DOMParser().parseFromString(await fetch('../index.html').then(r=>r.text()),'text/html');
+  const list=document.body.appendChild(document.importNode(dom.querySelector('#codexList'),true));
+  const S=newWorld('gamma');
+  S.heroes.push({id:0,name:'아직 이름 없는 자',alive:true,born:S.year-20,role:'adventurer',fame:0,deeds:[]});
+  S.heroes.push({id:1,name:'피난민을 이끈 자',alive:true,born:S.year-30,role:'hunter',fame:0,deeds:[{kind:'catastrophe-rescue'}]});
+  ui.codexTab='heroes'; const state=G.rng.s; renderCodex();
+  const more=list.querySelector('details');
+  check(more.querySelector('[data-ref="h:0"]') && !more.querySelector('[data-ref="h:1"]'),'only ordinary person in other people');
+  check(list.querySelector('[data-ref="h:1"]'),'low-fame rescuer recognized');
+  more.open=true; renderCodex();
+  check(list.querySelector('details').open,'open list survives refresh');
+  S.heroes[0].deeds.push({kind:'catastrophe-stand'}); renderCodex();
+  check(!list.querySelector('details') && !!list.querySelector('[data-ref="h:0"]'),'recorded stand moves person into heroes');
+  check(G.rng.s===state,'display did not change simulation RNG');
+  result.textContent='HERO_CODEX_PASS';
+} catch(e){result.textContent='HERO_CODEX_FAIL: '+e.message;}
+</script></html>
