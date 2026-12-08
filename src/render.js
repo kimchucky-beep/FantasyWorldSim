@@ -199,9 +199,13 @@ export class MapView {
   }
 
   copies() { // 화면에 보이는 지도 복사본의 x 오프셋들
-    const v = this.view, vw = this.cv.width / v.scale;
+    const v = this.view, width = this.cv.width;
+    const memo = this.visibleCopies;
+    if (memo?.ox === v.ox && memo.scale === v.scale && memo.width === width) return memo.out;
+    const vw = width / v.scale;
     const out = []; const k0 = Math.floor(v.ox / W) - 1;
     for (let k = k0; k * W < v.ox + vw; k++) if ((k + 1) * W > v.ox) out.push(k * W);
+    this.visibleCopies = { ox: v.ox, scale: v.scale, width, out };
     return out;
   }
   toScreen(x, y) { // 가장 가까운 복사본 기준
@@ -256,9 +260,10 @@ export class MapView {
     const ctx=this.ctx,d=this.dpr||1,v=this.view;
     ctx.save();
     ctx.font='bold '+(16*d)+'px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    for(const e of [...records].reverse()) {
-      const style=HAZARDS[e.kind];
-      for(const off of this.copies()){
+    const copies = this.copies();
+    for(let i = records.length - 1; i >= 0; i--) {
+      const e = records[i], style=HAZARDS[e.kind];
+      for(const off of copies){
         const x=(e.x+off-v.ox)*v.scale,y=(e.y-v.oy)*v.scale;
         if(x<-22*d||y<-22*d||x>this.cv.width+22*d||y>this.cv.height+22*d)continue;
         ctx.beginPath();ctx.arc(x,y,(e.active?15:12)*d,0,2*Math.PI);

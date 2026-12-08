@@ -99,7 +99,10 @@ try {
   const realNow = w.Date.now;
   w.Date.now = () => realNow() + 100000;
   try {
-    for (let i=0; i<200 && (await storage.slotInfo()).gen === info.gen; i++) await wait(30);
+    await until(() => !$('autoSaveStatus').hidden, 'automatic save status visible');
+    const heldMonth = w.__sim.G.S.month, heldYear = w.__sim.G.S.year;
+    await until(() => $('autoSaveStatus').hidden, 'automatic save finished');
+    check(w.__sim.G.S.month === heldMonth && w.__sim.G.S.year === heldYear, 'automatic checkpoint holds the clock');
     check((await storage.slotInfo()).gen !== info.gen, 'idle auto-save publishes chunked manifest');
   } finally { w.Date.now = realNow; }
   // A pre-change slot is still readable without converting it at startup.
