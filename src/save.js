@@ -3,21 +3,39 @@ import { G } from './state.js';
 import { readWorldJSON, sliceFile, writeWorldJSON } from './worldFileJSON.js';
 
 const DB = 'newworld', STORE = 'worlds';
-function open() {
+function open(signal) {
   return new Promise((res, rej) => {
+    if (signal?.aborted) { rej(signal.reason); return; }
     const r = indexedDB.open(DB, 1);
+    let abandoned = false;
+    const abort = () => { abandoned = true; rej(signal.reason); };
+    signal?.addEventListener('abort', abort, { once: true });
     r.onupgradeneeded = () => r.result.createObjectStore(STORE);
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    r.onblocked = () => { abandoned = true; signal?.removeEventListener('abort', abort); rej(Error('다른 판월드 탭이 저장소 연결을 막고 있습니다.')); };
+    r.onsuccess = () => { signal?.removeEventListener('abort', abort); if (abandoned) r.result.close(); else res(r.result); };
+    r.onerror = () => { signal?.removeEventListener('abort', abort); rej(r.error); };
   });
 }
-function transact(db, mode, run) {
+function transact(db, mode, run, signal) {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) { reject(signal.reason); return; }
     const tx = db.transaction(STORE, mode);
-    let result;
-    tx.oncomplete = () => resolve(result?.result);
-    tx.onabort = () => reject(tx.error || Error('저장소 작업이 중단되었습니다.'));
+    let result, cause, timeout;
+    const cleanup = () => { clearTimeout(timeout); signal?.removeEventListener('abort', abort); };
+    function fail(error) {
+      cause = error;
+      try { tx.abort(); } catch {}
+      cleanup();
+      reject(error);
+    }
+    const abort = () => fail(signal.reason);
+    signal?.addEventListener('abort', abort, { once: true });
+    if (mode === 'readonly' && signal) timeout = setTimeout(() => fail(
+      Error('브라우저 저장소가 60초 동안 응답하지 않았습니다. 시작 화면의 파일 가져오기를 사용해 주세요.')), 60000);
+    tx.oncomplete = () => { cleanup(); resolve(result?.result); };
+    tx.onabort = () => { cleanup(); reject(cause || tx.error || Error('저장소 작업이 중단되었습니다.')); };
     try { result = run(tx.objectStore(STORE)); }
-    catch (e) { tx.abort(); reject(e); }
+    catch (e) { fail(e); }
   });
 }
 const FILE_FORMAT = 'world-chunks-1', BATCH = 24;
@@ -83,18 +101,20 @@ async function* textChunks(text) {
   }
 }
 export async function loadSlot(slot = 'auto', options = {}) {
-  const db = await open();
+  const { signal } = options;
+  const db = await open(signal);
   try {
-    const value = await transact(db, 'readonly', store => store.get(manifestKey(slot))) ??
-      await transact(db, 'readonly', store => store.get(slot));
+    const value = await transact(db, 'readonly', store => store.get(manifestKey(slot)), signal) ??
+      await transact(db, 'readonly', store => store.get(slot), signal);
     if (!value) return null;
     if (typeof value === 'string') return await readWorldJSON(textChunks(value), options);
     if (value.format !== FILE_FORMAT) throw Error('알 수 없는 브라우저 저장 형식입니다.');
+    options.total?.(value.bytes);
     async function* storedChunks() {
       for (let i = 0; i < value.count; i += BATCH) {
         options.signal?.throwIfAborted();
         const end = Math.min(value.count, i + BATCH);
-        const found = await transact(db, 'readonly', store => store.getAll(range(slot, value.gen, i, end - 1)));
+        const found = await transact(db, 'readonly', store => store.getAll(range(slot, value.gen, i, end - 1)), signal);
         if (found.length !== end - i) throw Error('저장한 세계의 일부를 읽지 못했습니다.');
         yield* found;
       }

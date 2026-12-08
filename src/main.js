@@ -429,8 +429,16 @@ async function finishFileLoad(S, { signal, status, cancel }) {
   await new Promise(resolve => setTimeout(resolve, 30));
   if (openWorld(S, hist, P)) toast('세계를 불러왔습니다.');
 }
-$('btnContinue').onclick = () => withFileDialog('저장한 세계 이어서 보기',
-  async opts => finishFileLoad(await loadSlot('auto', { signal: opts.signal, progress: n => opts.status('저장한 세계 읽는 중 · ' + mb(n)) }), opts));
+$('btnContinue').onclick = () => withFileDialog('저장한 세계 이어서 보기', async opts => {
+  let total = 0;
+  const S = await loadSlot('auto', {
+    signal: opts.signal,
+    total: n => { total = n; },
+    progress: n => opts.status('저장한 세계 읽는 중 · ' + mb(n) + (total ? ' / ' + mb(total) : ''),
+      total ? Math.min(100, Math.floor(n / total * 100)) : undefined),
+  });
+  await finishFileLoad(S, opts);
+});
 $('btnNew').onclick = () => { if (blockedBySave()) return; st.playing = false; syncControls(); $('seedIn').value = randSeed(); $('startDlg').hidden = false; checkContinue(); };
 $('btnSave').onclick = () => {
   if (!G.S) return;
