@@ -74,7 +74,7 @@
     <h1>새 세계를 창조합니다</h1>
     <p>두 개의 태양과 세 개의 달을 가진 행성. 불멸자들이 내려와 생명을 빚고, 생명은 스스로 역사를 씁니다.<br>창조주는 지켜보고, 그들의 말을 한국어로 듣습니다.</p>
     <label>세계의 씨앗 <input id="seedIn" maxlength="40"></label>
-    <div class="row"><button id="btnCreate" class="primary">세계 창조</button><button id="btnContinue" hidden>이어서 보기</button></div>
+    <div class="row"><button id="btnCreate" class="primary">세계 창조</button><button id="btnContinue" hidden>이어서 보기</button><button id="btnStartImport">파일 가져오기</button></div>
     <p id="loadMsg" class="muted"></p>
     <div class="aibox">
       <h2>AI와 함께하기 <span class="muted">(선택)</span></h2>
@@ -88,6 +88,12 @@
     <p class="muted" style="font-size:11px">나라 문양 아이콘: <a href="art/emblem/CREDITS.md" target="_blank" rel="noopener">제작자와 라이선스</a></p>
   </div>
 </div>
+<dialog id="worldFileDialog" aria-labelledby="worldFileTitle" aria-describedby="worldFileNote">
+  <h2 id="worldFileTitle"></h2>
+  <p id="worldFileNote" role="status"></p>
+  <progress id="worldFileProgress" max="100" aria-labelledby="worldFileNote"></progress>
+  <div class="row"><button type="button" id="worldFileCancel">취소</button></div>
+</dialog>
 <dialog id="creatorNotice" class="creator-notice" aria-labelledby="creatorNoticeTitle" aria-describedby="creatorNoticeStory">
   <div class="creator-omen" aria-hidden="true"><i></i><i></i><b></b></div>
   <p class="creator-kicker">세계의 중대 사건 <span aria-hidden="true">·</span> <span id="creatorNoticeDate"></span></p>

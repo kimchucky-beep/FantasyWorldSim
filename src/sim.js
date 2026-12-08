@@ -1,7 +1,7 @@
 // 시대와 시간의 흐름
 import { G, freshState } from './state.js';
 import { RNG, hashStr } from './rng.js';
-import { generatePlanet } from './planet.js';
+import { applyEdit, generatePlanet } from './planet.js';
 import { makeSky } from './sky.js';
 import { clashes, TECH } from './data.js';
 import { log, rebuildIndex, R, J, worldName } from './chron.js';
@@ -58,7 +58,25 @@ export function newWorld(seed) {
   return S;
 }
 
-export function loadWorld(S) {
+// Replay exactly the same edits as a synchronous load, but leave time
+// for the browser to paint progress and accept cancellation between edits.
+export async function prepareSavedPlanet(S, signal, progress = () => {}) {
+  const P = generatePlanet(S.seed);
+  const edits = S.edits || [];
+  let at = performance.now();
+  for (let i = 0; i < edits.length; i++) {
+    signal?.throwIfAborted();
+    applyEdit(P, edits[i]);
+    if (performance.now() - at >= 12) {
+      progress(i + 1, edits.length);
+      await new Promise(resolve => setTimeout(resolve, 0)); at = performance.now();
+    }
+  }
+  signal?.throwIfAborted();
+  return P;
+}
+
+export function loadWorld(S, chronIndex, savedPlanet) {
   G.S = S;
   // JSON은 Infinity를 null로 바꾼다: 늙지 않는 존재를 되살린다
   for (const x of S.heroes) if (x.lifespan == null) x.lifespan = Infinity;
@@ -67,14 +85,17 @@ export function loadWorld(S) {
   S.hordes = S.hordes || [];
   // 보물에 힘이 따로 생기기 전의 세계: 늙지 않는 힘이 없는 보물로 얻은 불멸을 거둔다
   for (const it of S.items || []) if (!it.boon) { boonOf(it); }
-  for (const h of S.heroes) if (h.lifeBeforeRing != null && !(S.items || []).some(it => it.destroyed == null && it.holder.t === 'h' && it.holder.id === h.id && it.boon === 'youth')) { h.lifespan = h.lifeBeforeRing; h.lifeBeforeRing = null; }
+  const ringHolders = new Set();
+  for (const it of S.items || []) if (it.destroyed == null && it.holder.t === 'h' && it.boon === 'youth') ringHolders.add(it.holder.id);
+  for (const h of S.heroes) if (h.lifeBeforeRing != null && !ringHolders.has(h.id)) { h.lifespan = h.lifeBeforeRing; h.lifeBeforeRing = null; }
   if (S.lostTech) for (const k of Object.keys(S.lostTech)) if (!TECH[k]) delete S.lostTech[k];
   // 예전 세계의 모순된 성격도 바로잡는다
   for (const h of S.heroes) if (h.traits && h.traits.length === 2 && clashes(h.traits[0], h.traits[1])) h.traits = [h.traits[0]];
   G.rng = new RNG(S.rngState);
-  G.P = generatePlanet(S.seed, S.edits);
+  G.P = savedPlanet ?? generatePlanet(S.seed, S.edits);
   rebuildCivIndex();
-  rebuildIndex();
+  if (chronIndex) Object.assign(G, chronIndex);
+  else rebuildIndex();
   normalizeTreasureCarriage();
   fillMissingWarBooks();
   G.flags.terrain = G.flags.politics = true;

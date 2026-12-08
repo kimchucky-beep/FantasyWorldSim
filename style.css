@@ -248,3 +248,12 @@ a.ref:hover { color: #fff3c8; }
 @media (max-width:650px) { #creatorStatus { top:auto; bottom:12px; font-size:11px; } }
 
 #layerKey .hazard-record { margin-top: 5px; padding: 4px 8px; color: #ffe0bf; border: 1px solid #a56e4a; background: #372521; border-radius: 5px; }
+
+#worldFileDialog {
+  width: min(420px, calc(100vw - 32px)); box-sizing: border-box;
+  color: #f1e4c7; background: #201b16; border: 1px solid #816847;
+  border-radius: 10px; padding: 24px;
+}
+#worldFileDialog::backdrop { background: #100c0acc; }
+#worldFileDialog h2 { margin-top: 0; }
+#worldFileProgress { width: 100%; accent-color: #daaa68; margin-bottom: 12px; }
