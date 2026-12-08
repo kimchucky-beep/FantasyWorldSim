@@ -1255,6 +1255,12 @@ function magicYear(n, rng) {
   const S = G.S, P = G.P;
   const sp = S.species[n.sp];
   const mm = techMult(n, 'magic');
+  // Keep discovery order and random draws; avoid scanning a centuries-old spellbook for every candidate.
+  const known = new Set(n.spells);
+  const discover = (sid, from) => {
+    learnSpell(n, sid, from);
+    known.add(sid);
+  };
   for (const tid of n.towns) {
     const t = S.towns[tid];
     const near = new Set([t.region, ...P.regions[t.region].nb]);
@@ -1262,15 +1268,15 @@ function magicYear(n, rng) {
       if (s.sanctum || !s.spells.length) continue;
       if (!near.has(s.region)) continue;
       for (const sid of s.spells) {
-        if (n.spells.includes(sid)) continue;
-        if (rng.chance(0.03 * S.species[t.sp].magic * mm * archOf(S.species[t.sp]).magic * nationSiteMods(n).magic * epochMod('magic'))) learnSpell(n, sid, `${placeOf(s.region)}의 ${s.kind} ${R.x(s)}에서`);
+        if (known.has(sid)) continue;
+        if (rng.chance(0.03 * S.species[t.sp].magic * mm * archOf(S.species[t.sp]).magic * nationSiteMods(n).magic * epochMod('magic'))) discover(sid, `${placeOf(s.region)}의 ${s.kind} ${R.x(s)}에서`);
       }
     }
   }
   // 이웃과 동맹에게서 배운다
   for (const aid of [...n.allies, ...Object.keys(n.contact).map(Number)]) {
     const m = S.nations[aid]; if (!m || m.fallen != null || atWar(n, m)) continue;
-    for (const sid of m.spells) if (!n.spells.includes(sid) && rng.chance(0.004 * sp.magic * mm * (n.allies.includes(m.id) ? 3 : 1) * (n.faith === m.faith ? 1.5 : 1))) learnSpell(n, sid, `${R.n(m)}에게서`);
+    for (const sid of m.spells) if (!known.has(sid) && rng.chance(0.004 * sp.magic * mm * (n.allies.includes(m.id) ? 3 : 1) * (n.faith === m.faith ? 1.5 : 1))) discover(sid, `${R.n(m)}에게서`);
   }
 }
 
