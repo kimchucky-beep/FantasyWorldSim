@@ -1,0 +1,117 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>World file integration test</title>
+<output id="result">PENDING</output>
+<iframe id="app" src="../index.html" width="950" height="640"></iframe>
+<script type="module">
+const result = document.querySelector('#result');
+const frame = document.querySelector('#app');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const check = (v, why) => { if (!v) throw Error(why); };
+async function until(test, why) {
+  for (let i = 0; i < 1250; i++) { if (test()) return; await wait(20); }
+  throw Error(why);
+}
+try {
+  const w = frame.contentWindow;
+  const $ = id => w.document.getElementById(id);
+  await until(() => $('btnStartImport')?.onclick, 'start screen');
+  const originalClick = w.HTMLInputElement.prototype.click;
+  let chosen;
+  w.HTMLInputElement.prototype.click = function() {
+    if (this.type !== 'file') return originalClick.call(this);
+    if (chosen == null) { this.dispatchEvent(new w.Event('cancel')); return; }
+    const dt = new w.DataTransfer(); dt.items.add(chosen); this.files = dt.files;
+    this.dispatchEvent(new w.Event('change'));
+  };
+  $('btnStartImport').click(); await wait(50);
+  check(!$('worldFileDialog').open && !$('startDlg').hidden, 'cancel chooser keeps startup view');
+  $('seedIn').value = '파일시험'; $('btnCreate').click();
+  await until(() => w.__sim, 'world created');
+  $('play').click();
+  const original = w.__sim.G.S, logCount = original.chron.length;
+  // Large enough to use multiple writes and reads without modifying a real save.
+  const ref = (original.chron[0]?.refs || ['o:0']).slice(0, 1);
+  for (let i = 0; i < 32000; i++) original.chron.push({ y: 0, m: 0, imp: 2, cat: 'nature', text: '산과 바다가 마주한 세계 👋 '.repeat(12), refs: ref });
+  original.llm = { sagas: { 0: '# 편지\n"처음"으로 말했다.' } };
+  let chunks = [], closed = false, aborted = false;
+  w.showSaveFilePicker = async opts => {
+    check(opts.suggestedName.includes('파일시험'), 'suggested file name');
+    return { createWritable: async () => ({
+      async write(b) { chunks.push(b); await wait(1); },
+      async close() { closed = true; },
+      async abort() { aborted = true; chunks = []; },
+    }) };
+  };
+  $('btnExport').click();
+  await until(() => $('worldFileDialog').open && chunks.length >= 2, 'incremental export writes');
+  $('worldFileCancel').click();
+  await until(() => !$('worldFileDialog').open, 'export cancellation');
+  check(aborted && !closed && w.__sim.G.S === original, 'abort leaves existing world');
+  $('btnExport').click();
+  await until(() => closed && !$('worldFileDialog').open, 'export completion');
+  check(chunks.length > 10, 'no single world-sized chunk');
+  const file = new w.File(chunks, 'newworld-test.json', { type: 'application/json' });
+  const saved = JSON.parse(await file.text());
+  check(saved.chron.length === logCount + 32000 && saved.rngState === w.__sim.G.rng.s, 'no history or RNG lost');
+  chosen = new w.File(['{"chron":['], 'broken.json');
+  $('btnImport').click();
+  await until(() => !$('worldFileDialog').open && $('toasts').textContent.includes('손상'), 'broken import rejected');
+  check(w.__sim.G.S === original, 'broken import keeps world');
+  chosen = file;
+  $('btnImport').click();
+  await until(() => $('worldFileDialog').open, 'import dialog');
+  $('worldFileCancel').click();
+  await until(() => !$('worldFileDialog').open, 'import cancellation');
+  check(w.__sim.G.S === original, 'cancelled import keeps world');
+  $('btnImport').click();
+  await until(() => ! $('worldFileDialog').open && w.__sim.G.S !== original, 'import completion');
+  check(w.__sim.G.S.seed === original.seed && w.__sim.G.S.chron.length >= saved.chron.length, 'original chronology restored');
+  check(w.__sim.G.S.llm.sagas[0] === saved.llm.sagas[0], 'storyteller text survives');
+  check(w.__sim.G.idx[ref[0]].length >= 32000, 'chronology indexed');
+  // Test the ordinary-download route on browsers without a file picker.
+  w.showSaveFilePicker = undefined;
+  let blob, download;
+  const realCreateURL = w.URL.createObjectURL;
+  w.URL.createObjectURL = b => { blob = b; return realCreateURL.call(w.URL, b); };
+  w.HTMLAnchorElement.prototype.click = function(){ download = this.download; };
+  $('play').click(); $('btnExport').click();
+  await until(() => download && !$('worldFileDialog').open, 'download fallback');
+  check(blob.size > 1000000 && download.endsWith('.json'), 'fallback yields a portable JSON');
+  $('btnSave').click();
+  await until(() => !$('worldFileDialog').open && $('toasts').textContent.includes('저장했습니다.'), 'chunked IndexedDB commit');
+  const beforeNew = w.__sim.G.S;
+  $('btnNew').click();
+  await until(() => !$('btnContinue').hidden, 'save metadata discovered');
+  $('btnContinue').click();
+  await until(() => !$('worldFileDialog').open && w.__sim.G.S !== beforeNew, 'continue via chunked IndexedDB');
+  check(w.__sim.G.S.seed === original.seed, 'saved seed restored');
+  const storage = await import('../src/save.js');
+  const info = await storage.slotInfo();
+  check(info.count > 10 && info.seed === original.seed, 'manifest has chunks, date and seed');
+  const controller = new AbortController();
+  controller.abort();
+  try {
+    await storage.saveWorld('auto', { ...saved, seed: 'cancelled-write' }, { signal: controller.signal });
+    throw Error('expected save abort');
+  } catch (e) { check(e.name === 'AbortError', 'abort recognized'); }
+  check((await storage.slotInfo()).gen === info.gen, 'cancelled save keeps last complete checkpoint');
+  // Run an idle interval without any buttons being pressed.
+  $('play').click();
+  const realNow = w.Date.now;
+  w.Date.now = () => realNow() + 100000;
+  try {
+    for (let i=0; i<200 && (await storage.slotInfo()).gen === info.gen; i++) await wait(30);
+    check((await storage.slotInfo()).gen !== info.gen, 'idle auto-save publishes chunked manifest');
+  } finally { w.Date.now = realNow; }
+  // A pre-change slot is still readable without converting it at startup.
+  const req = w.indexedDB.open('newworld', 1);
+  const db = await new Promise((resolve,reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
+  await new Promise((resolve,reject) => {
+    const tx = db.transaction('worlds','readwrite');
+    tx.objectStore('worlds').put('{"seed":"old-slot","year":7,"note":"옛 기록"}','legacy');
+    tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+  });
+  db.close();
+  check((await storage.slotInfo('legacy')) != null && (await storage.loadSlot('legacy')).note === '옛 기록', 'legacy browser slot preserved');
+  result.textContent = 'WORLD_FILE_BROWSER_PASS ' + file.size;
+} catch (e) { const app = frame.contentDocument; result.textContent = 'FAIL ' + e.message + ' / ' + app?.getElementById('worldFileNote')?.textContent + ' / ' + app?.getElementById('toasts')?.textContent; }
+</script></html>

@@ -1,6 +1,6 @@
-// 저장: IndexedDB (세계 하나가 수 MB까지 커질 수 있다)
+// Browser saves and portable world files.
 import { G } from './state.js';
-import { ensureEmblems } from './emblem.js';
+import { readWorldJSON, sliceFile, writeWorldJSON } from './worldFileJSON.js';
 
 const DB = 'newworld', STORE = 'worlds';
 function open() {
@@ -10,33 +10,145 @@ function open() {
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
 }
-export async function saveWorld(slot = 'auto') {
-  ensureEmblems();
-  const S = G.S; S.rngState = G.rng.s; S.savedAt = Date.now();
+function transact(db, mode, run) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, mode);
+    let result;
+    tx.oncomplete = () => resolve(result?.result);
+    tx.onabort = () => reject(tx.error || Error('저장소 작업이 중단되었습니다.'));
+    try { result = run(tx.objectStore(STORE)); }
+    catch (e) { tx.abort(); reject(e); }
+  });
+}
+const FILE_FORMAT = 'world-chunks-1', BATCH = 24;
+const manifestKey = slot => [slot, 'current'];
+const chunkKey = (slot, gen, i) => [slot, gen, i];
+const range = (slot, gen, from = 0, to = Number.MAX_SAFE_INTEGER) =>
+  IDBKeyRange.bound(chunkKey(slot, gen, from), chunkKey(slot, gen, to));
+
+export async function saveWorld(slot = 'auto', S = captureWorld(), options = {}) {
+  const db = await open(), gen = Date.now() + '-' + Math.random();
+  let count = 0, batch = [];
+  async function flush() {
+    if (!batch.length) return;
+    await transact(db, 'readwrite', store => {
+      for (const chunk of batch) store.put(chunk, chunkKey(slot, gen, count++));
+    });
+    batch = [];
+  }
+  try {
+    const bytes = await writeWorldJSON({ ...S, savedAt: Date.now() }, async chunk => {
+      batch.push(chunk);
+      if (batch.length >= BATCH) await flush();
+    }, options);
+    await flush();
+    options.signal?.throwIfAborted();
+    options.finishing?.();
+    // Only expose a fully written generation. The previous one remains
+    // readable if this write fails, and for a concurrent reader.
+    await transact(db, 'readwrite', store => {
+      // Separate the pointer from the old monolithic save: do not read that
+      // giant legacy string just to decide how to publish the new checkpoint.
+      const get = store.get(manifestKey(slot));
+      get.onsuccess = () => {
+        const old = get.result;
+        if (old?.previous) store.delete(range(slot, old.previous));
+        store.put({ format: FILE_FORMAT, gen, count, bytes, seed: S.seed, year: S.year, mortalStart: S.mortalStart, previous: old?.gen ?? null }, manifestKey(slot));
+      };
+    });
+    return bytes;
+  } catch (e) {
+    try { await transact(db, 'readwrite', store => store.delete(range(slot, gen))); } catch {}
+    throw e;
+  } finally { db.close(); }
+}
+
+async function readSlot(slot, op) {
   const db = await open();
-  const json = JSON.stringify(S);
-  await new Promise((res, rej) => { const tx = db.transaction(STORE, 'readwrite'); tx.objectStore(STORE).put(json, slot); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
-  db.close();
-  return json.length;
+  try { return await transact(db, 'readonly', store => store[op](slot)); }
+  finally { db.close(); }
 }
-export async function loadSlot(slot = 'auto') {
+export async function slotInfo(slot = 'auto') {
+  return await readSlot(manifestKey(slot), 'get') ?? (await readSlot(slot, 'count') ? {} : null);
+}
+
+async function* textChunks(text) {
+  const enc = new TextEncoder();
+  for (let i = 0; i < text.length;) {
+    let j = Math.min(text.length, i + 256 * 1024);
+    const c = text.charCodeAt(j - 1);
+    if (j < text.length && c >= 0xd800 && c <= 0xdbff) j++;
+    yield enc.encode(text.slice(i, j));
+    i = j;
+  }
+}
+export async function loadSlot(slot = 'auto', options = {}) {
   const db = await open();
-  const json = await new Promise((res, rej) => { const tx = db.transaction(STORE, 'readonly'); const g = tx.objectStore(STORE).get(slot); g.onsuccess = () => res(g.result); g.onerror = () => rej(g.error); });
-  db.close();
-  return json ? JSON.parse(json) : null;
+  try {
+    const value = await transact(db, 'readonly', store => store.get(manifestKey(slot))) ??
+      await transact(db, 'readonly', store => store.get(slot));
+    if (!value) return null;
+    if (typeof value === 'string') return await readWorldJSON(textChunks(value), options);
+    if (value.format !== FILE_FORMAT) throw Error('알 수 없는 브라우저 저장 형식입니다.');
+    async function* storedChunks() {
+      for (let i = 0; i < value.count; i += BATCH) {
+        options.signal?.throwIfAborted();
+        const end = Math.min(value.count, i + BATCH);
+        const found = await transact(db, 'readonly', store => store.getAll(range(slot, value.gen, i, end - 1)));
+        if (found.length !== end - i) throw Error('저장한 세계의 일부를 읽지 못했습니다.');
+        yield* found;
+      }
+    }
+    return await readWorldJSON(storedChunks(), options);
+  } finally { db.close(); }
 }
-export function exportFile() {
-  ensureEmblems();
-  const S = G.S; S.rngState = G.rng.s;
-  const blob = new Blob([JSON.stringify(S)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = `newworld-${S.seed}-${S.year}.json`; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+export function captureWorld() {
+  const S = G.S, llm = S.llm;
+  // The caller holds simulation time still. The independent storyteller can
+  // finish a request meanwhile, so keep its existing text maps as of now.
+  return { ...S, rngState: G.rng.s,
+    ...(llm && { llm: { ...llm, ...(llm.sagas && { sagas: { ...llm.sagas } }), ...(llm.notes && { notes: { ...llm.notes } }), ...(llm.desc && { desc: { ...llm.desc } }) } }) };
 }
-export function importFile() {
-  return new Promise((res) => {
+const suggestName = S => 'newworld-' + String(S.seed).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_') + '-' + S.year + '.json';
+export async function exportFile(S, options = {}) {
+  const name = suggestName(S);
+  // Write directly to the chosen file when available; no whole-file buffer.
+  if (typeof window.showSaveFilePicker === 'function') {
+    let handle;
+    try {
+      handle = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: '판월드 JSON', accept: { 'application/json': ['.json'] } }] });
+    } catch (e) {
+      // Embedded or insecure browser contexts may expose but forbid a picker.
+      if (e.name !== 'SecurityError') throw e;
+    }
+    if (handle) {
+      options.signal?.throwIfAborted();
+      const out = await handle.createWritable();
+      try {
+        const bytes = await writeWorldJSON(S, chunk => out.write(chunk), options);
+        options.finishing?.(); await out.close(); return { bytes, downloaded: false };
+      } catch (e) {
+        try { await out.abort(); } catch {}
+        throw e;
+      }
+    }
+  }
+  const chunks = [];
+  // Keep immutable Blob parts, not a second in-memory array of byte buffers.
+  const bytes = await writeWorldJSON(S, chunk => { chunks.push(new Blob([chunk])); }, options);
+  options.finishing?.();
+  const url = URL.createObjectURL(new Blob(chunks, { type: 'application/json' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return { bytes, downloaded: true };
+}
+
+export function pickImportFile() {
+  return new Promise(resolve => {
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
-    i.onchange = async () => { const f = i.files[0]; if (!f) return res(null); try { res(JSON.parse(await f.text())); } catch { res(undefined); } }; // null: 고르지 않음, undefined: 읽지 못함
+    i.oncancel = () => resolve(null);
+    i.onchange = () => resolve(i.files[0] || null);
     i.click();
   });
 }
+export const importFile = (file, options) => readWorldJSON(sliceFile(file), options);

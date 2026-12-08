@@ -107,7 +107,7 @@ function fixCause(c, k) {
   const list = [...new Set([].concat(c).filter(x => Number.isInteger(x) && x >= 0 && x < k))];
   return list.length === 0 ? null : list.length === 1 ? list[0] : list;
 }
-function linkKids(c, k) { const K = G.kids || (G.kids = {}); for (const p of [].concat(c)) (K[p] || (K[p] = [])).push(k); }
+function linkKids(c, k, K = G.kids || (G.kids = Object.create(null))) { for (const p of [].concat(c)) (K[p] || (K[p] = [])).push(k); }
 
 // 까닭을 주지 않은 기록의 기본 짐작: 전쟁은 선포 기록, 괴수·드래곤·무리의 습격은 그것이 나타난 일(앞선 습격이 아니라), 불멸자의 일은 같은 이의 바로 앞선 큰일
 function defaultCause(cat, refs, k) {
@@ -177,9 +177,31 @@ export function effectsOf(k, maxDepth = 3, max = 24) {
   return out.slice(0, max);
 }
 
+const newIndex = () => ({ idx: Object.create(null), kids: Object.create(null) });
+function addToIndex({ idx, kids }, e, k) {
+  for (const r of e.refs) (idx[r] || (idx[r] = [])).push(k);
+  if (e.c != null) linkKids(e.c, k, kids);
+}
+
 export function rebuildIndex() {
-  G.idx = {}; G.kids = {};
-  G.S.chron.forEach((e, k) => { for (const r of e.refs) (G.idx[r] || (G.idx[r] = [])).push(k); if (e.c != null) linkKids(e.c, k); });
+  const index = newIndex();
+  G.S.chron.forEach((e, k) => addToIndex(index, e, k));
+  Object.assign(G, index);
+}
+
+export async function prepareChronIndex(S, signal) {
+  const index = newIndex();
+  let at = performance.now();
+  for (let k = 0; k < S.chron.length; k++) {
+    addToIndex(index, S.chron[k], k);
+    if (k % 1024 === 0 && performance.now() - at >= 12) {
+      signal?.throwIfAborted();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      at = performance.now();
+    }
+  }
+  signal?.throwIfAborted();
+  return index;
 }
 
 // 같은 꼴의 기록이 셋 이상 이어지면 첫 기록 하나와 요약 한 줄로 묶는다
