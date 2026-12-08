@@ -1,5 +1,14 @@
 // Storage transport: keep one ordinary JSON file without one world-sized JS string.
-export const ioYield = () => new Promise(resolve => setTimeout(resolve, 0));
+// Timer callbacks can be throttled to one per minute in a background Chrome
+// tab. Yield to the event loop without chaining zero-delay timers.
+export function ioYield() {
+  if (typeof MessageChannel !== 'function') return new Promise(resolve => setTimeout(resolve, 0));
+  return new Promise(resolve => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => { port1.close(); port2.close(); resolve(); };
+    port2.postMessage(0);
+  });
+}
 const noop = () => {};
 const stop = signal => signal?.throwIfAborted();
 

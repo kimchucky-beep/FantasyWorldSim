@@ -2,12 +2,17 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createReadStream, statSync } from 'node:fs';
-import { writeWorldJSON, readWorldJSON } from '../src/worldFileJSON.js';
+import { ioYield, writeWorldJSON, readWorldJSON } from '../src/worldFileJSON.js';
 import { checkWorldAsync } from '../src/worldcheck.js';
 import { prepareChronIndex } from '../src/chron.js';
 import { newWorld, loadWorld, prepareSavedPlanet, step } from '../src/sim.js';
 import { G, dateText } from '../src/state.js';
 
+const timer = globalThis.setTimeout;
+try {
+  globalThis.setTimeout = () => { throw Error('World I/O yielded through a throttled timer'); };
+  await ioYield();
+} finally { globalThis.setTimeout = timer; }
 const encoder = new TextEncoder();
 async function* pieces(text, size) {
   const data = encoder.encode(text);

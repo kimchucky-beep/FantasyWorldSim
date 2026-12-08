@@ -2,6 +2,7 @@
 import { G, freshState } from './state.js';
 import { RNG, hashStr } from './rng.js';
 import { applyEdit, generatePlanet } from './planet.js';
+import { ioYield } from './worldFileJSON.js';
 import { makeSky } from './sky.js';
 import { clashes, TECH } from './data.js';
 import { log, rebuildIndex, R, J, worldName } from './chron.js';
@@ -69,7 +70,7 @@ export async function prepareSavedPlanet(S, signal, progress = () => {}) {
     applyEdit(P, edits[i]);
     if (performance.now() - at >= 12) {
       progress(i + 1, edits.length);
-      await new Promise(resolve => setTimeout(resolve, 0)); at = performance.now();
+      await ioYield(); at = performance.now();
     }
   }
   signal?.throwIfAborted();

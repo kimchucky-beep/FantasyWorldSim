@@ -1,3 +1,4 @@
+import { checkpointDelay, largeHistory, monthBudget, NORMAL_CHECKPOINT_MS, shouldPaint } from './performancePolicy.js';
 // 시작과 시간의 고리
 import { G, dateText, yearText } from './state.js';
 import { newWorld, loadWorld, prepareSavedPlanet, step } from './sim.js';
@@ -269,7 +270,7 @@ function updatePanel() {
     ${races.map(r => `<div class="race"><span style="color:hsl(${speciesHue(r.sp.id)},70%,65%)">■</span> ${r.sp.endonym}족 <span class="era">${eraName(r.tier)}</span><br><span class="muted">병력 ${fmt(r.soldiers)} · 군사 기술 ×${r.mil.toFixed(1)}</span><div class="bar"><i style="left:0;width:${r.power / max * 100}%;background:hsl(${speciesHue(r.sp.id)},70%,55%)"></i></div></div>`).join('')}`;
 }
 
-let frameN = 0;
+let frameN = 0, lastPaint = -Infinity;
 // 한 칸을 그리다 어딘가에서 걸려도 세계가 아주 멈추지는 않게 한다.
 // 걸린 자리를 알리고 다음 칸으로 넘어간다 — 예전에는 한 번의 잘못으로
 // 흐름과 그림과 저장이 함께 멈춰, 지도가 까맣게 굳고 아무것도 움직이지 않았다
@@ -301,6 +302,7 @@ document.addEventListener('visibilitychange', keepAwake);
 function tick(now, hidden = false) {
   const dt = Math.min(0.25, (now - st.last) / 1000); st.last = now;
   if (st.fileBusy) return;
+  const large = largeHistory(G.S);
   if (G.S && st.playing && !st.autoSaving) {
     const rate = G.S.era === 'mortal' ? SPEEDS[st.speed].m : SPEEDS[st.speed].a;
     st.acc += dt * rate;
@@ -313,7 +315,7 @@ function tick(now, hidden = false) {
       if (G.runUntil) { const r = G.runUntil, u = G.S.units.find(x => x.id === r.unit), h = G.S.heroes[r.hero];
         if (!u || u.done || !h || !h.alive || G.S.year >= r.limit) { G.runUntil = null; st.playing = false; st.acc = 0; syncControls(); ui.dirtyChron = true; toast(h && !h.alive ? '여정은 영웅의 죽음으로 끝났습니다.' : '여정이 끝났습니다. 시간을 멈췄습니다.'); break; } }
       if (!wasMortal && G.S.era === 'mortal') { st.acc = 0; break; }
-      if (performance.now() - t0 > (hidden ? 150 : 40)) { st.acc = Math.min(st.acc, 1); break; }
+      if (performance.now() - t0 > monthBudget(large, hidden)) { st.acc = Math.min(st.acc, 1); break; }
     }
     map.alpha = G.S.era === 'mortal' ? Math.min(1, st.acc) : 1;
   } else map.alpha = 1;
@@ -322,7 +324,9 @@ function tick(now, hidden = false) {
     return;
   }
   if (G.S) {
-    map.draw();
+    if (shouldPaint(now, lastPaint, large, G.flags.terrain || G.flags.politics)) {
+      map.draw(); lastPaint = now;
+    }
     if (frameN % 120 === 0) updateKey();
     if (frameN % 90 === 45 && musicOn()) { setMood(moodFor(G.S)); syncMusic(); }
     if (frameN % 60 === 30) updatePanel();
@@ -335,7 +339,8 @@ function tick(now, hidden = false) {
 function begin() {
   // 다른 세계를 열 때 이전 세계의 영웅·부대 추적과 지도 선택을 남기지 않는다(번호가 새 세계에서 엉뚱한 것을 가리켜 멈출 수 있다)
   G.runUntil = null; map.trackUnit = null; map.sel = null;
-  st.acc=0; st.toastQ=[];
+  st.acc=0; st.toastQ=[]; lastPaint=-Infinity;
+  st.saveInterval = NORMAL_CHECKPOINT_MS;
   creatorNotice.reset();
   ensureEmblems();
   storyReset();
@@ -383,15 +388,20 @@ $('btnNames').onclick = () => {
 };
 $('btnCreate').onclick = () => { if (!blockedBySave()) create($('seedIn').value.trim() || randSeed()); };
 async function maybeAutoSave() {
-  if (!G.S || st.fileBusy || st.autoSaving || Date.now() - st.lastSave < (st.saveInterval || 90000)) return;
+  if (!G.S || st.fileBusy || st.autoSaving || Date.now() - st.lastSave < (st.saveInterval || NORMAL_CHECKPOINT_MS)) return;
   st.autoSaving = true; st.lastSave = Date.now();
+  const started = performance.now(), badge = document.getElementById('autoSaveStatus');
+  badge.hidden = false;
   try {
     await saveWorld('auto', captureWorld());
-    st.saveInterval = 90000;
+    st.saveInterval = checkpointDelay(performance.now() - started);
   } catch (e) {
     st.saveInterval = 300000;
     toast('자동저장하지 못했습니다. 이전 저장은 유지됩니다: ' + escHtml(e.message));
-  } finally { st.autoSaving = false; st.lastSave = Date.now(); st.last = performance.now(); }
+  } finally {
+    badge.hidden = true;
+    st.autoSaving = false; st.lastSave = Date.now(); st.last = performance.now();
+  }
 }
 function blockedBySave() {
   if (!st.autoSaving) return false;
@@ -429,8 +439,16 @@ async function finishFileLoad(S, { signal, status, cancel }) {
   await new Promise(resolve => setTimeout(resolve, 30));
   if (openWorld(S, hist, P)) toast('세계를 불러왔습니다.');
 }
-$('btnContinue').onclick = () => withFileDialog('저장한 세계 이어서 보기',
-  async opts => finishFileLoad(await loadSlot('auto', { signal: opts.signal, progress: n => opts.status('저장한 세계 읽는 중 · ' + mb(n)) }), opts));
+$('btnContinue').onclick = () => withFileDialog('저장한 세계 이어서 보기', async opts => {
+  let total = 0;
+  const S = await loadSlot('auto', {
+    signal: opts.signal,
+    total: n => { total = n; },
+    progress: n => opts.status('저장한 세계 읽는 중 · ' + mb(n) + (total ? ' / ' + mb(total) : ''),
+      total ? Math.min(100, Math.floor(n / total * 100)) : undefined),
+  });
+  await finishFileLoad(S, opts);
+});
 $('btnNew').onclick = () => { if (blockedBySave()) return; st.playing = false; syncControls(); $('seedIn').value = randSeed(); $('startDlg').hidden = false; checkContinue(); };
 $('btnSave').onclick = () => {
   if (!G.S) return;
@@ -439,7 +457,6 @@ $('btnSave').onclick = () => {
       signal, progress: n => status('세계 기록 저장 중 · ' + mb(n)),
       finishing: () => { cancel.disabled = true; status('저장 마무리 중…'); },
     });
-    st.saveInterval = 90000;
     toast('저장했습니다. (' + mb(bytes) + ')');
   });
 };

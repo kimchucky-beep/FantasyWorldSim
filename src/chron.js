@@ -1,4 +1,5 @@
 // 연대기와 이름 표시
+import { ioYield } from './worldFileJSON.js';
 import { G } from './state.js';
 import { josa, SUFFIX, nameFrom, conceptsFor } from './lang.js';
 import { GOV } from './data.js';
@@ -196,7 +197,7 @@ export async function prepareChronIndex(S, signal) {
     addToIndex(index, S.chron[k], k);
     if (k % 1024 === 0 && performance.now() - at >= 12) {
       signal?.throwIfAborted();
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await ioYield();
       at = performance.now();
     }
   }
