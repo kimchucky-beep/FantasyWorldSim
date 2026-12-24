@@ -716,7 +716,7 @@ export function inspect(ref, center) {
       h = `<h2><span style="color:${k.color}">🐉</span> ${esc(x.name)}</h2><div class="sub">${esc(x.title)} · ${k.name}의 드래곤 · 다른 세계에서 왔다</div>
       ${(() => { const fg = dragonFigure(x); return fg ? `<div class="dfig${x.alive ? '' : ' gone'}"><img src="${fg}" alt="${esc(x.name)}" loading="lazy"></div>` : ''; })()}
       <p>${esc(k.look)}. 숨결은 ${esc(k.breath)}.</p>
-      <div class="kv"><span class="k">왔을 때</span><span>${yr(x.arrived)}</span><span class="k">나이</span><span>${x.alive ? dragonAge(x).toLocaleString() + '살' : `${dragonAge(x).toLocaleString()}살에 ${linkify(x.cause || '')}`} <span class="muted">(수명은 미리 알 수 없다)</span></span>
+      <div class="kv"><span class="k">왔을 때</span><span>${yr(x.arrived)}</span><span class="k">나이</span><span>${x.alive ? dragonAge(x).toLocaleString() + '살' : `${dragonAge(x).toLocaleString()}살에 ${linkify(x.cause || '')}`}</span>
       <span class="k">힘</span><span>${statBar(Math.round(dragonPower(x)), 80)}</span>
       <span class="k">선악</span><span>${alignBar(x)}</span>
       <span class="k">거꾸로 비춘 불멸자</span><span>${im ? L('i', im.id, im.name) + ` <span class="muted">(${DOMAIN[im.domain].name} ↔ ${k.name})</span>` : '없음'}</span>
