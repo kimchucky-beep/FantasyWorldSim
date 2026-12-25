@@ -120,6 +120,13 @@ export async function readWorldJSON(chunks, { signal, progress = noop } = {}) {
   stop(signal); await consume(dec.decode(), true); stop(signal); progress(bytes); return root.value;
 }
 
+// fetch 응답의 몸을 조각조각 읽는다 (몸 자체를 for await로 돌지 못하는 브라우저도 있다)
+export async function* bodyChunks(body) {
+  const reader = body.getReader();
+  try { for (;;) { const { done, value } = await reader.read(); if (done) return; yield value; } }
+  finally { reader.cancel().catch(() => {}); }
+}
+
 export async function* sliceFile(file) {
   const size = 256 * 1024;
   for (let offset = 0; offset < file.size; offset += size) {

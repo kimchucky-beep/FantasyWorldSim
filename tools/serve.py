@@ -1,5 +1,6 @@
 # 캐시 없이 보내는 간단한 서버: python tools/serve.py 8150
 import sys, http.server, functools, os, json, tempfile, re
+from urllib.parse import urlsplit
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import llm
 class H(http.server.SimpleHTTPRequestHandler):
@@ -14,7 +15,17 @@ class H(http.server.SimpleHTTPRequestHandler):
     def send_json(self, obj, code=200):
         b = json.dumps(obj, ensure_ascii=False).encode('utf-8')
         self.send_response(code); self.send_header('Content-Type', 'application/json; charset=utf-8'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+    # 이 컴퓨터에서 연 게임 화면의 요청만 받는다.
+    # Host가 이 컴퓨터가 아니면(이름을 속인 사이트) 모두 거절하고, POST는 다른 사이트의 것(Origin)과 JSON이 아닌 것을 거절한다.
+    def local_host(self):
+        try: return urlsplit('//' + self.headers.get('Host', '')).hostname in ('localhost', '127.0.0.1', '::1')
+        except ValueError: return False
+    def own_post(self):
+        origin = self.headers.get('Origin')
+        if origin is not None and origin != 'http://' + self.headers.get('Host', ''): return False
+        return self.headers.get('Content-Type', '').split(';')[0].strip().lower() == 'application/json'
     def do_GET(self):
+        if not self.local_host(): return self.send_error(403)
         if self.path.split('?')[0].rstrip('/') == '/api/llm/status': return self.send_json(llm.status())
         return super().do_GET()
     # 키가 든 파일은 내보내지 않는다. GET·HEAD 모두 send_head를 거치므로 여기서 막는다.
@@ -27,10 +38,13 @@ class H(http.server.SimpleHTTPRequestHandler):
         try: return os.path.exists(path) and os.path.samefile(path, llm.CONF)
         except OSError: return False
     def send_head(self):
+        if not self.local_host():
+            self.send_error(403); return None
         if self.is_secret():
             self.send_error(404); return None
         return super().send_head()
     def do_POST(self):
+        if not self.local_host() or not self.own_post(): return self.send_error(403)
         route = self.path.split('?')[0].rstrip('/')
         # 이야기꾼(LLM) 중계
         if route.startswith('/api/llm/'):

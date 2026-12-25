@@ -56,17 +56,17 @@ export function tyrantsYear(rng, usurp) {
 }
 
 function reign(n, t, rng) {
-  const S = G.S, T = t.tyrant;
+  const S = G.S, T = t.tyrant, led = n.ctrl || t.ctrl;   // 다스리는 이가 있으면 전쟁·숙청·학살을 스스로 벌이지 않는다
   // 폭정이 나라의 성향을 어둡게 하고, 불만이 쌓인다
   shiftMoral(n.moral, 'mercy', -0.01); shiftMoral(n.moral, 'honor', -0.005);
   n.stability = Math.max(0, n.stability - 0.004 - Math.min(0.02, T.dead / 40000));
   // 전쟁: 이웃 가운데 만만한 쪽을 친다 (동시에 둘까지)
-  if (n.wars.length < 2 && rng.chance(0.25)) {
+  if (!led && n.wars.length < 2 && rng.chance(0.25)) {
     const cand = Object.keys(n.contact).map(Number).map(i => S.nations[i]).filter(x => x && x.fallen == null && x.capital != null && !atWar(n, x) && !n.allies.includes(x.id) && !(n.truce[x.id] && S.year < n.truce[x.id]) && milPower(x) * x.pop < milPower(n) * n.pop * 3);
     if (cand.length) { const f = rng.pick(cand); T.wars++; declareWar(n, f, rng, rng.pick(WARWHY)); }
   }
   // 숙청: 이름 높은 이는 역심의 의심을 산다
-  if (rng.chance(0.16)) {
+  if (!led && rng.chance(0.16)) {
     const vic = S.heroes.filter(x => x.alive && x !== t && x.nation === n.id && x.fame >= 1 && x.role !== 'ruler' && x.darkLord == null && !x.unit && !x.ctrl);
     if (!vic.length) {
       const k = rng.int(3, 40); T.purges++; T.dead += k; n.stability = Math.max(0, n.stability - 0.03);
@@ -78,7 +78,7 @@ function reign(n, t, rng) {
     }
   }
   // 학살: 충성이 식은 도시는 본보기가 된다
-  if (rng.chance(0.18)) {
+  if (!led && rng.chance(0.18)) {
     const towns = n.towns.map(i => S.towns[i]).filter(x => x && x.ruined == null && x.pop >= 100 && (x.loyalty ?? 1) < 0.97 && x.id !== n.capital);
     if (towns.length) {
       const tw = rng.pick(towns), lost = Math.round(tw.pop * rng.range(0.45, 0.8));

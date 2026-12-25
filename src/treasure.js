@@ -403,7 +403,8 @@ export function onHeroGone(h, far, cause = '') {
   }
   // 원정 중에 죽었다
   if (far) {
-    const mates = [...(h.party || []).map(id => S.heroes[id]), ...S.heroes.filter(x => x.companionOf === h.id)].filter((x, i, a) => x && x.alive && a.indexOf(x) === i);
+    const lead = h.companionOf != null ? S.heroes[h.companionOf] : null;   // 일행의 한 사람이 쓰러졌으면 이끌던 이와 남은 동료가 거둔다
+    const mates = [...(h.party || []).map(id => S.heroes[id]), ...(lead ? [lead, ...(lead.party || []).map(id => S.heroes[id])] : []), ...S.heroes.filter(x => x.companionOf === h.id)].filter((x, i, a) => x && x.alive && a.indexOf(x) === i);
     if (mates.length) { divide(rest, mates, h, `{from}이 쓰러지자 곁을 지키던 {to}가 {item}을 나누어 거두었다.`.replace('{to}가', '{to}이')); return; }
     for (const it of rest) moveItem(it, { t: 'lost', region: here() }, `{from}이 홀로 쓰러진 자리에 {item}이 떨어져 그대로 잊혔다.`);
     return;

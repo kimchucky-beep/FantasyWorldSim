@@ -84,6 +84,7 @@ export function loadWorld(S, chronIndex, savedPlanet) {
   for (const x of S.species) if (x.lifespan == null) x.lifespan = Infinity;
   for (const n of S.nations) n.tech = n.tech.filter(k => TECH[k]);
   S.hordes = S.hordes || [];
+  if (S.epoch) delete S.epoch.regionSet;   // 예전 세계에 남은 칸(JSON을 거치면 빈 객체가 된다)
   // 보물에 힘이 따로 생기기 전의 세계: 늙지 않는 힘이 없는 보물로 얻은 불멸을 거둔다
   for (const it of S.items || []) if (!it.boon) { boonOf(it); }
   const ringHolders = new Set();

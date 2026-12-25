@@ -40,6 +40,7 @@ export function fallInstead(h, cause, rng, die) {
   const ps = partyOf(h);
   if (ps.length && rng.chance(0.7)) {
     const c = rng.pick(ps);
+    c.diedTo = h.diedTo ?? null;   // 대신 쓰러진 이의 보물도 그 몬스터가 갖는다
     die(c, `${J(R.h(h), '을')} 감싸고 ${cause}`);
     log('hero', 2, `${J(R.h(h), '은')} 벗의 죽음을 딛고 살아남았다.`, { x: h.x, y: h.y });
     return true;

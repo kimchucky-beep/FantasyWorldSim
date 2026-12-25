@@ -622,7 +622,7 @@ function diplomacy(rng) {
   // 배신
   for (const a of alive()) for (const bid of a.allies.slice()) {
     const b = S.nations[bid];
-    if (pactBetween(a, b)) continue;
+    if (a.ctrl || pactBetween(a, b)) continue;   // 다스리는 나라는 스스로 동맹을 저버리지 않는다
     const stab = isEvil(a) && b.wars.length > 0 && b.weary > 0.3 && a.towns.length >= b.towns.length * 0.6;
     if ((a.moral.honesty < -0.35 && relOf(a, b) < 10 && rng.chance(0.03)) || (stab && rng.chance(0.05))) {
       remember(b, 'n:' + a.id, -50);
@@ -1374,7 +1374,7 @@ function rebellion(n, restless, rng, wide = false) {
   const reborn = old && old.fallen != null && old.sp === lead.sp;
   const why = lead.hunger > 0.12 ? 'hunger' : lead.sp !== n.sp && n.moral.tolerance < 0 ? 'race' : moralScore(n.moral) < -0.25 ? 'tyrant' : old ? 'old' : landOf(lead) !== landOf(S.towns[n.capital]) ? 'sea' : '';
   const sp = S.species[lead.sp];
-  const rebel = S.heroes.find(h => h.alive && h.nation === n.id && h.role !== 'ruler' && h.stats.amb >= 7 && grown(h) && h.companionOf == null) || makeHero(n, { role: 'general', sp: lead.sp });
+  const rebel = S.heroes.find(h => h.alive && h.nation === n.id && h.role !== 'ruler' && h.stats.amb >= 7 && grown(h) && h.companionOf == null && !h.ctrl && !h.unit) || makeHero(n, { role: 'general', sp: lead.sp });
   for (const t of group) { n.towns = n.towns.filter(x => x !== t.id); G.townAtRegion[t.region] = null; }
   const nn = foundNation(sp, lead.region, { gov: GOV[n.gov].rank >= 3 ? 'kingdom' : 'tribe', pop: lead.pop, parent: n.id, moral: moralScore(n.moral) < -0.15 ? { mercy: n.moral.mercy + 0.5, honesty: n.moral.honesty + 0.3, tolerance: n.moral.tolerance + 0.2, honor: n.moral.honor + 0.4 } : { ...n.moral, honor: n.moral.honor - 0.1 }, tech: n.tech, spells: n.spells, faith: n.faith, silent: true, ruler: rebel.id, townName: lead.name });
   if (moralScore(n.moral) < -0.15) { for (const f of Object.keys(FACETS)) rebel.moral[f] = clamp(rebel.moral[f] + 0.4, -1, 1); }

@@ -10,7 +10,7 @@ const live = () => { const e = G.S.epoch; return e && G.S.year < e.until ? e : n
 // 다른 모듈이 곱해 쓰는 값
 export function epochMod(kind, rid = null) {
   const e = live(); if (!e) return 1;
-  const inside = rid == null || !e.regions || e.regionSet?.has(rid) || (e.land != null && G.P.landmassOf[rid] === e.land);
+  const inside = rid == null || !e.regions || e.regions.includes(rid) || (e.land != null && G.P.landmassOf[rid] === e.land);
   if (kind === 'magic') return e.key === 'conjunction' ? 2.2 : 1;
   if (kind === 'growth') return e.key === 'plague' && inside ? 0.55 : e.key === 'winter' ? 0.8 : 1;
   if (kind === 'fert') return (e.key === 'volcano' || e.key === 'flood') && inside ? 0.45 : e.key === 'winter' ? 0.75 : 1;
@@ -47,7 +47,6 @@ function begin(o) {
   const S = G.S;
   const e = { ...o, start: S.year };
   S.epoch = e; (S.epochs || (S.epochs = [])).push({ key: e.key, name: e.name, start: e.start, until: e.until });
-  if (e.regions) e.regionSet = new Set(e.regions);
   const note=log('myth', 3, e.text, e.loc || null);
   if(e.key!=='conjunction') note.mapEpoch={key:e.key,end:e.until,regions:e.regions?.slice() ??
     (e.key==='plague'&&e.land>=0 ? G.P.features[e.land]?.regions?.slice()??[] : [])};

@@ -26,6 +26,7 @@ import { heroOrder, HERO_ORDERS } from '../src/heroes.js';
 import { DESIRE } from '../src/desires.js';
 import { GOAL_NAMES, goalText } from '../src/goals.js';
 import { partnersOf } from '../src/trade.js';
+import { readWorldJSON, writeWorldJSON } from '../src/worldFileJSON.js';
 import { DRAGON_KINDS, dragonPower, dragonAge, alignName, BONDS } from '../src/dragons.js';
 
 export const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -51,8 +52,10 @@ export function info() {
 const worldTitle = () => G.S.worldName ? G.S.worldName.name : '이름 없는 행성';
 
 // ── 불러오기 ──
-export function loadFile(p) {
-  const S = JSON.parse(fs.readFileSync(p, 'utf8'));
+// 한 글(문자열)로 담을 수 있는 크기는 512MB까지라, 큰 파일은 나눠 읽는다
+const WHOLE_LIMIT = 256 * 1024 * 1024;
+export async function loadFile(p) {
+  const S = fs.statSync(p).size <= WHOLE_LIMIT ? JSON.parse(fs.readFileSync(p, 'utf8')) : await readWorldJSON(fs.createReadStream(p, { highWaterMark: 1024 * 1024 }));
   if (!S || S.seed == null) throw new Error('세계 파일이 아닙니다');
   loadWorld(S); loadedFrom = p; dirty = false; note = null;
   try { loadedMtime = fs.statSync(p).mtimeMs; } catch { loadedMtime = 0; }
@@ -65,18 +68,18 @@ export function loadSeed(seed, years) {
   return info();
 }
 // 브라우저에서 새로 보내면 알아서 다시 읽는다. 단, AI가 이미 시간을 흘리거나 명령을 내린 사본이면 덮어쓰지 않고 알린다
-export function ensure() {
+export async function ensure() {
   if (G.S) {
     if (loadedFrom === CURRENT && fs.existsSync(CURRENT)) {
       const m = fs.statSync(CURRENT).mtimeMs;
       if (m > loadedMtime + 1) {
-        if (!dirty) { loadFile(CURRENT); note = '브라우저에서 새로 보낸 세계를 다시 불러왔습니다.'; }
+        if (!dirty) { await loadFile(CURRENT); note = '브라우저에서 새로 보낸 세계를 다시 불러왔습니다.'; }
         else note = '브라우저에서 새 세계를 보냈지만, 지금 사본은 AI가 시간을 흘리거나 명령을 내린 상태라 그대로 두었습니다. 새 세계를 보려면 world_load를 부르세요(지금 사본은 world_save로 먼저 남길 수 있습니다).';
       }
     }
     return;
   }
-  if (fs.existsSync(CURRENT)) loadFile(CURRENT);
+  if (fs.existsSync(CURRENT)) await loadFile(CURRENT);
   else throw new Error('불러온 세계가 없습니다. 브라우저 시뮬레이터에서 「AI에게 보내기」를 누르거나 world_load로 씨앗을 지정하세요.');
 }
 // 시간을 흘리고, 그동안 다스리는 나라·영웅에게 일어난 일과 세상의 큰일을 돌려준다
@@ -113,10 +116,13 @@ export function heroCommand({ ref, action, target }) {
   return { result, events: G.S.chron.slice(from).map(evOut), orders: HERO_ORDERS };
 }
 // AI가 움직인 세계를 파일로: 브라우저 이야기책 탭의 「AI가 움직인 세계 열기」로 연다
-export function saveWorld(p = path.join(ROOT, 'worlds', 'ai.json')) {
+export async function saveWorld(p = path.join(ROOT, 'worlds', 'ai.json')) {
   const S = G.S; S.rngState = G.rng.s;
   fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, JSON.stringify(S));
+  // 다 적은 뒤에 바꿔 놓는다: 도중에 끊겨도 앞서 저장한 세계가 깨지지 않는다
+  const tmp = p + '.tmp', f = await fs.promises.open(tmp, 'w');
+  try { await writeWorldJSON(S, chunk => f.appendFile(chunk)); await f.close(); fs.renameSync(tmp, p); }
+  catch (e) { await f.close().catch(() => {}); fs.rmSync(tmp, { force: true }); throw e; }
   return { saved: p, ...info() };
 }
 
@@ -136,7 +142,7 @@ export const evOutK = (e, k) => ({ id: k, ...evOut(e), ...(e.c != null ? { becau
 export const evOut = e => ({ year: yearText(e.y), y: mortalYear(e.y), importance: e.imp, category: e.cat, text: plain(e.text), refs: e.refs });
 const nm = {
   h: id => heroName(G.S.heroes[id]), n: id => natName(G.S.nations[id]), i: id => G.S.imms[id].name, s: id => spName(G.S.species[id]),
-  b: id => G.S.beasts[id].name, w: id => `${G.S.hordes[id].name} ${G.S.hordes[id].kind}`, q: id => G.S.items[id].name, x: id => G.S.sites[id].name,
+  b: id => G.S.beasts[id].name, d: id => G.S.dragons[id].name, w: id => `${G.S.hordes[id].name} ${G.S.hordes[id].kind}`, q: id => G.S.items[id].name, x: id => G.S.sites[id].name,
   t: id => G.S.towns[id].name, c: id => G.S.curses[id].name, p: () => '예언', r: id => G.S.faiths[id].name, m: id => G.S.spells[id].name,
   f: id => featLabel(id), o: () => G.S.creator.name, k: id => id,
 };
@@ -144,7 +150,7 @@ export const refName = ref => { const [t, id] = ref.split(':'); try { return nm[
 const link = ref => ({ ref, name: refName(ref) });
 const immLabel = i => `${i.name}${i.title ? ', ' + i.title : ''}`;
 const STATE = { waiting: '아직 깨어나지 않음', active: '세상에 머무름', withdrawn: '은거함', sealed: '봉인됨', fallen: '타락함', aiding: '은거를 깨고 한 종족을 돕는 중' };
-const holderText = h => { const S = G.S; return h.t === 'n' ? `${natName(S.nations[h.id])}의 보물고` : h.t === 'h' ? `${heroName(S.heroes[h.id])}의 손` : h.t === 'site' ? `${S.sites[h.id].name}에 잠듦` : h.t === 'lost' ? `${placeOf(h.region).replace(/\{\{[^|]+\|([^}]+)\}\}/g, '$1')} 어딘가에 잃어버림` : '세상을 떠남'; };
+const holderText = h => { const S = G.S; return h.t === 'n' ? `${natName(S.nations[h.id])}의 보물고` : h.t === 'h' ? `${heroName(S.heroes[h.id])}의 손` : h.t === 'site' ? `${S.sites[h.id].name}에 잠듦` : h.t === 'lost' ? `${placeOf(h.region).replace(/\{\{[^|]+\|([^}]+)\}\}/g, '$1')} 어딘가에 잃어버림` : h.t === 'folk' ? `${plain(placeOf(h.region))} 백성의 손` : h.t === 'd' ? `드래곤 ${S.dragons[h.id].name}의 둥지` : h.t === 'b' ? `괴수 ${S.beasts[h.id].name}의 손` : h.t === 'w' ? `몬스터 무리 ${refName('w:' + h.id)}의 손` : '세상을 떠남'; };
 
 // ── 지금 어느 세계를 보고 있는가 ──
 const readJSON = p => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return null; } };
@@ -269,7 +275,7 @@ export function get(ref, { timeline = 60 } = {}) {
         raids: h.raids, wins: h.wins, losses: h.losses, razed: h.razed, slainBy: h.slainBy != null ? link('h:' + h.slainBy) : null, history: h.deeds.map(x => `${Y(x.y)} — ${x.text}`) };
       break; }
     case 'q': { const it = S.items[id];
-      d = { kind: '보물', name: it.name, native: it.native, type: it.kind, power: it.power, effect: boonSay(it), drawback: baneOf(it) ? baneOf(it).say : null, made: Y(it.year), maker: it.maker.t === 'o' ? S.creator.name : link((it.maker.t === 'i' ? 'i:' : 'h:') + it.maker.id), where: holderText(it.holder), effectActive: it.destroyed == null && it.holder.t === 'h' && !!S.heroes[it.holder.id]?.alive, royalNation: it.royalNation != null ? link('n:' + it.royalNation) : null, hiddenBy: it.hiddenBy != null ? link('h:' + it.hiddenBy) : null, destroyed: Y(it.destroyed), moves: it.moves };
+      d = { kind: '보물', name: it.name, native: it.native, type: it.kind, power: it.power, effect: boonSay(it), drawback: baneOf(it) ? baneOf(it).say : null, made: Y(it.year), maker: it.maker.t === 'o' ? S.creator.name : link(it.maker.t + ':' + it.maker.id), where: holderText(it.holder), effectActive: it.destroyed == null && it.holder.t === 'h' && !!S.heroes[it.holder.id]?.alive, royalNation: it.royalNation != null ? link('n:' + it.royalNation) : null, hiddenBy: it.hiddenBy != null ? link('h:' + it.hiddenBy) : null, destroyed: Y(it.destroyed), moves: it.moves };
       break; }
     case 'x': { const s = S.sites[id];
       d = { kind: s.sanctum ? '은거처' : s.mystery ? '신비' : '성소', name: s.name, meaning: s.meaning, type: s.kind, description: siteDesc(s), effect: siteInfo(s)?.text || null, place: plain(placeOf(s.region)), founder: s.imm != null ? link('i:' + s.imm) : S.creator.name, spells: s.spells.map(x => S.spells[x].name) };

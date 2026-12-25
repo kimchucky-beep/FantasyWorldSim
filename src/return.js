@@ -272,6 +272,7 @@ export function unseal(im, by, rng) {
   const S = G.S;
   const yrs = S.year - (im.sealed ?? S.year);
   const wasFallen = im.fell != null;
+  im.sealTerm = null;   // 이 봉인의 기한이 다음 봉인으로 이어지지 않게
   ensureSanctum(im, rng); // 한 번도 은거한 적 없이 봉인되었다면 은거처가 없다
   beginImmRetreat(im); im.unsealed = S.year; im.unsealedBy = by ? (by.t === 'h' ? 'h:' + by.id : 'i:' + by.id) : null;
   im.hidingSince = S.year; im.sealedWas = im.sealed ?? im.sealedWas ?? null; im.sealed = null;

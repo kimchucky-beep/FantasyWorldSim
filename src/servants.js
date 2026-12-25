@@ -7,7 +7,7 @@ import { log, R, J, placeOf, locR } from './chron.js';
 import { josa } from './lang.js';
 import { DOMAIN, GOV } from './data.js';
 import { castBless, castCurse, liftCurse } from './mystic.js';
-import { makeHero } from './heroes.js';
+import { makeHero, rulerSlain } from './heroes.js';
 import { setRuler, declareWar, atWar, relOf, shiftMoral } from './civ.js';
 import { BOND } from './gods.js';
 import { fallenDefeated, woundImm } from './bonds.js';
@@ -91,7 +91,7 @@ export function fall(sv, rng) {
   h.stats = { str: 10, wis: 9, mag: 10, cha: 9, amb: 10 };
   for (const f of Object.keys(h.moral)) h.moral[f] = -0.85;
   h.darkLord = sv.id; h.fame = 8; sv.hero = h.id;
-  if (old && old.alive) { old.alive = false; old.died = S.year; old.cause = `${R.i(sv)}에게 왕좌를 빼앗기고 죽었다`; }
+  if (old && old.alive) rulerSlain(old, `${R.i(sv)}에게 왕좌를 빼앗기고 죽었다`);
   setRuler(n, h); n.dynasty = h.family; n.darkLord = sv.id;
   if (GOV[n.gov].rank >= 3) n.gov = 'empire';
   for (const f of Object.keys(n.moral)) shiftMoral(n.moral, f, -0.5);

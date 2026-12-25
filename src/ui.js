@@ -27,6 +27,8 @@ import { bestiaryCount } from './monsters.js';
 import { KINDS as HKINDS, hordeKind, rankOf, alignText } from './hordes.js';
 import { downloadAge } from './export.js';
 import { retellSaga, sagaPending } from './storyteller.js';
+import { captureWorld } from './save.js';
+import { bodyChunks, readWorldJSON, writeWorldJSON } from './worldFileJSON.js';
 import { heroPortrait, beastPortrait, itemPortrait, sitePortrait, immPortrait, creatorPortrait, skyPortrait, hordePortrait, dragonPortrait, dragonFigure } from './portraits.js';
 import { emblemSVG } from './emblem.js';
 
@@ -131,7 +133,7 @@ export function initUI(map) {
     const ex = e.target.closest('[data-export]'); if (ex) { const v = ex.dataset.export; downloadAge(ui.map, v === 'all' ? null : G.S.ages[+v]); return; }
     const sg = e.target.closest('[data-saga]'); if (sg) { openSaga(+sg.dataset.saga); return; }
     const ai = e.target.closest('[data-ai]'); if (ai) { openAI(ai.dataset.ai); return; }
-    const gen = e.target.closest('[data-sagagen]'); if (gen) { const id = +gen.dataset.sagagen, sgn = G.S.sagas[id]; const r = sgn && retellSaga(sgn); G.toast && G.toast(r === 'off' ? '이야기꾼이 꺼져 있습니다. 위쪽 「✒ 이야기꾼」에서 연결(Claude Code 등)을 켠 뒤 다시 눌러 주세요.' : r === 'busy' ? '이미 각색 중입니다.' : '✒ 각색을 부탁했습니다. 끝나면 이 자리에 나타납니다.'); if (r === 'queued') openSaga(id); return; }
+    const gen = e.target.closest('[data-sagagen]'); if (gen) { const id = +gen.dataset.sagagen, sgn = G.S.sagas[id]; const r = sgn && retellSaga(sgn); G.toast && G.toast(r === 'off' ? '이야기꾼이 꺼져 있습니다. 위쪽 「✒ 이야기꾼」에서 연결(Claude Code 등)을 켠 뒤 다시 눌러 주세요.' : r === 'busy' ? '이미 각색 중입니다.' : r === 'full' ? '부탁한 각색이 너무 많이 밀려 있습니다. 몇 편이 끝난 뒤 다시 눌러 주세요.' : '✒ 각색을 부탁했습니다. 끝나면 이 자리에 나타납니다.'); if (r === 'queued') openSaga(id); return; }
     const sw = e.target.closest('[data-sagasw]'); if (sw) { const id = +sw.dataset.sagasw; (ui.sagaRaw || (ui.sagaRaw = {}))[id] = !ui.sagaRaw[id]; openSaga(id); return; }
     const a = e.target.closest('[data-ref]'); if (!a) return;
     e.preventDefault();
@@ -150,11 +152,14 @@ export function initUI(map) {
   });
   document.getElementById('btnGuide2').onclick = openGuide;
   document.getElementById('btnAIOpen').onclick = async () => {
-    try {
-      const r = await fetch('worlds/ai.json', { cache: 'no-store' }); if (!r.ok) throw new Error('아직 AI가 저장한 세계가 없습니다');
-      const S = await r.json(); if (!S || S.seed == null) throw new Error('세계 파일이 아닙니다');
-      window.dispatchEvent(new CustomEvent('nw-load-world', { detail: S }));
-    } catch (e) { G.toast && G.toast('열지 못했습니다: ' + e.message); }
+    let S = null;
+    await G.hooks.withFileDialog('AI가 움직인 세계 읽기', async ({ signal, status }) => {
+      const r = await fetch('worlds/ai.json', { cache: 'no-store', signal }); if (!r.ok) throw new Error('아직 AI가 저장한 세계가 없습니다');
+      const got = await readWorldJSON(bodyChunks(r.body), { signal, progress: n => status(`세계 읽는 중 · ${(n / 1048576).toFixed(1)} MiB`) });   // 512MB가 넘어도 한 글로 만들지 않고 나눠 읽는다
+      if (!got || got.seed == null) throw new Error('세계 파일이 아닙니다');
+      S = got;
+    });
+    if (S) window.dispatchEvent(new CustomEvent('nw-load-world', { detail: S }));
   };
   document.getElementById('sagaSearch')?.addEventListener('input', renderSagas);
   document.getElementById('btnBook').onclick = () => { const l = G.S.sagas || []; if (!l.length) { G.toast && G.toast('아직 엮인 이야기가 없습니다. 큰 전쟁이나 영웅의 일생이 끝나면 책이 쓰입니다.'); return; } downloadSagas(l, `${G.S.worldName ? G.S.worldName.name : '세계'}의 이야기책.html`); G.toast && G.toast(`이야기 ${l.length}편을 내려받습니다.`); };
@@ -275,20 +280,22 @@ function worldMeta() {
   return { seed: S.seed, world: S.worldName ? S.worldName.name : '이름 없는 행성', year: yearText(S.year), mortalYear: S.mortalStart != null && S.year >= S.mortalStart ? S.year - S.mortalStart + 1 : null, era: S.era, nations: S.nations.filter(n => n.fallen == null).length, heroes: S.heroes.filter(h => h.alive).length, at: Date.now() };
 }
 // 게임 서버가 있을 때만 15초마다 알린다. 서버 없이 열렸으면(GitHub Pages 등) 한 번 실패한 뒤 멈춘다.
-let noServer = false;
-setInterval(() => { const m = worldMeta(); if (m && !noServer) fetch('api/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) }).then(r => { if (r.status === 404 || r.status === 405 || r.status === 501) noServer = true; }).catch(() => { noServer = true; }); }, 15000);
+// 한 번이라도 닿았던 서버는 껐다 켤 수 있으니, 끊겨도 계속 알린다.
+let noServer = false, served = false;
+setInterval(() => { const m = worldMeta(); if (m && !noServer) fetch('api/status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) }).then(r => { if (r.ok) served = true; else if (r.status === 404 || r.status === 405 || r.status === 501) noServer = true; }).catch(() => { if (!served) noServer = true; }); }, 15000);
 async function sendToAI() {
   const btn = document.getElementById('btnAI'); if (btn.disabled) return;
   btn.disabled = true; const label = btn.textContent; btn.textContent = '보내는 중…';
-  G.toast && G.toast('세계를 보내는 중입니다. 세계가 크면 잠시 걸립니다.');
-  await new Promise(r => setTimeout(r, 30));   // 안내가 먼저 그려지게 한다(큰 세계는 직렬화에 한참 걸린다)
-  try {
-    const S = G.S; S.rngState = G.rng.s;
+  // 파일 창이 떠 있는 동안 세계의 시간이 멈추므로, 나눠 적는 사이에 세계가 바뀌지 않는다
+  try { await G.hooks.withFileDialog('AI에게 세계 보내기', async ({ signal, status }) => { try {
+    const chunks = [];
+    await writeWorldJSON(captureWorld(), c => { chunks.push(new Blob([c])); }, { signal, progress: n => status(`세계를 적는 중 · ${(n / 1048576).toFixed(1)} MiB`) });
+    status('보내는 중…');
     fetch('api/meta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(worldMeta()) }).catch(() => {});
-    const r = await fetch('api/world', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(S) });
+    const r = await fetch('api/world', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: new Blob(chunks, { type: 'application/json' }), signal });
     if (!r.ok) throw new Error(r.status);
     G.toast && G.toast('세계를 AI 쪽으로 보냈습니다. 연결된 AI에게 「판월드 세계를 불러와 이야기를 각색해 줘」라고 말해 보세요.');
-  } catch (e) { G.toast && G.toast('보내지 못했습니다. tools/serve.py 서버로 열었는지 확인하세요. (' + e.message + ')'); }
+  } catch (e) { if (e.name === 'AbortError') throw e; G.toast && G.toast('보내지 못했습니다. tools/serve.py 서버로 열었는지 확인하세요. (' + e.message + ')'); } }); }
   finally { btn.disabled = false; btn.textContent = label; }
 }
 export function openSaga(id) {

@@ -171,9 +171,9 @@ const ROLE = { general: '장수', hunter: '사냥꾼', adventurer: '모험가', 
 function conquestSchemes(rng) {
   const S = G.S;
   for (const n of S.nations) {
-    if (n.fallen != null) continue;
+    if (n.fallen != null || n.ctrl) continue;
     const r = S.heroes[n.ruler];
-    if (!r || !r.alive || !isOpen(r.desire) || r.desire.kind !== 'conquest' || !rng.chance(0.012)) continue;
+    if (!r || !r.alive || r.ctrl || !isOpen(r.desire) || r.desire.kind !== 'conquest' || !rng.chance(0.012)) continue;
     const ally = n.allies.map(i => S.nations[i]).filter(a => a && a.fallen == null && !atWar(n, a) && a.pop < n.pop * 0.7 && a.towns.length >= 2).sort((a, b) => a.pop - b.pop)[0];
     if (!ally) continue;
     const pact = lastAbout(['n:' + n.id, 'n:' + ally.id], 200, e => /맹약/.test(plain(e.text)));

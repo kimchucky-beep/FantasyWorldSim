@@ -2,6 +2,7 @@
 // ① 모양: 버전·씨앗, 그리고 빈 세계(freshState)에 있는 칸들이 같은 종류(배열·객체·수·글)인지 본다.
 // ② 글: 이 게임이 만드는 이름·기록에는 < > " ' ` 가 나오지 않는다. 화면은 이름을 HTML로 그리는 곳이 많으므로,
 //    이 글자들은 모양이 비슷한 다른 글자로 바꿔 둔다(이름에 숨긴 스크립트가 실행되지 않게).
+//    씨앗(S.seed)은 바꾸면 불러올 때 다른 땅이 빚어지므로 그대로 두고, 화면에는 언제나 글자로만(textContent) 보여 준다.
 //    이야기꾼의 글(S.llm)은 화면에서 언제나 이스케이프해 그리므로 건드리지 않는다.
 import { freshState, VERSION } from './state.js';
 import { ioYield } from './worldFileJSON.js';
@@ -38,7 +39,7 @@ function* inspectWorld(S) {
     const f = stack.at(-1), next = f.keys.next();
     if (next.done) { stack.pop(); continue; }
     const k = next.value, o = f.o;
-    if (o === S && k === 'llm') continue;
+    if (o === S && (k === 'llm' || k === 'seed')) continue;
     if (typeof k === 'string' && BAD.test(k)) throw Error('세계 파일에 올바르지 않은 이름표가 있습니다.');
     const v = o[k];
     if (typeof v === 'string') { if (BAD.test(v)) o[k] = v.replace(BAD_ALL, c => SWAP[c]); }

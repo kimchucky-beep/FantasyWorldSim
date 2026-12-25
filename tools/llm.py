@@ -192,7 +192,7 @@ def call_cli_claude(model, system, prompt):
     if not exe: raise RuntimeError('Claude Code를 찾지 못했습니다')
     cmd = [exe, '-p', '--output-format', 'text', '--no-session-persistence', '--strict-mcp-config', '--tools', '']
     if model: cmd += ['--model', model]
-    return run_cli(cmd, f'{system}\n\n---\n\n{prompt}', 240)
+    return run_cli(cmd, f'{system}\n\n---\n\n{prompt}', 240, strict=True)
 
 # ChatGPT 계정의 Codex 명령줄은 목록에 있어도 못 쓰는 모델이 있다. 되는 것으로 확인된 모델을 먼저 고른다.
 CODEX_OK = ['gpt-5.6-terra', 'gpt-5.6-luna', 'gpt-5.6-sol']

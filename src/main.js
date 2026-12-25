@@ -426,6 +426,7 @@ async function withFileDialog(title, task) {
   catch (e) { if (e.name !== 'AbortError') toast('파일 작업을 끝내지 못했습니다: ' + escHtml(e.message)); }
   finally { io.close(); st.fileBusy = false; st.last = performance.now(); st.lastSave = Date.now(); }
 }
+G.hooks.withFileDialog = withFileDialog;
 async function finishFileLoad(S, { signal, status, cancel }) {
   if (!S) throw Error('읽을 수 있는 세계가 없습니다.');
   status('세계 파일 검증 중…'); await checkWorldAsync(S, signal);

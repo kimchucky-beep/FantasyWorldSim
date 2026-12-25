@@ -83,13 +83,13 @@ ${guide}`;
   throw new Error('모르는 프롬프트');
 }
 
-function call(name, a = {}) {
+async function call(name, a = {}) {
   if (name === 'world_load') {
     if (a.seed) return W.loadSeed(a.seed, a.years ?? 500);
     return W.loadFile(a.path || W.CURRENT);
   }
-  if (name === 'world_status') { try { W.ensure(); } catch { } return W.status(); }
-  W.ensure();
+  if (name === 'world_status') { try { await W.ensure(); } catch { } return W.status(); }
+  await W.ensure();
   switch (name) {
     case 'world_overview': return W.overview();
     case 'adventure_seeds': return W.seeds(a);
@@ -112,8 +112,13 @@ function call(name, a = {}) {
   throw new Error('모르는 도구: ' + name);
 }
 
-function handle(m, send = out) {
-  const { id, method, params = {} } = m;
+// 도구 가운데 세계를 나눠 읽고 쓰는 것이 있어, 요청은 온 차례대로 하나씩 처리한다(읽는 도중 다른 명령이 끼어들지 않게)
+let line = Promise.resolve();
+const handle = (m, send = out) => (line = line.then(() => handleOne(m, send)).catch(e => { process.stderr.write(String(e?.stack || e) + '\n'); }));
+const isRequest = m => !!m && typeof m === 'object' && !Array.isArray(m);
+async function handleOne(m, send) {
+  if (!isRequest(m)) return send({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request' } });
+  const { id, method } = m, params = m.params ?? {};
   const ok = result => id != null && send({ jsonrpc: '2.0', id, result });
   const fail = (code, message) => id != null && send({ jsonrpc: '2.0', id, error: { code, message } });
   try {
@@ -123,7 +128,7 @@ function handle(m, send = out) {
       case 'ping': return ok({});
       case 'tools/list': return ok({ tools: TOOLS });
       case 'tools/call': {
-        try { const r = call(params.name, params.arguments || {}); return ok({ content: [{ type: 'text', text: typeof r === 'string' ? r : JSON.stringify(r) }] }); }
+        try { const r = await call(params.name, params.arguments || {}); return ok({ content: [{ type: 'text', text: typeof r === 'string' ? r : JSON.stringify(r) }] }); }
         catch (e) { return ok({ content: [{ type: 'text', text: '오류: ' + e.message }], isError: true }); }
       }
       case 'prompts/list': return ok({ prompts: PROMPTS });
@@ -152,9 +157,13 @@ if (httpAt >= 0) {
   if (!token) process.stderr.write('경고: 토큰 없이 이 컴퓨터(127.0.0.1)에서만 엽니다. 터널로 바깥에 열 때는 --token을 붙이세요.\n');
   const { timingSafeEqual } = await import('crypto');
   const same = (a, b) => { if (typeof a !== 'string') return false; const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
+  const isLocal = u => { try { return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(u).hostname); } catch { return false; } };
   const http = await import('http');
   http.createServer((req, res) => {
-    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type, authorization, mcp-session-id, mcp-protocol-version', 'Access-Control-Allow-Methods': 'POST, GET, DELETE, OPTIONS', 'Access-Control-Expose-Headers': 'mcp-session-id' };
+    // 토큰이 없으면 이 컴퓨터의 프로그램만 받는다: 다른 웹사이트가 브라우저를 거쳐 보내거나(Origin), 이름을 속여 들어오는(Host) 요청을 막는다
+    const origin = req.headers.origin;
+    if (!token && (!isLocal('http://' + req.headers.host) || (origin != null && !isLocal(origin)))) { res.writeHead(403); return res.end(); }
+    const cors = { 'Access-Control-Allow-Origin': token ? '*' : origin || 'null', 'Access-Control-Allow-Headers': 'content-type, authorization, mcp-session-id, mcp-protocol-version', 'Access-Control-Allow-Methods': 'POST, GET, DELETE, OPTIONS', 'Access-Control-Expose-Headers': 'mcp-session-id' };
     if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
     const path0 = req.url.split('?')[0];
     if (path0 !== '/mcp' && path0 !== '/') { res.writeHead(404, cors); return res.end(); }
@@ -165,14 +174,15 @@ if (httpAt >= 0) {
     if (req.method === 'GET') { res.writeHead(405, { ...cors, Allow: 'POST' }); return res.end(); }
     if (req.method === 'DELETE') { res.writeHead(204, cors); return res.end(); }
     if (req.method !== 'POST') { res.writeHead(405, cors); return res.end(); }
-    let body = '';
-    req.on('data', d => { body += d; if (body.length > 20e6) req.destroy(); });
-    req.on('end', () => {
-      let m; try { m = JSON.parse(body); } catch { res.writeHead(400, cors); return res.end(); }
+    const parts = []; let size = 0;   // 한글이 조각의 경계에서 잘리지 않게, 다 모은 뒤에 글로 바꾼다
+    req.on('data', d => { parts.push(d); size += d.length; if (size > 20e6) req.destroy(); });
+    req.on('end', async () => {
+      let m; try { m = JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { res.writeHead(400, cors); return res.end(); }
       const replies = []; const send = r => replies.push(r);
-      (Array.isArray(m) ? m : [m]).forEach(x => handle(x, send));
+      await Promise.all((Array.isArray(m) ? m : [m]).map(x => handle(x, send)));
+      if (!Array.isArray(m) && !isRequest(m)) { res.writeHead(400, { ...cors, 'Content-Type': 'application/json' }); return res.end(JSON.stringify(replies[0])); }
       if (!replies.length) { res.writeHead(202, cors); return res.end(); }
-      const sid = req.headers['mcp-session-id'] || (Array.isArray(m) ? m : [m]).some(x => x.method === 'initialize') ? 'newworld-' + Date.now().toString(36) : null;
+      const sid = req.headers['mcp-session-id'] || (Array.isArray(m) ? m : [m]).some(x => x?.method === 'initialize') ? 'newworld-' + Date.now().toString(36) : null;
       res.writeHead(200, { ...cors, 'Content-Type': 'application/json', ...(sid ? { 'Mcp-Session-Id': req.headers['mcp-session-id'] || sid } : {}) });
       res.end(JSON.stringify(Array.isArray(m) ? replies : replies[0]));
     });

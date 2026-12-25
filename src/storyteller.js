@@ -8,7 +8,7 @@ import { DOMAIN } from './data.js';
 import { directStatus, directConfig, directGenerate, directTest } from './llmdirect.js';
 import { craftText } from './storycraft.js';
 
-const st = { direct: false, status: null, queue: [], busy: false, last: '', error: '', done: 0, seen: null, chronSeen: 0 };
+const st = { direct: false, served: false, status: null, queue: [], busy: false, last: '', error: '', done: 0, seen: null, chronSeen: 0 };
 export const storyState = () => st;
 const box = () => { const S = G.S; S.llm = S.llm || {}; for (const k of ['sagas', 'notes', 'desc']) S.llm[k] = S.llm[k] || {}; return S.llm; };
 const on = f => st.status && st.status.config.provider !== 'off' && st.status.config.features[f];
@@ -23,8 +23,12 @@ async function server(path, body) {
   return j;
 }
 export async function refreshStatus(probe = false) {
-  // 서버가 없다고 한 번 확인되면 다시 두드리지 않는다
-  if (!st.direct) { try { st.status = await server('status'); st.direct = false; G.hooks.storyStatus && G.hooks.storyStatus(); return st.status; } catch { st.direct = true; } }
+  // 처음부터 서버가 없으면(GitHub Pages 등) 다시 두드리지 않는다. 한 번이라도 닿았던 서버는 다시 켜질 수 있으니 계속 두드린다
+  if (!st.direct) {
+    try { st.status = await server('status'); st.served = true; }
+    catch { if (st.served) st.status = null; else st.direct = true; }
+    if (!st.direct) { G.hooks.storyStatus && G.hooks.storyStatus(); return st.status; }
+  }
   try { st.status = await directStatus(probe); } catch { st.status = null; }
   G.hooks.storyStatus && G.hooks.storyStatus();
   return st.status;
@@ -48,10 +52,17 @@ const SYSTEM = () => `너는 판타지 세계 「${world()}」의 이야기꾼�
 - 머리말·설명·주석 없이 부탁받은 글만 쓴다.`;
 
 // ── 일감 ──
+// 대기열에 넣었으면 true. 꽉 찼으면 묘사 같은 가벼운 일감부터 밀어내고, 직접 부탁한 일은 맨 뒤의 자동 일감도 밀어낸다
 function enqueue(job) {
-  if (st.queue.some(j => j.key === job.key) || box().done?.[job.key]) return;
-  if (st.queue.length >= 25) { const i = st.queue.findIndex(j => j.low); if (i >= 0) st.queue.splice(i, 1); else return; }
+  if (st.queue.some(j => j.key === job.key) || box().done?.[job.key]) return false;
+  if (st.queue.length >= 25) {
+    let i = st.queue.findIndex(j => j.low);
+    if (i < 0 && job.manual) i = st.queue.findLastIndex(j => !j.manual);
+    if (i < 0) return false;
+    st.queue.splice(i, 1);
+  }
   job.world = G.S; if (job.manual) st.queue.unshift(job); else st.queue.push(job); pump();   // 사용자가 직접 부탁한 일은 한 시간 한도에 걸리지 않고 맨 앞에 선다
+  return true;
 }
 async function pump() {
   if (st.busy || !st.queue.length) return;
@@ -93,10 +104,12 @@ export function retellSaga(sg) {
   if (!st.status || st.status.config.provider === 'off') return 'off';
   const job = sagaJob(sg);
   if (st.running === job.key || st.queue.some(j => j.key === job.key)) return 'busy';
-  if (box().done) delete box().done[job.key];
+  const was = box().done?.[job.key];
+  if (was) delete box().done[job.key];
   job.manual = true;
-  enqueue(job);
-  return 'queued';
+  if (enqueue(job)) return 'queued';
+  if (was) box().done[job.key] = was;
+  return 'full';
 }
 export const sagaPending = id => st.running === 'saga:' + id || st.queue.some(j => j.key === 'saga:' + id);
 

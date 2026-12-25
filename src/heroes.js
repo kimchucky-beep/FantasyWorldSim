@@ -97,17 +97,29 @@ export function heroLearn(h, sid, force) {
 export const heroAge = h => G.S.year - h.born;
 export function moralOfHero(h) { return h.moral; }
 
+// 지금 원정의 끝을 치르는 영웅의 번호: 그 자리에서 죽으면(일행도) 집이 아니라 길 위에서 죽은 것이다
+let questing = null;
+// 왕좌를 빼앗기며 죽은 군주: 새 군주는 부른 쪽이 정하므로 승계는 하지 않고, 지닌 보물과 일행만 정리한다
+export function rulerSlain(r, cause) {
+  const S = G.S;
+  r.alive = false; r.died = S.year; r.cause = cause;
+  if (r.unit) { const u = S.units.find(x => x.id === r.unit); if (u) u.done = true; r.unit = null; }
+  onHeroGone(r, false, cause);
+  onLegendGone(r);
+}
+
 export function heroDies(h, cause) {
   const S = G.S;
   if (!h.alive) return;
   if (legendSpared(h, cause)) {
     // 면한 죽음에는 대가가 따른다: 능력 하나가 꺾이고, 이름은 조금 닳는다
     const keys = ['str', 'wis', 'mag', 'cha', 'amb'], k = keys[G.rng.int(0, keys.length - 1)], nm = { str: '힘', wis: '지혜', mag: '마력', cha: '매력', amb: '야망' }[k];
+    h.diedTo = null;
     h.stats[k] = Math.max(8, h.stats[k] - 1); h.scars = (h.scars || 0) + 1; h.fame = Math.max(3, h.fame - 0.3);
     log('hero', 2, `${J(R.h(h), '은')} 죽음의 문턱까지 갔으나 끝내 쓰러지지 않았다. 그러나 그날의 상처로 ${nm}${josa(nm, '이')} 꺾였다.`, { x: h.x, y: h.y }, causeFromText(cause, ['h:' + h.id]));
     return;
   }
-  const far = !!h.unit || /전투|찾다가|시련|맞서다/.test(cause);
+  const far = !!h.unit || (questing != null && (h.id === questing || h.companionOf === questing)) || /전투|찾다가|시련|맞서다/.test(cause);
   h.alive = false; h.died = S.year; h.cause = cause;
   if (h.unit) { const u = S.units.find(x => x.id === h.unit); if (u) u.done = true; h.unit = null; }
   const n = S.nations[h.nation];
@@ -120,9 +132,9 @@ export function heroDies(h, cause) {
   if (h.destiny && h.destiny.prop != null) { const p = S.props[h.destiny.prop]; if (p.fulfilled == null && p.failed == null) fail(p, `예언의 아이 ${J(R.h(h), '은')} 뜻을 이루지 못하고 죽었다.`); }
   onGoalDeath(h, imp > 0 || isRuler ? deathEntry : null);
   onSlain(h);
-  onLegendGone(h);
   heroLastStand(h, cause, G.rng);
   onHeroGone(h, far, cause); h.diedTo = null;
+  onLegendGone(h);   // 일행이 보물을 나눈 뒤에 흩어진다
   relicFromHero(h, G.rng);
   onDarkLordDeath(h);
   if (isRuler) succession(n, null, deathEntry);
@@ -262,7 +274,7 @@ function sealResolve(h, q, rng) {
   const p = divineSealChance(im, effort, activeImmWounds(im).length, ward > 0 || divineAid || help >= 0.15);
   if (rng.chance(p)) {
     const first = !S.firsts.mortalSeal; S.firsts.mortalSeal = S.firsts.mortalSeal || S.year;
-    im.state = 'sealed'; im.sealed = S.year; im.sealedBy = 'h:' + h.id; im.aid = null;
+    im.state = 'sealed'; im.sealed = S.year; im.sealedBy = 'h:' + h.id; im.sealTerm = null; im.aid = null;
     h.fame += 8; honor(h, 2);
     log('god', 3, `${J(R.h(h), '이')} ${placeOf(G.P.regionOf[Math.floor(h.y) * G.P.W + Math.floor(h.x) % G.P.W])}에서 불멸자 ${J(R.i(im), '을')} 봉인했다.${first ? ' 필멸자의 손이 불멸자를 묶은 것은 세상이 생긴 뒤 처음이었다.' : ''} `, { x: h.x, y: h.y });
     if (dl && dl.alive) heroDies(dl, `${R.h(h)}의 손에 봉인되었다`);
@@ -500,7 +512,7 @@ function usurp(h, rng) {
     const place = backing ? R.t(capital) + '에서 ' : '';
     log('hero', 3, `${J(R.h(h), '이')} ${place}${R.n(n)}의 ${rulerTitle(n)} ${J(R.h(r), '을')} ${kill ? '죽이고' : '몰아내고'} 왕좌를 빼앗았다.`, locR(capital.region), backing ? h.goal.backingEntry : h.goal?.deposition != null ? h.goal.entry : undefined);
     const accession = S.chron.length - 1;
-    if (kill) { r.alive = false; r.died = S.year; r.cause = `${J(R.h(h), '의')} 손에 죽었다`.replace('의의', '의'); }
+    if (kill) rulerSlain(r, `${J(R.h(h), '의')} 손에 죽었다`.replace('의의', '의'));
     else { r.role = 'adventurer'; r.exiled = true; }
     setRuler(n, h); h.exiled = false; h.fame += 3;
     onRestored(h, n, accession);
@@ -584,7 +596,7 @@ export function heroesMonth(rng) {
       if (!h.alive) { u.done = true; continue; }
       const arrived = moveUnit(u); h.x = u.x; h.y = u.y;
       if (h.party) for (const c of partyOf(h)) { c.x = h.x; c.y = h.y; }
-      if (arrived) { u.done = true; h.unit = null; if (u.quest.kind !== 'return') resolve(h, u, rng); }
+      if (arrived) { u.done = true; h.unit = null; if (u.quest.kind !== 'return') { questing = h.id; try { resolve(h, u, rng); } finally { questing = null; } } }
     } else if (u.type === 'beast') {
       const b = S.beasts[u.beast];
       if (!b.alive) { u.done = true; continue; }
@@ -854,7 +866,7 @@ export function riseLowly(p, rng) {
   h.stats.amb = 10; h.stats.cha = Math.max(h.stats.cha, 9);
   log('myth', 2, `${R.n(n)}의 가장 낮은 곳에서 ${J(R.h(h), '이')} 사람들을 모으기 시작했다.`, { x: h.x, y: h.y });
   const r = S.heroes[n.ruler];
-  if (r && r.alive) { r.alive = false; r.died = S.year; r.cause = '민중에게 왕좌를 내주었다'; }
+  if (r && r.alive) rulerSlain(r, '민중에게 왕좌를 내주었다');
   setRuler(n, h); n.dynasty = h.family;
   fulfill(p, `${J(R.h(h), '이')} ${R.n(n)}의 ${rulerTitle(n)}${josa(rulerTitle(n), '이')} 되었다.`);
 }

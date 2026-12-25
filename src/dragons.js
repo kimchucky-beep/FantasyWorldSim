@@ -734,6 +734,7 @@ function slayScene(h, d, rng, hp, dp, die) {
   else {
     if (party.length && rng.chance(0.4)) {
       const c = rng.pick(party);
+      c.diedTo = { t: 'd', id: d.id };
       if (G.hooks.heroDies) G.hooks.heroDies(c, `${J(R.h(h), '을')} 끌어내다 ${D}의 숨결에 쓰러졌다`);
     }
     log('hero', 2, `${J(H, '은')} ${D}의 숨결을 피해 간신히 살아 도망쳤다.${full ? ' 그 뒤로 그는 드래곤의 이야기가 나올 때마다 말을 아꼈다.' : ''}`, at);

@@ -175,7 +175,10 @@ export function hordesYear(rng) {
   }
   // 2. 큰 싸움터와 폐허에서 죽은 자의 무리가 일어선다
   for (const w of S.warlog || []) {
-    if (w.end !== S.year || w.battles < 6 || !rng.chance(0.25)) continue;
+    // 달마다 끝난 전쟁은 해가 바뀐 뒤 여기서 처음 본다: 지난해에 끝난 것까지, 전쟁마다 한 번만 살핀다
+    if (w.end == null || w.end < S.year - 1 || w.battles < 6 || w.mourned) continue;
+    w.mourned = true;
+    if (!rng.chance(0.25)) continue;
     const t = S.towns[S.nations[w.b].capital] || S.towns[S.nations[w.a].capital]; if (!t) continue;
     const c = bfs(t.region, 0, 4, wild, 1).found[0]; if (c == null) continue;
     const h = makeHorde({ region: c, undead: true, origin: 'war', size: 20 + w.battles * 3 }, rng); if (!h) continue;
